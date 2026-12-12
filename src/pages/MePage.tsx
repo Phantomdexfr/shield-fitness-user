@@ -7,6 +7,9 @@ import { resolveFeature } from '../app/flags';
 import { Crest } from './badges/Crest';
 import { loadMeProfile, type MeProfile } from '../data/repos/meProfile';
 import { friendlyDay } from '../shared/dates';
+import { displayName, type RecentChip } from '../shared/meProfile';
+import { LINE_STEPS } from '../shared/fitText';
+import { useFitText } from '../ui/useFitText';
 
 interface MeLink {
   to: string;
@@ -43,6 +46,18 @@ export function splitMeGroups<T extends { to: string }>(links: readonly T[]): T[
   return out;
 }
 
+/** Phase 139-a: one equal cell of "Recent workouts". The name sits in a three-line slot (shrinks to 14 px first), the day in a one-line slot, so every cell is the same size. */
+function RecentCell({ r, today, words }: { r: RecentChip; today: string; words: { today: string; yesterday: string } }) {
+  const name = r.name || t('fs.train.free');
+  const fit = useFitText<HTMLSpanElement>({ parts: [name], lines: 3, steps: LINE_STEPS });
+  return (
+    <li class="sf-meprof__chip">
+      <span ref={fit.ref} class="sf-meprof__cname" style={{ fontSize: `${fit.px}px` }}>{name}</span>
+      <span class="sf-meprof__cday">{friendlyDay(r.day, today, words)}</span>
+    </li>
+  );
+}
+
 /** Phase 124 (Premium): who you are and how you have trained lately. Reads what other screens already show: name, overall badge tier, weekly streak, last 3 workouts. */
 function ProfileHeader() {
   const [p, setP] = useState<MeProfile | null>(null);
@@ -59,21 +74,20 @@ function ProfileHeader() {
     <section class="sf-meprof" aria-label={t('me.profile.fallback')} data-hook="me-profile">
       <div class="sf-meprof__top">
         <div class="sf-meprof__who">
-          <strong class="sf-meprof__name">{p.name || t('me.profile.fallback')}</strong>
+          <strong class="sf-meprof__name">{p.name ? displayName(p.name) : t('me.profile.fallback')}</strong>
           <span class="sf-meprof__line">{p.streak > 0 ? t('me.profile.streak', { n: p.streak }) : t('me.profile.streak.none')}</span>
         </div>
-        {p.tier !== null ? <Crest tier={p.tier} size="sm" /> : <span class="sf-meprof__line">{t('me.profile.rank.none')}</span>}
+        <div class="sf-meprof__rank">
+          {p.tier !== null ? <Crest tier={p.tier} size="sm" /> : <span class="sf-meprof__line">{t('me.profile.rank.none')}</span>}
+        </div>
       </div>
       <h2 class="sf-sec__label">{t('me.profile.recent')}</h2>
       {p.recent.length === 0 ? (
         <p class="sf-meprof__line">{t('me.profile.none')}</p>
       ) : (
-        <ul class="sf-meprof__chips">
+        <ul class="sf-meprof__chips sf-grid-eq" style={{ '--cols': 3 }}>
           {p.recent.map((r) => (
-            <li key={r.id} class="sf-meprof__chip">
-              <span class="sf-meprof__cname">{r.name || t('fs.train.free')}</span>
-              <span class="sf-meprof__cday">{friendlyDay(r.day, p.today, words)}</span>
-            </li>
+            <RecentCell key={r.id} r={r} today={p.today} words={words} />
           ))}
         </ul>
       )}

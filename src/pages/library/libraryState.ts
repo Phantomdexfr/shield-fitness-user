@@ -140,6 +140,9 @@ export interface MuscleGroup {
 }
 
 /** The group an exercise is listed under: its first core muscle's parent, 'full_body' / 'cardio' as they are, otherwise 'other'. */
+/** Muscles best seen from behind (their detailed parts also appear on the front, which would pick the wrong side). Used by the Library strip and the muscle page figure. */
+export const BACK_FIRST: ReadonlySet<string> = new Set(['glutes', 'hamstrings', 'lats', 'back', 'lower_back', 'traps']);
+
 export function groupOfRow(r: Pick<ExerciseRow, 'primary'>): string {
   const first = r.primary[0];
   if (!first) return OTHER_GROUP;

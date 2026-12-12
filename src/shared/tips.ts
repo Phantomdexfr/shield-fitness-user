@@ -26,6 +26,7 @@ export const PAGE_TIPS: readonly PageTip[] = [
   { id: 'share', path: '/share', titleKey: 'tips.share.title', bodyKey: 'tips.share.body' },
   { id: 'library', path: '/library', titleKey: 'tips.library.title', bodyKey: 'tips.library.body' },
   { id: 'exercise', path: '/exercise/:slug', titleKey: 'tips.exercise.title', bodyKey: 'tips.exercise.body' },
+  { id: 'librarymuscle', path: '/library/muscle/:id', titleKey: 'tips.librarymuscle.title', bodyKey: 'tips.librarymuscle.body' },
   { id: 'libnew', path: '/library/new', titleKey: 'tips.libnew.title', bodyKey: 'tips.libnew.body' },
   { id: 'exedit', path: '/exercise/:slug/edit', titleKey: 'tips.exedit.title', bodyKey: 'tips.exedit.body' },
   { id: 'machine', path: '/machine/:slug', titleKey: 'tips.machine.title', bodyKey: 'tips.machine.body' },

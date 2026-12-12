@@ -722,5 +722,101 @@ One session of fixes from the owner's device reports (no keys/passwords). Only l
 **Owner check:** run `docs/OWNER_CHECKLIST_1.4.0.md` on an iPhone and an Android phone.
 
 ---
+## MILESTONE 14 — Fit and finish (133-141)
+**Full frozen spec, findings, size kit, tab-bar tiers and owner answers: `docs/MILESTONE_14_PLAN.md`. Read it (the sections the phase names) before any phase of this milestone.** Planned 2026-12-12 after the owner's real-phone screenshots of 1.4.0; docs only, nothing started. Member app only; `contract/` untouched; no new feature key. **Versions:** 1.5.0 at Phase 141 (stays 1.4.0 until then). **Rules for every phase:** same as Milestone 13 (pure `src/shared/*`, tokens only, no truncation, strings in `en.ts`, IST days, never rewrite a file, one phase per session, 360 and 390 px seeded screenshots outside the project, Classic never removed and **all UI and visual changes are Premium only**; non-visual behaviour fixes work in both styles). The vitest failure set must stay the same as before the phase. **Standing gaps every phase records (never claimed):** real phone, iPhone Safari, vibration, lb mode, gym mode. **Order reason:** quick behaviour fixes (133-134), design approval (135), screens that use the fixed-size kit (136-139), tab bar (140), gate (141). **Pre-split if a session runs long:** 136, 139, 140.
+
+## Phase 133 — Native feel guard [E]
+**Goal:** long press never selects text or opens Copy / Select all / Web search / the Google sheet outside text boxes (item 4). **Depends:** 132.
+**In:** spec 3.5. Global `user-select: none`, `-webkit-user-select: none`, `-webkit-touch-callout: none` on the shell and content; re-allow in `input`, `textarea`, `[contenteditable]` and a `.sf-selectable` class (use it on the plan-share code and any place the owner may need to copy, found by a quick grep); block `contextmenu` outside those; `draggable=false` on images; transparent tap highlight. Behaviour fix: both styles.
+**Out:** any visual change; text inputs; zoom accessibility.
+**Key files:** `src/ui/styles/base.css` (~line 86), `src/main.tsx` or the shell (one `contextmenu` listener), `tests/guard/`.
+**Version:** none.
+**Verify:** typecheck once; a guard test (the CSS rule and the allow-list exist; inputs stay selectable); one browser check that a long press on cue text selects nothing and an input still selects.
+**Standing gaps to record:** the M14 list; other Android skins may still show a system popup.
+**Owner check:** long press on exercise cue text, a muscle name and a photo: nothing selects and no Google sheet appears; a text box still lets you paste.
+
+## Phase 134 — Pinned sheet footer [E]
+**Goal:** Done is always visible in every sheet; no scrolling to finish (item 7). **Depends:** 133 (any order is fine).
+**In:** spec 3.6. `Sheet` gets a `footer` slot pinned above the safe area (Done primary + Cancel), the body scrolls above it, plus a Done/close affordance in the header. Apply to every sheet with a Done / Save / Apply / Add action: first the add and remove exercise search sheet, then filters, pickers, edit sheets (list them with a grep and record the list). Behaviour fix: both styles, minimal Classic styling.
+**Out:** redesigning the sheet look; wheels.
+**Key files:** `src/ui/components/Overlay.tsx`, `src/ui/styles/premium/sheets.css`, the sheet users under `src/pages/**`, `tests/ui/`.
+**Version:** none.
+**Verify:** typecheck once; sheet tests (footer present, body scrolls, footer does not scroll); one browser check with the add-exercise sheet at 360 px and a long list.
+**Standing gaps to record:** the M14 list; which sheets were converted and which were left (name them).
+**Owner check:** add an exercise from search: Done is on screen without scrolling.
+
+## Phase 135 — Fit-and-finish mockups [D]
+**Goal:** the owner approves the fixed-size kit and the new layouts before any screen is rebuilt. DOCS ONLY: no code, no typecheck, no tests. **Depends:** 133, 134.
+**In:** spec 3.1-3.4, 3.7. Mockups (images or HTML outside the project, linked in the docs) of: the workout page (header slot, info block, equal chips row, fixed Log button, Logger options at the bottom), the Body muscle sheet, the Library muscle sub-page, the Me page, and the tab-bar tiers; a size table (the kit in 3.1) the owner can read; ask the owner for a verdict per part (keep, change, drop), including whether the Log button should show the numbers or only "Log set"; record the verdicts in `docs/UI_PREMIUM_PLAN.md` (new section) and fill in the exact scope of 136-140; mark them unblocked.
+**Out:** any code.
+**Key files:** docs only (`docs/UI_PREMIUM_PLAN.md`, `docs/MILESTONE_14_PLAN.md`, `PHASES.md`, `PHASE_STATUS.md`).
+**Version:** none.
+**Verify:** the plan has the verdict section and Phases 136-140 list exactly what to build.
+**Standing gaps to record:** mockups are not approved until the owner says so.
+**Owner check:** answer the verdict questions (the only thing blocking 136-140).
+**Status (2026-12-12): DONE as docs.** Mockups, size table and 7 verdict questions in `docs/design/M14_MOCKUPS.md`; verdict table (all PENDING) in `docs/UI_PREMIUM_PLAN.md` section 8. Exact scope of 136-140 is in `M14_MOCKUPS.md` section 7 and matches the entries below. **Owner verdicts recorded 2026-12-12: all seven KEEP; Log button = A1 "Log set" only (no numbers in the button). 136-140 are UNBLOCKED.**
+
+## Phase 136 — Fixed-size kit and workout page [E] (pre-split: 136-a, 136-b)
+**Status (2026-12-12): DONE (136-a and 136-b).**
+**Goal:** nothing on the workout page changes size or height with its content (item 1). **Depends:** 135 (approved).
+**In:** spec 3.1 and 3.2. **136-a:** the size tokens, the reserved-slot rules, the fit-to-width helper (pure sizing logic in `src/shared/` + a thin hook), equal-pair and grid utilities; apply to the exercise header slot (fixed two lines, same height for every exercise) and the info block (muscles, Last + source + tag). **136-b:** the equal chips row ("Other days" + "Try ..."), the fixed-size Log button and All exercises button, bottom padding equal to the pinned bar, and **Logger options moved to the bottom of the page**. Premium only.
+**Out:** logger logic, suggestions, timer; any Classic visual change.
+**Key files:** `src/ui/styles/tokens.css` (or premium token file), `src/ui/styles/premium/logger.css`, `src/pages/session/SessionPage.tsx`, `SetLogger.tsx`, `FocusParts.tsx`, `PinnedBar.tsx`, new `src/shared/fitText.ts`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; unit tests for the fit helper (long, short, two-line names, floor size, no truncation); a page test that the header slot and Log button have the same size for three different exercises and different numbers; seeded screenshots at 360 and 390 for a one-line name, a long name and a long weight.
+**Standing gaps to record:** the M14 list; wheel feel under a thumb.
+**Owner check:** swipe through 9 exercises: the header never jumps; change weights: Log set never changes size; Logger options is at the bottom.
+
+## Phase 137 — Body: muscle list sheet [E]
+**Goal:** tapping a muscle always shows the compact list (item 2). **Depends:** 135 (approved), 134.
+**In:** spec 3.3. First verify the suspected cause (inline list below the fold) at 360 px. Then: tap highlights the muscle and opens a half-height sheet with the compact list (exercises, or machines with the Machine toggle) in BOTH Find exercises and Muscles worked; pinned footer with "Open muscle page"; fewer control rows above the figure. Premium only.
+**Out:** the figure model; heatmap logic; Classic.
+**Key files:** `src/pages/body/MuscleLab.tsx`, `LabPanel.tsx`, `WorkedPanel.tsx`, `src/ui/styles/premium/*`, `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; page tests (tap shows the sheet in both modes, Exercise and Machine variants, close restores); seeded screenshots at 360 and 390.
+**Standing gaps to record:** the M14 list.
+**Owner check:** tap Chest in both tabs: the list appears at once; close it and tap another muscle.
+
+## Phase 138 — Library: a sub-page per muscle [E]
+**Goal:** picking a muscle opens its own page; no more scrolling back up (item 3). **Depends:** 135 (approved).
+**In:** spec 3.4. New route `/library/muscle/:id` (tab library, feature null, page tip, `data-tour` anchors kept, edge swipe-back works) with the muscle's title and count, search within the muscle, the grouped list and the muscle figure thumbnail; the Library strip opens it (no auto-scroll); strip labels never break mid-word; the search placeholder is never clipped. Existing `/muscle/:id` stays. Premium only (Classic keeps the old scroll behaviour).
+**Out:** dataset changes; search logic.
+**Key files:** `src/pages/library/LibraryPage.tsx`, `libraryState.ts`, new muscle page, `src/app/routes.ts`, page tips (`tipForPath` test stays green), `tests/`.
+**Version:** none.
+**Verify:** typecheck once; route and tip tests; page tests (open, back, search inside, deep link, back swipe); seeded screenshots at 360 and 390.
+**Standing gaps to record:** the M14 list.
+**Owner check:** Library -> Chest -> back: you are at the top with the strip.
+
+## Phase 139 — Me page and the symmetry audit [E] (pre-split: 139-a, 139-b)
+**Goal:** Me is symmetric, and every other screen is checked for the same unevenness (item 5). **Depends:** 136-a (the kit).
+**In:** spec 3.7. **139-a:** the Me page (profile header with aligned rank, equal-cell "Recent workouts", equal row heights). **139-b:** the audit: every Premium screen at 360 and 390 px, looking for uneven chip or button widths in a row, heights that change with content, mid-word breaks, clipped placeholders, `...`, uneven padding; fix with the kit; the result is an audit table in `PHASE_STATUS.md` (screen, problem, fixed or left and why). Premium only.
+**Out:** new features; Classic.
+**Key files:** `src/pages/me/MePage.tsx`, `src/ui/styles/premium/*`, the screens the audit finds, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; a page test for Me (equal cell sizes); the audit table with zero open items or each left item explained; seeded screenshots at 360 and 390.
+**Standing gaps to record:** the M14 list; screens not reachable in the sandbox (gym mode).
+**Owner check:** open Me, Train, Library, Body, a routine page: everything lines up.
+
+## Phase 140 — Liquid tab bar, adaptive [E] (pre-split: 140-a, 140-b)
+**Goal:** a liquid gold tab switcher that picks its own look by device ability (item 6). **Depends:** 136-139, 127.
+**In:** spec 3.8. **140-a:** the pure tier decision in `src/shared/` (inputs: `deviceMemory`, `hardwareConcurrency`, battery saver, reduced motion, frame-probe average, manual setting), the frame probe (about 30 frames after first paint, cached per device in prefs), the Light look (gold pill moved by transform with a squash-and-stretch spring, no filter), the Settings -> Appearance -> "Tab bar motion" control (Auto / Liquid / Light / Off). **140-b:** the Liquid look (SVG goo filter), the automatic fallback to Light after two slow transitions, the tab-swipe coupling (the blob follows the finger), reduced-motion and Off paths, and tests for every tier. Premium only; gold from tokens, no cyan or violet.
+**Out:** the Classic tab bar; changing which tabs exist.
+**Key files:** `src/app/Shell.tsx`, `src/ui/styles/premium/shell.css`, new `src/shared/tabMotion.ts`, `src/app/appearance.ts`, `src/pages/settings/SettingsGroupPage.tsx`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; pure tests for the tier function (low memory, high memory, no `deviceMemory`, battery saver, reduced motion, slow probe, manual override); a browser check of both looks (screenshots or frame strips at 360); tabs still work with the effect Off.
+**Standing gaps to record:** the M14 list; the 20 ms probe threshold and the goo filter's speed on real phones (tune on the owner's Android); iPhone Safari.
+**Owner check:** switch tabs in Auto; then try Liquid, Light and Off in Settings; say which looks smooth on your phone.
+
+## Phase 141 — GATE: release 1.5.0 [G]
+**Goal:** ship Milestone 14. **Depends:** 133-140.
+**In:** typecheck once; the guard tests; the failing-test set compared with the baseline; overflow and tap-target audit at 320/360/390/414/430 in Premium and Classic (Classic must look unchanged); `docs/OWNER_CHECKLIST_1.5.0.md` for iPhone and Android (long press guard, Done in every sheet, header never jumps, Log button fixed, Logger options at the bottom, Body list, Library sub-pages, Me symmetry, the three tab-bar looks); bump version to 1.5.0 (`package.json` and the two spots in `package-lock.json`).
+**Out:** new work.
+**Key files:** `package.json`, `package-lock.json`, `docs/OWNER_CHECKLIST_1.5.0.md` (new), `tests/guard/`, `PHASE_STATUS.md`.
+**Version:** 1.5.0.
+**Verify:** the checklist exists; version 1.5.0; standing gaps listed honestly.
+**Standing gaps to record:** every M14 gap still open after the owner checklist.
+**Owner check:** run `docs/OWNER_CHECKLIST_1.5.0.md` on an iPhone and an Android phone.
+
+---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

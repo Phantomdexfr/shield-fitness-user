@@ -29,6 +29,7 @@ export async function loadAppearance(): Promise<void> {
   const ux = await readUx();
   applyUx(ux);
   syncMirror(ux);
+  void import('./tabMotion').then((m) => m.startTabMotion()).catch(() => undefined);
   for (const k of ['appearance.motion', 'appearance.density', 'appearance.haptics']) {
     applyAppearance(k, await readPref(k));
   }

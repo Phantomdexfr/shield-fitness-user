@@ -74,7 +74,7 @@ export default function BackupPasswordPage() {
       <p class="sf-st__err" role="alert">{t('bk.pw.once')}</p>
       <p class="sf-st__para">{t('bk.pw.id', { id: shown.freeId })}</p>
       <p class="sf-st__para">{t('bk.pw.user', { username: shown.username })}</p>
-      <p class="sf-st__title" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="free-password">{show ? shown.password : '•'.repeat(shown.password.length)}</p>
+      <p class="sf-st__title sf-selectable" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="free-password">{show ? shown.password : '•'.repeat(shown.password.length)}</p>
       <Toggle checked={show} onChange={setShow} label={t('bk.si.show')} />
       <Button variant="secondary" onPress={() => void copy()}>{t('bk.pw.copy')}</Button>
       {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && <Button variant="secondary" onPress={() => void share()}>{t('bk.pw.share')}</Button>}

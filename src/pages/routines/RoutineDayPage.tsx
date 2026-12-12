@@ -253,15 +253,26 @@ export default function RoutineDayPage() {
         </ul>
       )}
 
-      <Sheet open={musclesOpen} onClose={() => setMusclesOpen(false)} title={t('rb.d.muscles')}>
+      <Sheet open={musclesOpen} onClose={() => setMusclesOpen(false)} title={t('rb.d.muscles')}
+        footer={
+          <>
+          <Button onPress={() => { setMusclesOpen(false); void save(updateDay(routine, dayId, (d) => ({ ...d, targetMuscles: muscleDraft }))); }}>{t('rb.w.save')}</Button>
+          </>
+        }
+      >
         <div class="sf-rt__menu">
           <BodyPicker mode="pick-many" sex={sex} view={view} onSexChange={setSex} onViewChange={setView} value={muscleDraft} onChange={setMuscleDraft} size="compact" />
           <MuscleChips mode="pick-many" value={muscleDraft} onChange={setMuscleDraft} />
-          <Button onPress={() => { setMusclesOpen(false); void save(updateDay(routine, dayId, (d) => ({ ...d, targetMuscles: muscleDraft }))); }}>{t('rb.w.save')}</Button>
         </div>
       </Sheet>
 
-      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('rb.d.add')}>
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('rb.d.add')}
+        footer={
+          <>
+          <Button onPress={() => setAddOpen(false)}>{t('rb.w.done')}</Button>
+          </>
+        }
+      >
         <div class="sf-rt__menu">
           <SearchBox value={q} placeholder={t('rb.d.search')} onInput={setQ} />
           {q.trim() !== '' ? (
@@ -276,11 +287,17 @@ export default function RoutineDayPage() {
               </div>
             ))
           )}
-          <Button onPress={() => setAddOpen(false)}>{t('rb.w.done')}</Button>
         </div>
       </Sheet>
 
-      <Sheet open={edit !== null} onClose={() => setEdit(null)} title={edit ? nameOf(edit.item) : t('rb.d.edit')}>
+      <Sheet open={edit !== null} onClose={() => setEdit(null)} title={edit ? nameOf(edit.item) : t('rb.d.edit')}
+        footer={edit ? (
+          <>
+            <Button onPress={saveEdit}>{t('rb.d.save')}</Button>
+            <Button variant="secondary" onPress={() => setEdit(null)}>{t('rb.cancel')}</Button>
+          </>
+        ) : undefined}
+      >
         {edit && (
           <div class="sf-rt__menu">
             <Stepper label={t('rb.d.sets')} value={edit.item.sets} min={1} max={10} onChange={(v) => patch({ sets: v })} />
@@ -301,8 +318,6 @@ export default function RoutineDayPage() {
               {edit.item.supersetGroup && <Button variant="secondary" onPress={() => { setItems(unlinkSuperset(items, edit.index)); setEdit(null); }}>{t('rb.d.ss.unlink')}</Button>}
             </div>
             {editErr && <p class="sf-rt__err" role="alert">{t(`rb.d.err.${editErr}` as StringKey)}</p>}
-            <Button onPress={saveEdit}>{t('rb.d.save')}</Button>
-            <Button variant="secondary" onPress={() => setEdit(null)}>{t('rb.cancel')}</Button>
           </div>
         )}
       </Sheet>

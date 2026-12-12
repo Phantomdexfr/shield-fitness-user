@@ -83,13 +83,32 @@ select,
 textarea {
   font-size: max(1rem, 16px);
 }
-/* Phase 82: app chrome is not selectable (a long press selects nothing); text fields and reading text stay selectable. */
+/* Phase 133 (native feel guard, both styles): a long press selects nothing and opens no Copy / Select all / Web search sheet.
+   Allowed back only in text fields, [contenteditable] and `.sf-selectable` (plan-share code, generated passwords, tickets). */
+html,
+body,
+#app,
+.sf-shell,
+:where(.sf-shell *),
 button,
 .sf-tabbar,
 .sf-press {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable='false']),
+.sf-selectable,
+.sf-selectable * {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
 }
 button {
   background: none;

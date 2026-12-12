@@ -173,6 +173,8 @@ shield-fitness-user/
 - `tests/pages/lab.test.ts`: 17 tests (list order with a fixture user, filters, counts, worked rows, machine finder)
 - `src/shared/equipment.ts`: Phase 19 equipment presets (gym, bodyweight, dumbbells, bands, home) and `allowsMachine` (pure filter, engines.md 22)
 - `src/pages/library/libraryState.ts`: Library pure helpers (URL <-> state, refine hits, chip counts, machine list, recent searches)
+- `src/pages/library/LibraryMusclePage.tsx`: `/library/muscle/:id` (Phase 138): one muscle's exercises, search inside, grouped by category, small figure
+- `tests/pages/libraryMuscle138.test.tsx` (Phase 138: route, tip, page, strip opens it)
 - `src/pages/library/LibraryPage.tsx`: `/library` (exercises | machines, search, chips, filters sheet, equipment mode, recents)
 - `src/data/repos/library.ts`: machines list + device-only prefs (equipment preset, recent searches) in the local `prefs` store
 - `tests/pages/library.test.ts`: 15 tests (URL round trip, search UX with fixtures, filters, equipment, machines, recents)
@@ -436,6 +438,11 @@ shield-fitness-user/
 - Phase 52 edits to existing files: `src/shared/chartMath.ts` (ring, gauge, heat layout, stack layout, count-up, delta, `summaryFor2`), `src/ui/charts/{charts.css,index.ts,ChartFrame.tsx}` (css, barrel, `legendMin`), `src/pages/dev/ChartPreview.tsx`, `src/i18n/en.ts`, `tests/shared/chartMath.test.ts` (now 55), `tests/ui/charts.test.tsx` (now 92)
 - Phase 51 edits to existing files: `src/i18n/en.ts` (`chart.*`, `preview.charts*`), `src/pages/dev/DesignPreview.tsx` (mounts `ChartPreview`)
 - `docs/design/CHART_KIT.md` (Phase 50, spec only: the nine charts, data shapes, scale rules, states, usage table; built in Phases 51 and 52)
+- `src/shared/tabMotion.ts` (Phase 140-a, pure: which tab-bar look), `src/app/tabMotion.ts` (reads the device, frame probe, sets `data-tab-look`), `src/data/repos/tabProbe.ts` (cached probe, prefs row `device:tabProbe`)
+- `src/shared/fitText.ts` (Phase 136-a, pure: fit-to-width sizing for fixed slots) and `src/ui/useFitText.ts` (its thin hook); tests `tests/shared/fitText136.test.ts`, `tests/ui/focusSlots136.test.tsx`
+- `tests/ui/focusChips136b.test.tsx` (Phase 136-b: the equal chip row and the fixed pinned buttons)
+- `tests/pages/muscleSheet137.test.tsx` (Phase 137: the Body muscle list sheet in both modes, Exercise / Machine, footer, Classic inline)
+- `docs/design/M14_MOCKUPS.md` (Phase 135, docs only: size table, ASCII mockups, 7 verdict questions; PROPOSED until the owner answers)
 
 ## Owner fix after Phase 64
 - `src/app/navBack.ts` (history counter + `goBack`), `tests/app/navBack.test.ts`; 40 page files, `Shell.tsx` (tab links replace) and `main.tsx` edited in place
@@ -497,6 +504,8 @@ shield-fitness-user/
 - `docs/OWNER_CHECKLIST_1.1.0.md` (Phase 81): owner phone checklist for the recovery release (wipe and restore, offline then sync, kill mid-restore, free sign-up and reinstall, forgot password with approval, free to gym, two phones, phone look).
 - `tests/pages/about89.test.ts` (Phase 89): About author + Android install button guard.
 - `docs/OWNER_CHECKLIST_1.2.0.md` (Phase 88): owner phone checklist for the native-feel release (zoom lock, plan sharing, buttons, calendar picker, welcome flow, collapsible screens, figure follows profile, screen reader).
+- `tests/ui/sheetFooter134.test.tsx` (Phase 134): `Sheet` `footer` slot (both styles), pinned CSS, list of converted sheets.
+- `tests/guard/nativeFeel133.test.ts` (Phase 133): native feel guard (global no-select CSS, allow-list, one `contextmenu` and one `dragstart` listener, `.sf-selectable` marks).
 - `tests/guard/release120.test.ts` (Phase 88): gate guard for 1.2.0 (version, viewport lock, no native date, no ghost, figure from profile, Collapsible use, IconButton labels, dialog role).
 
 - `src/shared/emptyCheck.ts` (Phase 73): pure restore rules: `emptyCheck` (`ok | restore_offer | block_push | different_owner`), `shouldResetCursors`, `mergeAction` (add / replace / skip, a local tombstone is final), `SHRINK_THRESHOLD` 0.3 (A-R9)
@@ -552,6 +561,10 @@ shield-fitness-user/
 - Phase 117 (page tips): new `src/shared/tips.ts` (page list, default rule), `src/data/repos/tips.ts` (prefs row `tips` = {v, on}), `src/app/tipsStore.ts` (live setting + hook), `src/ui/components/PageTip.tsx` (the "i" button + sheet, mounted in `Shell.tsx` beside `Tour`), `src/ui/styles/pagetip.css`, `tests/shared/tips117.test.ts`. Edited in place: `shared/settings.ts` (row kind `tips`), `SettingsGroupPage.tsx` (the switch row, Appearance), `i18n/en.ts` (`tips.*`), `styles/index.css`.
 - `src/shared/meProfile.ts` (Phase 124): `recentSessions`, the last finished sessions as chips for the Me profile header (pure).
 - `src/data/repos/meProfile.ts` (Phase 124): `loadMeProfile`, name pref + overall badge tier + weekly streak + recent chips (reads existing data only).
+- `tests/shared/tabMotion140b.test.ts` (Phase 140-b): fall-back counter, swipe share, markup and CSS of the three looks.
+- `tests/shared/tabMotion140.test.ts` (Phase 140-a): the pure tab-bar look decision and probe helpers.
+- `tests/ui/audit139b.test.ts` (Phase 139-b): weekday grid and Atlas cell CSS.
+- `tests/pages/me139.test.ts` (Phase 139-a): display name casing, Me equal cells, fixed rank slot, equal link rows.
 - `tests/pages/me124.test.ts` (Phase 124): friendly dates, recent chips, the Settings logger row, source rules for Train, the 32 px tip and neutral Quick tiles.
 - `tests/app/tabSwipe127.test.ts` (Phase 127): the tab-swipe exclusion list (one test per excluded target), screen edges, neighbour tabs at both ends and on a sub-page, and the gesture rules. No new source file; `useTabSwipe`, `tabSwipeBlocked`, `neighbourTab` and `tabSwipeStartX` were added to `src/app/pageMotion.ts` and used by `Pages` in `src/app/Shell.tsx`.
 - `tests/ui/swipe126.test.ts` (Phase 126): the shared swipe in `src/ui/components/motion.ts` (`createSwipe`, `swipeAxis`, `swipeOffset`, `swipeRelease`, `swipeVelocity`): follow, rubber band, flick, cancel, vertical scroll, reduced motion. No new source file; the swipe code was added to `motion.ts` and used by `SetLogger.tsx`, `BodyPicker.tsx`, `PartnerSheet.tsx`, `pageMotion.ts`, `RecapPage.tsx`.
@@ -565,3 +578,7 @@ shield-fitness-user/
 - `src/data/repos/recapPlayer.ts` — gathers device data for `buildRecap`.
 - `docs/OWNER_CHECKLIST_1.4.0.md`: owner device checklist for release 1.4.0 (Phase 132).
 - `tests/guard/release140.test.ts`: release 1.4.0 gate checks (version, checklist).
+
+## Phase 141
+- `docs/OWNER_CHECKLIST_1.5.0.md`: owner device checklist for release 1.5.0.
+- `tests/guard/release150.test.ts`: pins version 1.5.0 and the checklist contents.

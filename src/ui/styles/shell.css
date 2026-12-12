@@ -74,6 +74,8 @@
   border-top: 1px solid var(--line);
 }
 
+/* Phase 141: moved from premium/shell.css (the hidden SVG holds the goo filter; premium rules must all be scoped). */
+.sf-tabbar__defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .sf-tabbar__item {
   display: flex;
   flex-direction: column;

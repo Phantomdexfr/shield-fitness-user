@@ -170,3 +170,16 @@ Mockups and the ten verdict questions: `docs/design/M13_MOCKUPS.md` (Workout foc
 | 9 | Me | KEEP |
 | 10 | "i" in the header | KEEP |
 Build scope: Phase 123 = Workout, 124 = Today/Train/Me/"i", 125 = Body/Library (entries in `PHASES.md`). Only approved parts are built.
+
+## 8. Milestone 14 UI direction (Phase 135, 2026-12-12) - VERDICTS RECORDED 2026-12-12 (owner answered all seven)
+Mockups, size table and the seven verdict questions: `docs/design/M14_MOCKUPS.md` (workout page, Body muscle sheet, Library muscle sub-page, Me page, tab-bar tiers). **Premium only; Classic is not changed.** Record each answer here as KEEP / CHANGE / DROP when the owner replies:
+| # | Part | Verdict |
+|---|---|---|
+| 1 | Workout page layout | KEEP |
+| 2 | Log button: A1 "Log set" only (recommended) or A2 with numbers on a second line | A1 "Log set" only |
+| 3 | Body muscle sheet (Exercise / Machine moved into Filters) | KEEP |
+| 4 | Library muscle sub-page | KEEP |
+| 5 | Me page (Title Case name display) | KEEP |
+| 6 | Tab-bar tiers + "Tab bar motion" setting | KEEP |
+| 7 | Size table | KEEP |
+Build scope: 136 = workout page + kit, 137 = Body sheet, 138 = Library sub-page, 139 = Me + audit, 140 = tab bar (exact lists in `PHASES.md`). Only approved parts are built; 136-140 are unblocked (all KEEP).

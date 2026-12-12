@@ -258,6 +258,7 @@ type PatternParamKey = 'bench_deg'|'torso_lean'|'grip_width'|'stance_width'|'sea
 - Merge: unchanged from Phase 11 (`exercisesRepo` passes the custom rows into every query); a saved exercise is found by `search`, `fuzzy`, `byMuscle`, `byMachine`, `get`, `musclesOf`. Muscle weight uses the Phase 12 rule on the stored role and emphasis (primary/high 1.0, secondary/medium 0.6, stabiliser/low 0.15).
 - `ExercisePageData.customPattern?: { patternId, param }` feeds the movement figure for a custom exercise.
 - Routes: `/library/new`, `/exercise/:slug/edit`, feature key `custom_exercises`.
+- Route `/library/muscle/:id` (Phase 138; tab library, feature null, page tip `librarymuscle`). `:id` is a muscle group id; unknown ids show an empty state.
 
 ## Phase 29 notes: schedule data (docs only, no `contract/` change)
 - `Schedule` is exactly `contract/engines.md` section 16. Extra, local-only field on the routine document: `scheduleMeta: { anchorDate?: string; deloadWeeks: string[] }` (A/B anchor, ISO start dates of deload weeks). Not part of the contract; other readers ignore it (A-P29.2). Syncing it to the gym app would be a later contract change.

@@ -14,7 +14,8 @@ import { redirectExempt } from '../shared/onboarding';
 import { useFeature } from './flags';
 import { TABS, activeRoutes, type RouteDef } from './routes';
 import { navIndex } from './navBack';
-import { consumePageDir, useSwipeBack, useTabSwipe } from './pageMotion';
+import { consumePageDir, setTabDrag, useSwipeBack, useTabSwipe } from './pageMotion';
+import { watchTransition } from './tabMotion';
 import { TimerBar } from './TimerBar';
 
 const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.path);
@@ -39,10 +40,43 @@ export function TabBar({ routes }: { routes: RouteDef[] }) {
   const active = useActiveTab(routes);
   const ux = useUx('tabbar');
   const index = TABS.findIndex((tab) => tab.id === active);
+  // Phase 140-a: the Light look stretches the gold pill while it travels to the new tab (squash and stretch). Off and Classic do nothing.
+  const pill = useRef<HTMLSpanElement>(null);
+  const prev = useRef(index);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = index;
+    setTabDrag(null); // a swipe that committed: the marker now glides from where the finger left it to the new tab
+    if (from !== index) watchTransition();
+    const el = pill.current;
+    if (!el || from < 0 || index < 0 || from === index || document.documentElement.dataset.tabLook === 'off') return;
+    if (typeof el.animate !== 'function') return;
+    const far = Math.min(Math.abs(index - from), 3);
+    el.animate(
+      [
+        { transform: 'scale(1, 1)' },
+        { transform: `scale(${1 + 0.35 * far}, 0.86)`, offset: 0.4 },
+        { transform: 'scale(0.96, 1.04)', offset: 0.75 },
+        { transform: 'scale(1, 1)' },
+      ],
+      { duration: 360, easing: 'ease-out' },
+    );
+  }, [index]);
   return (
     <nav class="sf-tabbar" aria-label={t('tab.nav')}>
       {/* Premium (ux.tabbar): a gold indicator that slides to the active tab. Classic renders no indicator. */}
-      {ux === 'premium' && index >= 0 && <span class="sf-tabbar__ind" aria-hidden="true" style={`--tab-i:${index};--tab-n:${TABS.length}`} />}
+      {ux === 'premium' && index >= 0 && <span class="sf-tabbar__ind" aria-hidden="true" style={`--tab-i:${index};--tab-n:${TABS.length}`}><span ref={pill} class="sf-tabbar__pill" /><span class="sf-tabbar__goo"><span class="sf-tabbar__blob sf-tabbar__blob--tail" /><span class="sf-tabbar__blob sf-tabbar__blob--head" /></span></span>}
+      {/* The goo filter of the Liquid look: blur, then a hard alpha contrast so two close blobs merge and pull apart. Drawn once, takes no space. */}
+      {ux === 'premium' && (
+        <svg class="sf-tabbar__defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="sf-goo" x="-10%" y="-40%" width="120%" height="180%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
+              <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11" />
+            </filter>
+          </defs>
+        </svg>
+      )}
       {TABS.map((tab) => (
         <Link key={tab.id} href={tab.path} replace class={cx('sf-tabbar__item', active === tab.id && 'is-active')} aria-current={active === tab.id ? 'page' : undefined} data-tour={`tab-${tab.id}`}>
           <Icon name={tab.icon} weight={active === tab.id ? 'fill' : 'regular'} size={24} />

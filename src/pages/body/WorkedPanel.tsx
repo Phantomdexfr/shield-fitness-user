@@ -11,7 +11,8 @@ type Kind = 'exercise' | 'machine';
 const MAX_HITS = 8;
 
 /** "Muscles worked": pick an exercise or a machine, see primary and secondary muscles on the body. */
-export function WorkedPanel({ data, sex, view, onSex, onView }: { data: LabData; sex: Sex; view: View; onSex: (s: Sex) => void; onView: (v: View) => void }) {
+/** Phase 137: with `onMuscle` (Premium) the figure is tappable: the tapped muscle is lit and `onMuscle` opens the muscle sheet. */
+export function WorkedPanel({ data, sex, view, onSex, onView, sel, onMuscle }: { data: LabData; sex: Sex; view: View; onSex: (s: Sex) => void; onView: (v: View) => void; sel?: string; onMuscle?: (id: string | undefined) => void }) {
   const [kind, setKind] = useState<Kind>('exercise');
   const [q, setQ] = useState('');
   const [chosen, setChosen] = useState<{ kind: Kind; slug: string; name: string } | undefined>();
@@ -62,7 +63,11 @@ export function WorkedPanel({ data, sex, view, onSex, onView }: { data: LabData;
           ))}
         </ul>
       )}
-      <BodyPicker mode="view" sex={sex} view={view} onSexChange={onSex} onViewChange={onView} emphasis={emphasis} />
+      {onMuscle ? (
+        <BodyPicker mode="pick-one" sex={sex} view={view} onSexChange={onSex} onViewChange={onView} emphasis={emphasis} value={sel ? [sel] : []} onChange={(ids) => onMuscle(ids[0])} />
+      ) : (
+        <BodyPicker mode="view" sex={sex} view={view} onSexChange={onSex} onViewChange={onView} emphasis={emphasis} />
+      )}
       {!chosen && <p class="sf-lab__note">{t('lab.worked.pick')}</p>}
       {chosen && (
         <section class="sf-lab__sec" aria-label={chosen.name}>

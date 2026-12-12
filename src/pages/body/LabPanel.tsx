@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Link } from 'wouter-preact';
+import { Link, useLocation } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { loadLabData, machinePhotos, type LabData } from '../../data/repos/lab';
 import { istDayKey } from '../../shared/dates';
 import { useFeature } from '../../app/flags';
-import { Badge, Button, Collapsible, EmptyState, PhotoFrame, Select, Toggle, Row } from '../../ui/components';
+import { Badge, Button, Collapsible, EmptyState, PhotoFrame, Segmented, Select, Sheet, Toggle, Row } from '../../ui/components';
 import { FALLBACK, parentOf, tierOf, viewsOf, type View } from '../../ui/body';
 import { activeFilterCount, filterChoices, labList, machineFinder, surpriseMe, type LabFilters, type Ranked } from './labData';
 import type { Reason } from '../../shared/suggest';
@@ -259,5 +259,91 @@ export function LabPanel({ data, muscle, view, onPickMuscle, onShowView }: LabPa
       )}
       <MachineFinder data={data} muscle={muscle} />
     </div>
+  );
+}
+
+type SheetKind = 'exercise' | 'machine';
+
+/** Phase 137 (Premium): the half-height sheet a muscle tap opens, in Find exercises AND Muscles worked. Compact list only (no filters or sections); footer pinned. */
+export function MuscleSheet({ data, muscle, onClose, onPickMuscle }: { data: LabData; muscle: string | undefined; onClose: () => void; onPickMuscle: (id: string) => void }) {
+  const [, navigate] = useLocation();
+  const machinesOn = useFeature('machine_finder');
+  const [kind, setKind] = useState<SheetKind>('exercise');
+  const [limit, setLimit] = useState(PAGE);
+  const dayKey = useMemo(() => istDayKey(Date.now()), []);
+  useEffect(() => setLimit(PAGE), [muscle, kind]);
+  const id = muscle ?? '';
+  const rows = useMemo(() => {
+    if (!muscle) return [];
+    const l = labList(data.candidates, muscle, data.tax, dayKey, data.person, {}, data.machineStatus);
+    return [...l.suggested, ...l.built, ...l.more];
+  }, [data, muscle, dayKey]);
+  const machines = useMemo(() => (muscle ? machineFinder(data.reach, muscle, data.tax, data.machines, 8) : []), [data, muscle]);
+  const names = useMemo(() => new Map(data.machines.map((m) => [m.slug, m.name])), [data]);
+  const showMachines = machinesOn && kind === 'machine';
+  const parent = muscle ? parentOf(muscle) : '';
+  const shown = rows.slice(0, limit);
+  const left = rows.length - shown.length;
+  return (
+    <Sheet
+      open={!!muscle}
+      onClose={onClose}
+      title={muscle ? muscleName(id) : ''}
+      detent="medium"
+      footer={muscle ? <Button fullWidth onPress={() => navigate(`/muscle/${id}`)}>{t('lab.sheet.open')}</Button> : undefined}
+    >
+      {muscle && (
+        <div class="sf-lab__panel sf-lab__sheetlist" data-testid="muscle-sheet">
+          {machinesOn && (
+            <Segmented<SheetKind>
+              label={t('lab.worked.kind')}
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'exercise', label: t('lab.worked.exercise') },
+                { value: 'machine', label: t('lab.worked.machine') },
+              ]}
+            />
+          )}
+          {parent !== muscle && (
+            <Button variant="secondary" onPress={() => onPickMuscle(parent)}>
+              {t('lab.group.whole', { name: muscleName(parent) })}
+            </Button>
+          )}
+          {showMachines ? (
+            machines.length === 0 ? (
+              <p class="sf-lab__note">{t('lab.machines.none')}</p>
+            ) : (
+              <ul class="sf-lab__list">
+                {machines.map((m) => (
+                  <li key={m.slug} class="sf-lab__row">
+                    <Row href={`/machine/${m.slug}`}>
+                      <span class="sf-lab__name">{m.name}</span>
+                      <span class="sf-lab__meta">{t('lab.machines.exercises', { n: m.exercises })}</span>
+                    </Row>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : rows.length === 0 ? (
+            <p class="sf-lab__note">{tierOf(id) === 'list' ? t('lab.empty.list.title') : t('lab.empty.none.title')}</p>
+          ) : (
+            <>
+              <p class="sf-lab__n" role="status">{rows.length === 1 ? t('lab.count.one') : t('lab.count', { n: rows.length })}</p>
+              <ul class="sf-lab__list">
+                {shown.map((r) => (
+                  <ExerciseRow key={r.slug} r={r} why={false} machineName={names.get(data.candidates.find((c) => c.slug === r.slug)?.machine ?? '')} />
+                ))}
+              </ul>
+              {left > 0 && (
+                <Button variant="secondary" fullWidth onPress={() => setLimit((n) => n + PAGE)}>
+                  {t('lab.more.load', { n: Math.min(PAGE, left) })}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </Sheet>
   );
 }

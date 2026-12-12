@@ -87,7 +87,7 @@ export default function RoutineSetupPage() {
         <section class="sf-rt__block" aria-label={t('rb.weekdays')}>
           <h2 class="sf-ex__h">{t('rb.weekdays')}</h2>
           <p class="sf-lib__note">{t('rb.weekdays.hint')}</p>
-          <div class="sf-rt__chips">
+          <div class="sf-rt__chips sf-rt__chips--week">
             {WEEKDAYS.map((d) => (
               <Chip key={d} selected={weekdays.includes(d)} aria-label={`${t('rb.wd.label')} ${t(`rb.wd.${d}` as StringKey)}`} onPress={() => setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d].sort((a, b) => a - b)))}>
                 {t(`rb.wd.${d}` as StringKey)}

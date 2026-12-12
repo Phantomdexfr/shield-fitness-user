@@ -60,7 +60,7 @@ export default function BackupForgotRedeemPage() {
       ) : (
         <>
           <p class="sf-st__err" role="alert">{t('bk.fp.nwarn')}</p>
-          <p class="sf-st__title" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="reset-password">{pw ?? ''}</p>
+          <p class="sf-st__title sf-selectable" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="reset-password">{pw ?? ''}</p>
           <Button variant="secondary" onPress={() => void copy()}>{t('bk.pw.copy')}</Button>
           {note && <p class="sf-st__ok" role="status">{t(note)}</p>}
           <Toggle checked={saved} onChange={setSaved} label={t('bk.pw.tick')} />

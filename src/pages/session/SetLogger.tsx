@@ -18,6 +18,8 @@ import type { LastTime } from '../../shared/logger';
 import type { Session, SessionItem, SetLog } from '../../shared/session';
 import { setRest, useTimers } from '../../app/timers';
 import { PinnedBar } from './PinnedBar';
+import { LINE_STEPS } from '../../shared/fitText';
+import { useFitText } from '../../ui/useFitText';
 import { PlateSheet } from './PlateSheet';
 import { HoldTimerBlock } from './HoldTimer';
 import { clockSeconds, timedFromDraft } from '../../shared/timed';
@@ -99,6 +101,15 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
   const [days, setDays] = useState(false);
   const others = hist?.ref?.others ?? [];
   const sug = hist?.suggestion ?? null;
+  // Phase 136-a: the text of the "Last" row, built once for both layouts. Focus view (Premium) fits it into a one-line fixed slot.
+  const lastLine = !last ? '' : refInfo
+    ? t('lg.from', { day: dayLabel(refInfo.dayName), line: assisted ? (refInfo.weightKg > 0 ? t('lg.from.as', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.as0', { reps: refInfo.reps.join(', ') })) : (refInfo.weightKg > 0 ? t('lg.from.line', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.bw', { reps: refInfo.reps.join(', ') })) })
+    : assisted
+      ? (last.weightKg > 0 ? t('lg.last.as', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.as0', { reps: last.reps.join(', ') }))
+      : (last.weightKg > 0 ? t('lg.last', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.bw', { reps: last.reps.join(', ') }));
+  const srcLine = last && !refInfo && hist?.ref?.source && hist.ref.kind !== 'none' ? t('lg.src', { day: dayLabel(hist.ref.source.dayName) }) : '';
+  const musclesFit = useFitText<HTMLParagraphElement>({ parts: muscles ? muscles.split(' · ') : [], sep: ' · ', lines: 1, steps: LINE_STEPS });
+  const lastFit = useFitText<HTMLSpanElement>({ parts: [lastLine, srcLine], sep: ' · ', lines: 1, steps: LINE_STEPS });
   const fill = () => initialDraft({ logged: item.sets, last, suggestion: sug, repMin: item.plan?.repMin ?? info.repMin, repMax: item.plan?.repMax ?? info.repMax, ...(item.plan ? { planReps: item.plan.repMin } : {}) });
 
   const [draft, setDraft] = useState<Draft>(fill);
@@ -200,36 +211,39 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
   const sameAsSug = sug && sug.weightKg != null && draft.weightKg === sug.weightKg && draft.reps === (sug.reps[0] ?? draft.reps);
   const editing = editAt !== null ? item.sets[editAt] : undefined;
 
-  /** The Log button: inside the entry as before, or (focus view) in the pinned bar with what it will save. */
+  /** The Log button: inside the entry as before, or (focus view) in the pinned bar. */
   const pin = (button: ComponentChildren) => (bar === undefined ? button : <PinnedBar>{bar}{button}</PinnedBar>);
+
+  // Phase 136-a: the pieces of the info block, so the focus view can put each in its own fixed slot; the other layouts render them in the old order.
+  const trendBadge = last?.trend ? <Badge tone={last.trend === 'up' ? 'ok' : last.trend === 'down' ? 'warn' : 'neutral'}>{t(`lg.trend.${last.trend}${assisted && last.trend !== 'hold' ? '.as' : ''}` as StringKey)}</Badge> : null;
+  const daysChip = others.length > 0 ? <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip> : null;
+  const tryChip = sug && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug ? (
+          <Chip data-slot="try" onPress={() => edit({ weightKg: sug.weightKg ?? 0, reps: sug.reps[0] ?? draft.reps })}>
+            {assisted
+              ? (sug.note === 'go_unassisted' ? t(focusMode ? 'lg.try.unassisted.chip' : 'lg.try.unassisted', { reps: sug.reps[0] ?? draft.reps }) : sug.weightKg > 0 ? t('lg.try.as', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.as0', { reps: sug.reps[0] ?? draft.reps }))
+              : sug.weightKg > 0 ? t('lg.try', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.bw', { reps: sug.reps[0] ?? draft.reps })}
+          </Chip>
+  ) : null;
+  const assistRow = assisted && hist?.assist && !hist.assist.known ? <Row href="/progress/body">{t('lg.assist.bw')}</Row> : null;
 
   const top = (
     <>
-        {last && refInfo && (
-          <p class="sf-lg__last">
-            {t('lg.from', { day: dayLabel(refInfo.dayName), line: assisted ? (refInfo.weightKg > 0 ? t('lg.from.as', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.as0', { reps: refInfo.reps.join(', ') })) : (refInfo.weightKg > 0 ? t('lg.from.line', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.bw', { reps: refInfo.reps.join(', ') })) })}
-            {others.length > 0 && <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip>}
-          </p>
-        )}
-        {last && !refInfo && (
-          <p class="sf-lg__last">
-            {assisted
-              ? (last.weightKg > 0 ? t('lg.last.as', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.as0', { reps: last.reps.join(', ') }))
-              : (last.weightKg > 0 ? t('lg.last', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.bw', { reps: last.reps.join(', ') }))}
-            {hist?.ref?.source && hist.ref.kind !== 'none' && <span class="sf-rt__meta">{t('lg.src', { day: dayLabel(hist.ref.source.dayName) })}</span>}
-            {last.trend && <Badge tone={last.trend === 'up' ? 'ok' : last.trend === 'down' ? 'warn' : 'neutral'}>{t(`lg.trend.${last.trend}${assisted && last.trend !== 'hold' ? '.as' : ''}` as StringKey)}</Badge>}
-            {others.length > 0 && <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip>}
-          </p>
-        )}
-
-        {sug && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug && (
-          <Chip onPress={() => edit({ weightKg: sug.weightKg ?? 0, reps: sug.reps[0] ?? draft.reps })}>
-            {assisted
-              ? (sug.note === 'go_unassisted' ? t('lg.try.unassisted', { reps: sug.reps[0] ?? draft.reps }) : sug.weightKg > 0 ? t('lg.try.as', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.as0', { reps: sug.reps[0] ?? draft.reps }))
-              : sug.weightKg > 0 ? t('lg.try', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.bw', { reps: sug.reps[0] ?? draft.reps })}
-          </Chip>
-        )}
-        {assisted && hist?.assist && !hist.assist.known && <Row href="/progress/body">{t('lg.assist.bw')}</Row>}
+      {last && refInfo && (
+        <p class="sf-lg__last">
+          {lastLine}
+          {daysChip}
+        </p>
+      )}
+      {last && !refInfo && (
+        <p class="sf-lg__last">
+          {lastLine}
+          {srcLine && <span class="sf-rt__meta">{srcLine}</span>}
+          {trendBadge}
+          {daysChip}
+        </p>
+      )}
+      {tryChip}
+      {assistRow}
     </>
   );
 
@@ -239,11 +253,18 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
         <div class="sf-lg__top">
           <div class="sf-lg__lead">{lead}</div>
           <div class="sf-lg__topmain">
-            {muscles && <p class="sf-lg__muscles">{muscles}</p>}
-            {top}
+            {/* Phase 136-a: rows 1 and 2 are fixed one-line slots (muscles; Last + source + tag). Row 3 (136-b, below) is the chip pair. */}
+            <p ref={musclesFit.ref} class="sf-lg__muscles" style={{ fontSize: `${musclesFit.px}px` }}>{musclesFit.text}</p>
+            <div class="sf-lg__lastrow">
+              <span ref={lastFit.ref} class="sf-lg__lasttext" style={{ fontSize: `${lastFit.px}px` }}>{lastFit.text}</span>
+              {last && !refInfo && trendBadge}
+            </div>
           </div>
         </div>
       ) : top}
+      {/* Phase 136-b: row 3, always there (empty or not) so the wheels do not move. "Other days" is the left half, "Try" the right half. */}
+      {focusMode && <div class="sf-lg__chips sf-pair">{daysChip}{tryChip}</div>}
+      {focusMode && assistRow}
 
       {item.sets.length > 0 && (
         <>
@@ -345,7 +366,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
               </div>
             </>
           )}
-          {pin(<Button icon="plus" onPress={log}>{bar === undefined ? t('lg.log') : t('fx.log', { line: setLine(setFromDraft(draft, ''), assisted) })}</Button>)}
+          {pin(<Button icon="plus" onPress={log}>{t('lg.log')}</Button>)}
           <div class="sf-rt__row">
             {ramp.length > 0 && item.sets.length === 0 && <Button variant="secondary" onPress={doRamp}>{t('lg.ramp')}</Button>}
             {plateOn && <Button variant="secondary" onPress={() => setPlates(true)}>{t('lg.plates')}</Button>}
@@ -365,7 +386,15 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
 
       <PlateSheet open={plates} onClose={() => setPlates(false)} target={draft.weightKg} prefs={prefs} onPrefs={onPrefs} onUse={(w) => edit({ weightKg: w })} />
 
-      <Sheet open={editAt !== null && editing !== undefined} onClose={() => setEditAt(null)} title={t('lg.edit.title', { n: (editAt ?? 0) + 1 })}>
+      <Sheet open={editAt !== null && editing !== undefined} onClose={() => setEditAt(null)} title={t('lg.edit.title', { n: (editAt ?? 0) + 1 })}
+        footer={editing && editAt !== null ? (
+          <>
+              <Button variant="secondary" onPress={() => { dup(editAt); setEditAt(null); }}>{t('lg.dup')}</Button>
+              <Button variant="danger" onPress={() => { del(editAt); setEditAt(null); }}>{t('lg.del')}</Button>
+              <Button onPress={() => setEditAt(null)}>{t('lg.done')}</Button>
+          </>
+        ) : undefined}
+      >
         {editing && editAt !== null && (
           <div class="sf-lg__sheet">
             {editing.seconds !== undefined && editing.reps == null ? (
@@ -391,11 +420,6 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
                 )}
               </>
             )}
-            <div class="sf-rt__row">
-              <Button variant="secondary" onPress={() => { dup(editAt); setEditAt(null); }}>{t('lg.dup')}</Button>
-              <Button variant="danger" onPress={() => { del(editAt); setEditAt(null); }}>{t('lg.del')}</Button>
-              <Button onPress={() => setEditAt(null)}>{t('lg.done')}</Button>
-            </div>
           </div>
         )}
       </Sheet>

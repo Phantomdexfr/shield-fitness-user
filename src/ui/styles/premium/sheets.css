@@ -69,3 +69,8 @@
     transform: translateY(100%);
   }
 }
+/* Phase 134: pinned footer, a little lift in Premium (the layout itself is in components.css and is the same in both styles). */
+:root[data-ux-sheets='premium'] .sf-sheet--premium .sf-sheet__foot {
+  border-top-color: var(--line-strong);
+  box-shadow: 0 -8px 16px -12px var(--scrim);
+}

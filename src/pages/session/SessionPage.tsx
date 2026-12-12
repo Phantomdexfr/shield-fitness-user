@@ -484,6 +484,15 @@ export default function SessionPage() {
   const removeIdx = confirmRemove;
   const removing = removeIdx !== null ? sorted[removeIdx] : undefined;
 
+  const options = !ended && (
+    <Collapsible id="options" title={t('ux.loggerOptions')} summary={lprefs.mode === 'advanced' ? t('lg.mode.advanced') : undefined}>
+      <div class="sf-rt__chips">
+        <Chip selected={lprefs.mode === 'advanced'} onPress={() => savePrefs({ ...lprefs, mode: lprefs.mode === 'advanced' ? 'simple' : 'advanced' })}>{t('lg.mode.advanced')}</Chip>
+        {bigOn && <Chip selected={lprefs.big} onPress={() => savePrefs({ ...lprefs, big: !lprefs.big })}>{t('lg.big')}</Chip>}
+      </div>
+    </Collapsible>
+  );
+
   return (
     <section class={`sf-page-body sf-rt${lprefs.big && bigOn ? ' sf-lg--big' : ''}`}>
       {header(sess.dayName ?? t('fs.free'))}
@@ -491,14 +500,7 @@ export default function SessionPage() {
         <span class="sf-rt__meta" role="status">{t('fs.elapsed', { n: Math.floor(elapsedSec(sess, now) / 60) })}</span>
         {!ended && <Button data-tour="session-finish" onPress={openFinish}>{t('fs.finish')}</Button>}
       </div>
-      {!ended && (
-        <Collapsible id="options" title={t('ux.loggerOptions')} summary={lprefs.mode === 'advanced' ? t('lg.mode.advanced') : undefined}>
-          <div class="sf-rt__chips">
-            <Chip selected={lprefs.mode === 'advanced'} onPress={() => savePrefs({ ...lprefs, mode: lprefs.mode === 'advanced' ? 'simple' : 'advanced' })}>{t('lg.mode.advanced')}</Chip>
-            {bigOn && <Chip selected={lprefs.big} onPress={() => savePrefs({ ...lprefs, big: !lprefs.big })}>{t('lg.big')}</Chip>}
-          </div>
-        </Collapsible>
-      )}
+      {!sumOn && options}
       {saveErr && <p class="sf-rt__err" role="alert">{t('fs.err.save')}</p>}
 
       {!staleGone && isStale(sess, now) && (
@@ -554,6 +556,9 @@ export default function SessionPage() {
         </Collapsible>
       )}
 
+      {/* Phase 136-b (Premium): Logger options is the last thing on the page. */}
+      {sumOn && options}
+
       {focusOn && (
         <JumpSheet
           open={allOpen}
@@ -563,7 +568,13 @@ export default function SessionPage() {
         />
       )}
 
-      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('fs.add')}>
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('fs.add')}
+        footer={
+          <>
+          <Button onPress={() => setAddOpen(false)}>{t('rb.w.done')}</Button>
+          </>
+        }
+      >
         <div class="sf-rt__menu">
           <SearchBox value={q} placeholder={t('fs.add.search')} onInput={setQ} />
           {q.trim() !== '' ? (
@@ -582,7 +593,6 @@ export default function SessionPage() {
               </div>
             </>
           )}
-          <Button onPress={() => setAddOpen(false)}>{t('rb.w.done')}</Button>
         </div>
       </Sheet>
 

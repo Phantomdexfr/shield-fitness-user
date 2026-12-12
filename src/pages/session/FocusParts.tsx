@@ -3,6 +3,8 @@ import { t, type StringKey } from '../../i18n';
 import { Badge, IconButton, PhotoFrame, Pressable, Sheet } from '../../ui/components';
 import { machineDetail, machineThumb } from '../../data/repos/routineEdit';
 import type { SessionItem } from '../../shared/session';
+import { NAME_STEPS } from '../../shared/fitText';
+import { useFitText } from '../../ui/useFitText';
 
 /** Phase 123-a (focus view, Premium): the pieces of the one-exercise workout screen. Tokens only, nothing truncates. */
 
@@ -52,11 +54,13 @@ interface HeadProps {
 
 /** Exercise header row: previous, name with position, next, "..." menu. Sticks under the status area / timer bar (CSS). */
 export function FocusHead({ name, n, total, onPrev, onNext, onMenu }: HeadProps) {
+  // Phase 136-a: the name sits in a slot that is two lines tall for EVERY exercise; the text shrinks (down to 14 px) before it uses line 2.
+  const fit = useFitText<HTMLHeadingElement>({ parts: [name], lines: 2, steps: NAME_STEPS });
   return (
     <div class="sf-fx__head" data-tour="focus-head">
       <IconButton icon="caret-left" label={t('fx.prev')} disabled={!onPrev} onPress={() => onPrev?.()} />
       <div class="sf-fx__title">
-        <h2 class="sf-fx__name">{name}</h2>
+        <h2 ref={fit.ref} class="sf-fx__name" style={{ fontSize: `${fit.px}px` }}>{name}</h2>
         <span class="sf-fx__pos" aria-label={t('fx.pos.aria', { n, total })}>{t('fx.pos', { n, total })}</span>
       </div>
       <IconButton icon="caret-right" label={t('fx.next')} disabled={!onNext} onPress={() => onNext?.()} />

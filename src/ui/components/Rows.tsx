@@ -165,17 +165,20 @@ export function NumberRow({ label, value, onChange, min, max, step = 1, format =
   return (
     <>
       <Row label={label} value={empty ?? format(value)} onPress={show} disabled={disabled} aria-label={`${label}: ${empty ?? format(value)}`} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={title ?? label}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title ?? label}
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => setOpen(false)}>{t('ui.cancel')}</Button>
+            <Button onPress={() => { onChange(draft); setOpen(false); }}>{t('ui.done')}</Button>
+          </>
+        }
+      >
         <div class="sf-numrow">
           {wheels ? (
             <WheelPicker label={label} value={draft} onChange={setDraft} min={min} max={max} step={step} format={format} />
           ) : (
             <Stepper label={label} value={draft} onChange={setDraft} min={min} max={max} step={step} format={format} />
           )}
-          <div class="sf-numrow__actions">
-            <Button variant="secondary" onPress={() => setOpen(false)}>{t('ui.cancel')}</Button>
-            <Button onPress={() => { onChange(draft); setOpen(false); }}>{t('ui.done')}</Button>
-          </div>
           {wheels && <Button variant="secondary" onPress={() => void setUxSwitch('wheels', false)}>{t('wheel.useSteppers')}</Button>}
         </div>
       </Sheet>

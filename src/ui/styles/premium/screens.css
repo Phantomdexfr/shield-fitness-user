@@ -95,22 +95,43 @@
   background: var(--bg-card);
   box-shadow: var(--hl-top), var(--sh-1);
 }
-:root[data-ux-layout='premium'] .sf-meprof__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-width: 0; }
-:root[data-ux-layout='premium'] .sf-meprof__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-:root[data-ux-layout='premium'] .sf-meprof__name { font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
-:root[data-ux-layout='premium'] .sf-meprof__line { font-size: var(--text-sm); color: var(--text-muted); margin: 0; overflow-wrap: anywhere; }
-:root[data-ux-layout='premium'] .sf-meprof__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+/* Phase 139-a: Me symmetry. The header is ONE row of a fixed height: name block on the left (name + streak, centred as a pair),
+   the rank in a fixed-width slot on the right, centred on the same line. Recent workouts are three equal cells whatever their text. */
+:root[data-ux-layout='premium'] .sf-meprof__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-width: 0; min-height: var(--size-row-2); }
+:root[data-ux-layout='premium'] .sf-meprof__who { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: 1 1 0; min-width: 0; }
+:root[data-ux-layout='premium'] .sf-meprof__name { font-size: var(--text-lg); font-weight: 700; line-height: 1.2; overflow-wrap: normal; hyphens: manual; }
+:root[data-ux-layout='premium'] .sf-meprof__line { font-size: var(--text-sm); color: var(--text-muted); margin: 0; overflow-wrap: normal; hyphens: manual; }
+:root[data-ux-layout='premium'] .sf-meprof__rank { flex: none; width: 72px; display: flex; align-items: center; justify-content: center; text-align: center; }
+:root[data-ux-layout='premium'] .sf-meprof__chips { margin: 0; padding: 0; list-style: none; min-width: 0; }
 :root[data-ux-layout='premium'] .sf-meprof__chip {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   min-width: 0;
-  padding: var(--sp-2) var(--sp-3);
+  min-height: calc(var(--size-row-2) + 8px); /* 72 px: a three-line name slot, a day line, padding. A longer name makes the row taller; the grid stretches every cell to match, so nothing overflows and the cells stay equal. */
+  padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-md);
   background: var(--bg-raised);
   border: 1px solid var(--line);
+  text-align: center;
 }
-:root[data-ux-layout='premium'] .sf-meprof__cname { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
-:root[data-ux-layout='premium'] .sf-meprof__cday { font-size: var(--text-xs); color: var(--text-muted); }
+:root[data-ux-layout='premium'] .sf-meprof__cname {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(3 * 1.15em);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+:root[data-ux-layout='premium'] .sf-meprof__cday { font-size: var(--text-xs); line-height: 14px; height: 14px; color: var(--text-muted); white-space: nowrap; }
+/* The Me link rows all share one height. */
+:root[data-ux-layout='premium'] .sf-st__list .sf-st__group { height: var(--size-row); box-sizing: border-box; }
 
 /* Phase 125 (ux.layout): Body figure first and lit, ONE control row, one summary line; Library muscle thumbnails and sticky groups. Tokens only. */
 :root[data-ux-layout='premium'] .sf-lab__ctl { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
@@ -133,15 +154,39 @@
 :root[data-ux-layout='premium'] .sf-body--mini.sf-body--lower .sf-body__stage { max-width: 104px; }
 /* Library: muscle thumbnail row (scrolls sideways, fade-free, never clipped by padding) and groups under sticky headers. */
 :root[data-ux-layout='premium'] .sf-lib__mrow { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); min-width: 0; scroll-snap-type: x proximity; }
-:root[data-ux-layout='premium'] .sf-lib__mt { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); width: 68px; min-height: 44px; padding: var(--sp-1) var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font: inherit; cursor: pointer; }
+:root[data-ux-layout='premium'] .sf-lib__mt { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); width: auto; min-width: 68px; min-height: 44px; padding: var(--sp-1) var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font: inherit; cursor: pointer; }
 :root[data-ux-layout='premium'] .sf-lib__mt:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 1px; }
 :root[data-ux-layout='premium'] .sf-lib__mtfig { display: block; width: 56px; height: 80px; overflow: hidden; }
 :root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body { gap: 0; }
 :root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__stage { max-width: 38px; }
 :root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__u { fill: var(--bg-hover); }
 :root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__u--pri { fill: var(--heat-5); }
-:root[data-ux-layout='premium'] .sf-lib__mtname { font-size: var(--text-xs); text-align: center; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+:root[data-ux-layout='premium'] .sf-lib__mtname { font-size: var(--text-xs); text-align: center; overflow-wrap: normal; word-break: keep-all; hyphens: none; white-space: nowrap; min-width: 0; max-width: 100%; }
 :root[data-ux-layout='premium'] .sf-lib__grp { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 :root[data-ux-layout='premium'] .sf-lib__grph { position: sticky; top: 0; z-index: 2; margin: 0; padding: var(--sp-2) 0; background: var(--bg-base); font-size: var(--text-sm); font-weight: 700; color: var(--gold-300); }
 :root[data-ux-layout='premium'] .sf-lib__grpn { color: var(--text-muted); font-weight: 400; }
 :root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body--lower .sf-body__stage { max-width: 56px; }
+
+/* Phase 138: the Library muscle page header (small lit figure beside the count). */
+:root[data-ux-layout='premium'] .sf-lib__mhead { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+
+/* Phase 139-b: symmetry audit fixes (docs/MILESTONE_14_PLAN.md 3.7). Doubled class names beat the slidable-row rules of premium/tidy.css. */
+/* New routine, "which days": seven equal cells in one row, nothing slides away. */
+:root[data-ux-layout='premium'] .sf-rt__chips.sf-rt__chips--week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-1);
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+:root[data-ux-layout='premium'] .sf-rt__chips--week > * {
+  min-width: 0;
+  width: 100%;
+  justify-content: center;
+  padding-inline: 0;
+  overflow-wrap: normal;
+}
+/* Atlas muscle list: one cell per row on a phone so a long name ("Sternocleidomastoid") is never cut in the middle. */
+:root[data-ux-layout='premium'] .sf-atlas__units { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+:root[data-ux-layout='premium'] .sf-atlas__unit { overflow-wrap: normal; hyphens: manual; }

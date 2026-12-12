@@ -51,6 +51,7 @@ const BadgesPage = lazyPage(() => import('../pages/badges/BadgesPage'));
 const ExperienceBadgesPage = lazyPage(() => import('../pages/badges/ExperienceBadgesPage'));
 const BadgesSettingsPage = lazyPage(() => import('../pages/badges/BadgesSettingsPage'));
 const LibraryPage = lazyPage(() => import('../pages/library/LibraryPage'));
+const LibraryMusclePage = lazyPage(() => import('../pages/library/LibraryMusclePage'));
 const ExercisePage = lazyPage(() => import('../pages/exercise/ExercisePage'));
 const MachinePage = lazyPage(() => import('../pages/exercise/MachinePage'));
 const MachineIndexPage = lazyPage(() => import('../pages/machines/MachineIndexPage'));
@@ -130,6 +131,7 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'library', path: '/library', feature: null, tab: 'library', component: () => h(LibraryPage, {}) },
   { id: 'me', path: '/me', feature: null, tab: 'me', component: () => h(MePage, {}) },
   { id: 'exercise', path: '/exercise/:slug', feature: null, tab: 'library', component: () => h(ExercisePage, {}) },
+  { id: 'library-muscle', path: '/library/muscle/:id', feature: null, tab: 'library', component: () => h(LibraryMusclePage, {}) },
   { id: 'library-new', path: '/library/new', feature: 'custom_exercises', tab: 'library', component: () => h(NewExercisePage, {}) },
   { id: 'exercise-edit', path: '/exercise/:slug/edit', feature: 'custom_exercises', tab: 'library', component: () => h(NewExercisePage, {}) },
   { id: 'machine', path: '/machine/:slug', feature: null, tab: 'library', component: () => h(MachinePage, {}) },

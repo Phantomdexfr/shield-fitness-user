@@ -69,7 +69,7 @@ export default function BackupForgotStatusPage() {
       <SubPageHeader title={t('bk.fp.sh')} onBack={() => navigate('/settings/backup/signin', { replace: true })} />
       {tk ? (
         <>
-          <p class="sf-st__title" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="ticket-code">{t('bk.fp.ticket', { code: tk.code })}</p>
+          <p class="sf-st__title sf-selectable" style={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }} data-testid="ticket-code">{t('bk.fp.ticket', { code: tk.code })}</p>
           <p class="sf-st__hint">{t('bk.fp.keep')}</p>
         </>
       ) : (

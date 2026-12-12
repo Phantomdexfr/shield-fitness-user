@@ -12,7 +12,7 @@ import { loadBodyLayout, type BodyLayout } from '../../data/repos/uiSections';
 import { BodyPicker, MuscleChips, viewsOf, type Sex, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { countByMuscle } from './labData';
-import { LabPanel, LoadGate, muscleName, useLabData } from './LabPanel';
+import { LabPanel, LoadGate, MuscleSheet, muscleName, useLabData } from './LabPanel';
 import { WorkedPanel } from './WorkedPanel';
 
 type Mode = 'find' | 'worked';
@@ -41,6 +41,8 @@ export default function MuscleLab() {
   }, []);
   const figureFirst = premium && layout === 'figure';
 
+  // Phase 137: in Premium a muscle tap ALWAYS opens the half-height list sheet (both modes); closing it clears the pick so any muscle can be tapped again.
+  const closeSheet = () => setSel(undefined);
   const pick = (id: string | undefined) => {
     setSel(id);
     if (id) {
@@ -105,17 +107,26 @@ export default function MuscleLab() {
         </div>
       )}
       <LoadGate state={state} reload={reload}>
-        {(data) =>
-          mode === 'worked' ? (
-            <WorkedPanel data={data} sex={sex} view={view} onSex={setSex} onView={setView} />
+        {(data) => (
+          <>
+          {mode === 'worked' ? (
+            <WorkedPanel data={data} sex={sex} view={view} onSex={setSex} onView={setView} sel={premium ? sel : undefined} onMuscle={premium ? pick : undefined} />
           ) : (
-            <Explorer figureFirst={figureFirst} data={data} sex={sex} view={view} sel={sel} onSex={setSex} onView={setView} onPick={pick} panelRef={panelRef} />
-          )
-        }
+            <Explorer figureFirst={figureFirst} sheet={premium} data={data} sex={sex} view={view} sel={sel} onSex={setSex} onView={setView} onPick={pick} panelRef={panelRef} />
+          )}
+          {premium && <MuscleSheet data={data} muscle={sel} onClose={closeSheet} onPickMuscle={pick} />}
+          </>
+        )}
       </LoadGate>
       {figureFirst && <MuscleOfWeekCard />}
       {figureFirst && (
-        <Sheet open={filters} onClose={() => setFilters(false)} title={t('lab.filters.title')}>
+        <Sheet open={filters} onClose={() => setFilters(false)} title={t('lab.filters.title')}
+          footer={
+            <>
+            <Button onPress={() => setFilters(false)}>{t('lib.filters.done')}</Button>
+            </>
+          }
+        >
           <div class="sf-lab__filters">
             <Button variant="secondary" onPress={() => setSex(sex === 'male' ? 'female' : 'male')}>{t('body.switch')}</Button>
             {linkChips.length > 0 && (
@@ -125,7 +136,6 @@ export default function MuscleLab() {
                 ))}
               </RowGroup>
             )}
-            <Button onPress={() => setFilters(false)}>{t('lib.filters.done')}</Button>
           </div>
         </Sheet>
       )}
@@ -134,16 +144,10 @@ export default function MuscleLab() {
 }
 
 
-function Explorer({ figureFirst, data, sex, view, sel, onSex, onView, onPick, panelRef }: { figureFirst: boolean; data: LabData; sex: Sex; view: View; sel?: string; onSex: (s: Sex) => void; onView: (v: View) => void; onPick: (id: string | undefined) => void; panelRef: Ref<HTMLDivElement> }) {
-  const [, navigate] = useLocation();
+function Explorer({ figureFirst, sheet, data, sex, view, sel, onSex, onView, onPick, panelRef }: { figureFirst: boolean; sheet: boolean; data: LabData; sex: Sex; view: View; sel?: string; onSex: (s: Sex) => void; onView: (v: View) => void; onPick: (id: string | undefined) => void; panelRef: Ref<HTMLDivElement> }) {
   const counts = useMemo(() => countByMuscle(data.candidates, data.tax.ids, data.tax), [data]);
   const tidy = useUx('tidy') === 'premium'; // Phase 114: the muscle and group list folds away so Recovery, 3D body and the rest are reachable without scrolling
-  const [panel, setPanel] = useState(false); // Phase 125: in Premium the tapped muscle shows ONE summary line; the list sheet opens on request
-  const choose = (id: string | undefined) => {
-    setPanel(false);
-    onPick(id);
-  };
-  const choosePanel = (id: string | undefined) => onPick(id); // picking another muscle inside the open list keeps the list open
+  const choose = (id: string | undefined) => onPick(id); // Phase 137: the Premium list sheet is owned by MuscleLab (shared with Muscles worked)
   const chips = <MuscleChips mode="pick-one" value={sel ? [sel] : []} onChange={(ids) => choose(ids[0])} counts={counts} />;
   return (
     <>
@@ -159,10 +163,6 @@ function Explorer({ figureFirst, data, sex, view, sel, onSex, onView, onPick, pa
                 <strong>{muscleName(sel)}</strong>
                 {` · ${(counts[sel] ?? 0) === 1 ? t('lab.sum.one') : t('lab.sum.count', { n: counts[sel] ?? 0 })}`}
               </p>
-              <div class="sf-lab__sumbtns">
-                <Button variant="secondary" onPress={() => setPanel(true)}>{t('lab.sum.exercises')}</Button>
-                <Button variant="secondary" onPress={() => navigate(`/muscle/${sel}`)}>{t('lab.sum.open')}</Button>
-              </div>
             </>
           ) : (
             <p class="sf-lab__sumline">{t('lab.hint')}</p>
@@ -176,18 +176,7 @@ function Explorer({ figureFirst, data, sex, view, sel, onSex, onView, onPick, pa
       ) : (
         chips
       )}
-      {figureFirst ? (
-        <Sheet open={!!sel && panel} onClose={() => setPanel(false)} title={sel ? muscleName(sel) : ''} detent="medium">
-          {sel && (
-            <div ref={panelRef} class="sf-lab__anchor">
-              <LabPanel data={data} muscle={sel} view={view} onPickMuscle={choosePanel} onShowView={onView} />
-              <Row href={`/muscle/${sel}`}>
-                {t('lab.open')}: {muscleName(sel)}
-              </Row>
-            </div>
-          )}
-        </Sheet>
-      ) : (
+      {sheet ? null : (
         <div ref={panelRef} class="sf-lab__anchor">
           {sel && (
             <>

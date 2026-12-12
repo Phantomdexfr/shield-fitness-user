@@ -82,7 +82,14 @@ export function DatePicker({ label, value, onChange, mode = 'day', min, max, tod
           <Button variant="secondary" onPress={() => onChange('')} aria-label={`${t('cal.clear')}: ${label}`}>{t('cal.clear')}</Button>
         )}
       </Field>
-      <Sheet open={open} onClose={() => setOpen(false)} title={isMonth ? t('cal.pickMonth') : t('cal.pick')}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={isMonth ? t('cal.pickMonth') : t('cal.pick')}
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => setOpen(false)}>{t('cal.cancel')}</Button>
+            <Button disabled={!canSet} onPress={set}>{t('cal.set', { d: draftLabel })}</Button>
+          </>
+        }
+      >
         <div class="sf-cal">
           <div class="sf-cal__selects">
             <Select label={t('cal.month')} value={String(here.m)} options={monthOptionsList} onChange={(v) => move(here.y, Number(v))} />
@@ -113,10 +120,6 @@ export function DatePicker({ label, value, onChange, mode = 'day', min, max, tod
               })}
             </div>
           )}
-          <div class="sf-cal__actions">
-            <Button variant="secondary" onPress={() => setOpen(false)}>{t('cal.cancel')}</Button>
-            <Button disabled={!canSet} onPress={set}>{t('cal.set', { d: draftLabel })}</Button>
-          </div>
         </div>
       </Sheet>
     </>

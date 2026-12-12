@@ -120,6 +120,8 @@
   --hl-top: inset 0 1px 0 rgba(244, 238, 220, 0.06);
   --hero-wash: rgba(212, 175, 55, 0.18);
   --tile-tint: rgba(212, 175, 55, 0.1);
+  --tab-pill-bg: rgba(212, 175, 55, 0.22); /* Phase 141: was color-mix in shell.css */
+  --tab-pill-ring: rgba(212, 175, 55, 0.38);
   /* Phase 110: the liquid-gold Start button (premium only): a curved metal gradient, a bright top edge, a darker lower edge, a drifting sheen. */
   --gold-liquid: linear-gradient(180deg, var(--gold-100) 0%, var(--gold-200) 22%, var(--gold-400) 55%, var(--gold-500) 100%);
   --gold-edge: inset 0 1px 0 rgba(255, 250, 230, 0.6), inset 0 -3px 6px rgba(106, 82, 23, 0.55);
@@ -147,6 +149,17 @@
   --text-xl: 1.75rem; /* 28 */
   --text-2xl: 2.5rem; /* 40 */
   --text-3xl: 3.5rem; /* 56 */
+
+  /* Phase 136-a: the fixed-size kit (docs/MILESTONE_14_PLAN.md 3.1, docs/design/M14_MOCKUPS.md section 1). Used by Premium screens only. */
+  --size-chip: 36px;
+  --size-btn: 48px;
+  --size-btn-primary: 56px;
+  --size-icon: 44px;
+  --size-row: 56px;
+  --size-row-2: 64px;
+  --fx-name-h: 48px; /* exercise name slot: two lines, always */
+  --fx-pos-h: 16px; /* the "3/9" line under the name */
+  --fx-line-h: 20px; /* one-line info rows: muscles, Last */
 
   /* Motion (base.css zeroes the durations under prefers-reduced-motion) */
   --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);

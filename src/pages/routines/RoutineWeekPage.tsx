@@ -176,14 +176,25 @@ export default function RoutineWeekPage() {
       {imageOn && <RoutineImageSheet open={imageOpen} onClose={() => setImageOpen(false)} routine={r} info={info} />}
       {shareOn && <SharePlanSheet open={shareOpen} onClose={() => setShareOpen(false)} routineId={r.id} />}
 
-      <Sheet open={rename !== null} onClose={() => setRename(null)} title={t('rb.w.rename.title')}>
+      <Sheet open={rename !== null} onClose={() => setRename(null)} title={t('rb.w.rename.title')}
+        footer={
+          <>
+          <Button onPress={() => void doRename()}>{t('rb.w.save')}</Button>
+          </>
+        }
+      >
         <div class="sf-rt__menu">
           <Input label={t('rb.w.rename.label')} {...{ value: rename ?? '' }} error={renameErr ?? undefined} onInput={(e) => setRename((e.target as HTMLInputElement).value)} />
-          <Button onPress={() => void doRename()}>{t('rb.w.save')}</Button>
         </div>
       </Sheet>
 
-      <Sheet open={daysOpen} onClose={() => setDaysOpen(false)} title={t('rb.w.days.title')}>
+      <Sheet open={daysOpen} onClose={() => setDaysOpen(false)} title={t('rb.w.days.title')}
+        footer={
+          <>
+          <Button onPress={() => setDaysOpen(false)}>{t('rb.w.done')}</Button>
+          </>
+        }
+      >
         <div class="sf-rt__menu">
           <ul class="sf-rt__list">
             {r.days.map((d, i) => (
@@ -206,7 +217,6 @@ export default function RoutineWeekPage() {
             ))}
           </ul>
           <Button variant="secondary" icon="plus" disabled={r.days.length >= MAX_DAYS} onPress={doAddDay}>{r.days.length >= MAX_DAYS ? t('rb.w.day.max') : t('rb.w.day.add')}</Button>
-          <Button onPress={() => setDaysOpen(false)}>{t('rb.w.done')}</Button>
         </div>
       </Sheet>
 

@@ -101,7 +101,15 @@ export function SessionEditor({ draft, names, onChange }: SessionEditorProps) {
         </ul>
       </Sheet>
 
-      <Sheet open={editing !== undefined} onClose={() => setPick(null)} title={t('lg.edit.title', { n: (pick?.j ?? 0) + 1 })}>
+      <Sheet open={editing !== undefined} onClose={() => setPick(null)} title={t('lg.edit.title', { n: (pick?.j ?? 0) + 1 })}
+        footer={editing && pick ? (
+          <>
+              <Button variant="secondary" onPress={() => { onChange(duplicateSet(draft, pick.i, pick.j)); setPick(null); }}>{t('lg.dup')}</Button>
+              <Button variant="danger" onPress={() => { onChange(removeSetAt(draft, pick.i, pick.j)); setPick(null); }}>{t('lg.del')}</Button>
+              <Button onPress={() => setPick(null)}>{t('lg.done')}</Button>
+          </>
+        ) : undefined}
+      >
         {editing && pick && (
           <div class="sf-lg__sheet sf-sm__big" data-hook="edit-sheet">
             <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.weight')}</span><Stepper label={t('lg.weight')} value={editing.weightKg ?? 0} step={2.5} min={0} max={MAX_KG} onChange={(v) => onChange(editSet(draft, pick.i, pick.j, { weightKg: v }))} /></div>
@@ -112,11 +120,6 @@ export function SessionEditor({ draft, names, onChange }: SessionEditorProps) {
             )}
             <div class="sf-rt__chips" role="group" aria-label={t('lg.tag')}>
               {TAGS.map((g) => <Chip key={g} selected={editing.tag === g} onPress={() => onChange(editSet(draft, pick.i, pick.j, { tag: g }))}>{t(`lg.tag.${g}` as StringKey)}</Chip>)}
-            </div>
-            <div class="sf-rt__row">
-              <Button variant="secondary" onPress={() => { onChange(duplicateSet(draft, pick.i, pick.j)); setPick(null); }}>{t('lg.dup')}</Button>
-              <Button variant="danger" onPress={() => { onChange(removeSetAt(draft, pick.i, pick.j)); setPick(null); }}>{t('lg.del')}</Button>
-              <Button onPress={() => setPick(null)}>{t('lg.done')}</Button>
             </div>
           </div>
         )}

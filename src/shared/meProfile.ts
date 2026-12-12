@@ -18,3 +18,12 @@ export function recentSessions(sessions: readonly Session[], n: number): RecentC
     .slice(0, Math.max(0, n))
     .map((s) => ({ id: s.id, name: s.dayName ?? '', day: istDayKey(Date.parse(s.startedAt)) }));
 }
+
+/** Phase 139-a: how a typed name is SHOWN on Me ("shukla" -> "Shukla", "ANN lee" -> "Ann Lee"). The stored value is never changed. Words split on spaces, hyphens and apostrophes keep their separators. */
+export function displayName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase()
+    .replace(/(^|[\s'-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
+}

@@ -10,6 +10,17 @@ captureInstallPrompt();
 // Phase 82: iOS Safari ignores `user-scalable=no`; stop its pinch gesture events (once, non-passive so preventDefault counts).
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 
+// Phase 133: no long-press menu (Copy / Select all / Web search) outside text fields and `.sf-selectable` (same allow-list as base.css).
+document.addEventListener('contextmenu', (e) => {
+  const el = e.target instanceof Element ? e.target : null;
+  if (el?.closest("input, textarea, [contenteditable]:not([contenteditable='false']), .sf-selectable")) return;
+  e.preventDefault();
+});
+// Phase 133: images cannot be dragged or long-press saved (Preact drops `draggable={false}`, so one global block covers every <img>).
+document.addEventListener('dragstart', (e) => {
+  if (e.target instanceof HTMLImageElement) e.preventDefault();
+});
+
 // Dev builds only: `?bypass-gate` skips the install gate (the branch is removed from production builds).
 const bypass = import.meta.env.DEV && new URLSearchParams(location.search).has('bypass-gate');
 // The worker registers in the browser tab too: Android only offers install when one is active.

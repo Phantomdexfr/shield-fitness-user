@@ -1,5 +1,6 @@
 // Phase 103 (ux.motion): the DOM side of page motion. The rules live in src/ui/components/motion.ts (pure, tested);
 // this file reads the history counter, runs the back swipe and the shared-element View Transition. Classic never calls it.
+import { dragShare } from '../shared/tabMotion';
 import { useEffect } from 'preact/hooks';
 import { SWIPE_EDGE_PX, SWIPE_MIN_PX, createSwipe, motionAllowed, navDirection, swipeBackStarts, type PageDir, type SwipeTracker } from '../ui/components/motion';
 import { tick as buzz } from '../ui/components/haptics';
@@ -111,7 +112,7 @@ export function useSwipeBack(): void {
       } else reset(s.el, true);
     };
     const cancel = () => {
-      if (g?.live) reset(g.el, true);
+      if (g?.live) { reset(g.el, true); setTabDrag(null); }
       g = null;
     };
     document.addEventListener('pointerdown', down);
@@ -150,6 +151,18 @@ export function tabSwipeStartX(x: number, width: number): boolean {
   return x > SWIPE_EDGE_PX * 1.5 && x < width - SWIPE_EDGE_PX * 1.5;
 }
 
+/** Phase 140-b: while a tab swipe is live the tab bar's marker follows the finger (`--tab-drag`, in tabs). Off does not follow. `null` hands control back. */
+export function setTabDrag(share: number | null): void {
+  const root = document.documentElement;
+  if (share === null || root.dataset.tabLook === 'off') {
+    root.style.removeProperty('--tab-drag');
+    delete root.dataset.tabDrag;
+    return;
+  }
+  root.style.setProperty('--tab-drag', String(share));
+  root.dataset.tabDrag = '';
+}
+
 /** Swipe left or right on a top-level tab page to go to the next or previous tab: the page follows the finger, rubber-bands at the first and last tab,
  *  and a far or fast release navigates with `go(path)`. Touch only; a sub-page, an open sheet, or any excluded target never starts one. */
 export function useTabSwipe(tabIndex: number, paths: readonly string[], go: (path: string) => void): void {
@@ -183,6 +196,7 @@ export function useTabSwipe(tabIndex: number, paths: readonly string[], go: (pat
       if (f.crossed) buzz();
       g.el.style.transition = 'none';
       g.el.style.transform = `translateX(${f.offset}px)`;
+      setTabDrag(dragShare(f.offset, window.innerWidth));
     };
     const up = (e: PointerEvent) => {
       if (!g || e.pointerId !== g.id) return;
@@ -190,9 +204,9 @@ export function useTabSwipe(tabIndex: number, paths: readonly string[], go: (pat
       g = null;
       if (!s.live) return;
       const r = s.tr.end(e.clientX, e.clientY, e.timeStamp);
-      if (r.result === 'cancel') { reset(s.el, true); return; }
+      if (r.result === 'cancel') { reset(s.el, true); setTabDrag(null); return; }
       const to = neighbourTab(tabIndex, r.result, paths.length);
-      if (to < 0) { reset(s.el, true); return; }
+      if (to < 0) { reset(s.el, true); setTabDrag(null); return; }
       reset(s.el, false);
       go(paths[to]!);
     };
@@ -206,7 +220,7 @@ export function useTabSwipe(tabIndex: number, paths: readonly string[], go: (pat
       if (dx > dy && dx > 2) e.preventDefault();
     };
     const cancel = () => {
-      if (g?.live) reset(g.el, true);
+      if (g?.live) { reset(g.el, true); setTabDrag(null); }
       g = null;
     };
     document.addEventListener('pointerdown', down);

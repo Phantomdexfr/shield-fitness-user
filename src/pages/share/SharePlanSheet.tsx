@@ -91,7 +91,7 @@ export function SharePlanSheet({ open, onClose, routineId }: { open: boolean; on
             <QrSvg text={live.link} />
             <p class="sf-ps__count" role="timer" aria-label={t('ps.share.left')}>{clock(left)}</p>
             <p class="sf-rt__meta" role="status">{t('ps.share.waiting')}</p>
-            <p class="sf-ps__code" aria-label={t('ps.share.code')}>{live.code}</p>
+            <p class="sf-ps__code sf-selectable" aria-label={t('ps.share.code')}>{live.code}</p>
             <p class="sf-ps__link">{live.link}</p>
             <Button variant="secondary" icon="copy" onPress={() => void copy(live.link)}>{t('ps.share.copy')}</Button>
             {canShare && <Button variant="secondary" icon="export" onPress={() => void navigator.share({ url: live.link, title: t('ps.share.title') }).catch(() => undefined)}>{t('ps.share.system')}</Button>}

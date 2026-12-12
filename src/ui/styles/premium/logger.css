@@ -254,18 +254,26 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
 }
+/* Phase 136-a: the name slot is two lines tall for EVERY exercise (a one-line name sits in the middle of it). The font size is set by
+   useFitText (20 px down to the 14 px floor); words never break in the middle, nothing is cut. */
 :root[data-ux-layout='premium'] .sf-fx__name {
   margin: 0;
+  height: var(--fx-name-h);
+  display: flex;
+  align-items: center;
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.2;
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 :root[data-ux-layout='premium'] .sf-fx__pos {
+  height: var(--fx-pos-h);
+  line-height: var(--fx-pos-h);
   font-size: var(--text-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -295,6 +303,10 @@
 :root[data-ux-layout='premium'] .sf-lg__lead {
   flex: none;
 }
+/* Phase 136-b: as tall as the 56 px machine thumb even without one, so the chips and wheels stay put. */
+:root[data-ux-layout='premium'] .sf-lg__top {
+  min-height: var(--size-btn-primary);
+}
 :root[data-ux-layout='premium'] .sf-lg__topmain {
   flex: 1 1 auto;
   min-width: 0;
@@ -305,9 +317,77 @@
 }
 :root[data-ux-layout='premium'] .sf-lg__muscles {
   margin: 0;
+  align-self: stretch; /* the slot is the full column width, so useFitText measures the room and not the text */
+  height: var(--fx-line-h);
+  line-height: var(--fx-line-h);
   font-size: var(--text-sm);
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+/* Phase 136-a: row 2 of the info block, Last + source (text fitted by useFitText) + the Go up / Go down tag, one fixed line. */
+:root[data-ux-layout='premium'] .sf-lg__lastrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--fx-line-h);
+  min-width: 0;
+  align-self: stretch;
+}
+:root[data-ux-layout='premium'] .sf-lg__lasttext {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: var(--fx-line-h);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+:root[data-ux-layout='premium'] .sf-lg__lastrow > .sf-badge {
+  flex: none;
+}
+/* Phase 136-b: row 3 of the info block, one row of two equal chips (the .sf-pair grid), 36 px whether it holds two, one or none.
+   "Other days" is always the left half and "Try ..." the right half. The ::after keeps the tap target 44 px tall. */
+:root[data-ux-layout='premium'] .sf-lg__chips {
+  height: var(--size-chip);
+}
+:root[data-ux-layout='premium'] .sf-lg__chips > .sf-chip {
+  position: relative;
+  height: var(--size-chip);
+  min-height: var(--size-chip);
+  justify-content: center;
+  padding: 0 var(--sp-2);
+  line-height: 1.15;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-ux-layout='premium'] .sf-lg__chips > .sf-chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--size-chip) - var(--touch-min)) / 2) 0;
+}
+:root[data-ux-layout='premium'] .sf-lg__chips > .sf-chip:first-child:last-child[data-slot='try'] {
+  grid-column: 2;
+}
+:root[data-ux-layout='premium'] .sf-lg__chips .sf-chip__label {
+  overflow-wrap: normal;
+}
+/* Phase 136-a utilities for the rest of Milestone 14: an equal pair (two controls of the same width and height) and an equal-cell grid
+   (set --cols; cells are the same size whatever their text). Premium only; used from 136-b, 139 on. */
+:root[data-ux-layout='premium'] .sf-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-pair > * {
+  min-width: 0;
+  width: 100%;
+}
+:root[data-ux-layout='premium'] .sf-grid-eq {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 :root[data-ux-layout='premium'] .sf-fx__status {
   display: inline-flex;
@@ -390,22 +470,27 @@
   background: var(--bg-raised);
   border-top: 1px solid var(--line);
 }
+/* Phase 136-b: both buttons are 56 px on every exercise. "All exercises" is as wide as its fixed label, "Log set" takes the rest, so
+   neither follows the weight or the reps. */
 :root[data-ux-layout='premium'] .sf-fxbar > .sf-btn {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   max-width: 420px;
-  min-height: 48px;
-  padding: var(--sp-2) var(--sp-3);
+  height: var(--size-btn-primary);
+  min-height: var(--size-btn-primary);
+  padding: 0 var(--sp-3);
+  font-variant-numeric: tabular-nums;
 }
 :root[data-ux-layout='premium'] .sf-fxbar > .sf-fxbar__all {
   flex: 0 0 auto;
 }
 /* Room for the bar: nothing on the page, no toast and not the "i" button hides behind it. */
 :root[data-ux-layout='premium'][data-fx-bar='on'] .sf-shell__main {
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 65px) + var(--sp-4));
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 73px) + var(--sp-4));
 }
 :root[data-ux-layout='premium'][data-fx-bar='on'] .sf-shell {
-  --toast-offset: calc(var(--tabbar-h) + var(--fxbar-h, 65px));
+  --toast-offset: calc(var(--tabbar-h) + var(--fxbar-h, 73px));
 }
 :root[data-ux-layout='premium'][data-fx-bar='on'] .sf-update {
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 65px) + var(--sp-2));
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 73px) + var(--sp-2));
 }

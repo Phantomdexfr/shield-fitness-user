@@ -656,6 +656,19 @@ html.sf-scroll-lock {
   overscroll-behavior: contain;
   padding: var(--sp-3) var(--sp-5) var(--sp-5);
 }
+.sf-sheet__foot {
+  flex: none; /* Phase 134: pinned; the body above scrolls, this never does */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--line);
+  background: var(--bg-card);
+}
+.sf-sheet__foot > * {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
 .sf-dialog {
   width: 100%;
   max-width: 420px;

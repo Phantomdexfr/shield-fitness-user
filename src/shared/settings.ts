@@ -46,6 +46,7 @@ export const PREF_DEFS: readonly PrefDef[] = [
   { key: 'appearance.motion', kind: { type: 'choice', def: 'full', options: ['full', 'reduced'] }, store: null },
   { key: 'appearance.haptics', kind: { type: 'bool', def: true }, store: null },
   { key: 'appearance.recapAuto', kind: { type: 'bool', def: true }, store: null },
+  { key: 'appearance.tabMotion', kind: { type: 'choice', def: 'auto', options: ['auto', 'liquid', 'light', 'off'] }, store: null },
   { key: 'appearance.density', kind: { type: 'choice', def: 'comfortable', options: ['comfortable', 'compact'] }, store: null },
   { key: 'mode.level', kind: { type: 'choice', def: 'simple', options: ['simple', 'advanced'] }, store: { id: LOGGER, field: 'mode' } },
 ];

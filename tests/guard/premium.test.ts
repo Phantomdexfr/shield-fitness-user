@@ -79,7 +79,7 @@ const CLASSIC: Array<{ file: string; mustContain: string[] }> = [
   { file: 'src/ui/components/SubPageHeader.tsx', mustContain: ['export function SubPageHeader', '<header class="sf-subheader">', 'sf-subheader__title'] },
   { file: 'src/app/Shell.tsx', mustContain: ['sf-tabbar__item', "<nav class=\"sf-tabbar\""] },
   // Phase 101
-  { file: 'src/ui/components/Rows.tsx', mustContain: ['export function NumberRow', '<Stepper label={label}', 'sf-numrow__actions'] },
+  { file: 'src/ui/components/Rows.tsx', mustContain: ['export function NumberRow', '<Stepper label={label}', 'class="sf-numrow"'] }, // Phase 134 moved the actions to the Sheet footer
   { file: 'src/ui/components/Form.tsx', mustContain: ['export function Stepper', 'sf-stepper__value'] },
   { file: 'src/pages/settings/SettingsGroupPage.tsx', mustContain: ['<Stepper label={spec.label}', 'sf-st__row'] },
   // Phase 104

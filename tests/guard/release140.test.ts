@@ -7,11 +7,9 @@ const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('release 1.4.0 gate', () => {
-  it('version is 1.4.0 in package.json and in both places of the lock file', () => {
-    expect(JSON.parse(read('package.json')).version).toBe('1.4.0');
-    const lock = JSON.parse(read('package-lock.json'));
-    expect(lock.version).toBe('1.4.0');
-    expect(lock.packages[''].version).toBe('1.4.0');
+  it('version is at least 1.4.0 (Phase 141 moved it to 1.5.0; release150.test.ts pins that)', () => {
+    const [major, minor] = String(JSON.parse(read('package.json')).version).split('.').map(Number);
+    expect((major as number) * 1000 + (minor as number)).toBeGreaterThanOrEqual(1004);
   });
 
   it('the owner checklist exists and covers iPhone, Android and every item the phase names', () => {

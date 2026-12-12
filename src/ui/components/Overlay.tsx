@@ -48,6 +48,8 @@ export interface SheetProps {
   title: string;
   closeLabel?: string;
   children?: ComponentChildren;
+  /** Phase 134: pinned footer (Done / Save / Cancel). Always visible above the safe area; only `children` scrolls. Both styles. */
+  footer?: ComponentChildren;
   /** Premium only: where the sheet rests when it opens. 'medium' (about half a screen) lets the person drag it up to large. Default 'large' (the classic height). */
   detent?: SheetDetent;
 }
@@ -59,7 +61,7 @@ export function Sheet(props: SheetProps) {
 }
 
 /** Classic bottom sheet: drag the grip down to dismiss, tap the backdrop, press Escape or use the close button. */
-function ClassicSheet({ open, onClose, title, closeLabel = LABELS.close, children }: SheetProps) {
+function ClassicSheet({ open, onClose, title, closeLabel = LABELS.close, children, footer }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [dy, setDy] = useState(0);
@@ -113,6 +115,7 @@ function ClassicSheet({ open, onClose, title, closeLabel = LABELS.close, childre
           <IconButton icon="x" label={closeLabel} onPress={onClose} />
         </div>
         <div class="sf-sheet__body">{children}</div>
+        {footer && <div class="sf-sheet__foot">{footer}</div>}
       </div>
     </div>
   );
@@ -120,7 +123,7 @@ function ClassicSheet({ open, onClose, title, closeLabel = LABELS.close, childre
 
 /** Premium sheet (Phase 102): fading scrim, spring up, grab handle, the sheet follows the finger and lets go by distance or flick,
  *  medium and large stops, rubber-band when pulled past the top, lifted above the soft keyboard. Same markup and classes as classic. */
-function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, children, detent: initial = 'large' }: SheetProps) {
+function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, children, footer, detent: initial = 'large' }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [dy, setDy] = useState(0);
@@ -236,6 +239,7 @@ function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, childre
           <IconButton icon="x" label={closeLabel} onPress={dismiss} />
         </div>
         <div class="sf-sheet__body">{children}</div>
+        {footer && <div class="sf-sheet__foot">{footer}</div>}
       </div>
     </div>
   );

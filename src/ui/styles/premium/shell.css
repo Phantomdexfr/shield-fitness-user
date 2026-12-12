@@ -46,6 +46,78 @@
   }
 }
 
+/* Phase 140-a: the Light look (and, until Phase 140-b builds the goo filter, the Liquid look too). <html data-tab-look="light|liquid"> comes from
+   src/app/tabMotion.ts. A soft gold pill sits behind the active tab's icon; it is moved by transform only (no filter) with the spring easing,
+   and Shell.tsx stretches it on the way. data-tab-look="off" keeps the Phase 99 line above. Gold from tokens only. */
+:root[data-ux-tabbar='premium'] .sf-tabbar__pill { display: none; }
+:root[data-ux-tabbar='premium'][data-tab-look='light'] .sf-tabbar__ind,
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__ind {
+  height: 100%;
+}
+:root[data-ux-tabbar='premium'][data-tab-look='light'] .sf-tabbar__ind::after,
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__ind::after { display: none; }
+:root[data-ux-tabbar='premium'][data-tab-look='light'] .sf-tabbar__pill,
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__pill {
+  display: block;
+  position: absolute;
+  /* Symmetric around the icon + label block: measured, the block is 39 px tall and its centre is 28.5 px below the bar's top edge, so a 52 px pill
+     starts at 2.5 px and leaves the same 6.4 px above the icon and below the label; 64 px wide and centred on the tab, the same for every tab. */
+  top: 2.5px;
+  left: calc(50% - 32px);
+  width: 64px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--tab-pill-bg);
+  box-shadow: 0 0 0 1px var(--tab-pill-ring);
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* Phase 140-b. Light follows the finger during a tab swipe (--tab-drag, in tabs, set by useTabSwipe); Off never does. While the finger is down the
+   marker must not ease behind it. */
+:root[data-ux-tabbar='premium'][data-tab-look='light'] .sf-tabbar__ind {
+  transform: translateX(calc((var(--tab-i, 0) + var(--tab-drag, 0)) * 100%));
+}
+:root[data-ux-tabbar='premium'][data-tab-drag] .sf-tabbar__ind,
+:root[data-ux-tabbar='premium'][data-tab-drag] .sf-tabbar__blob--head { transition: none; }
+:root[data-ux-tabbar='premium'][data-tab-drag] .sf-tabbar__blob--tail { transition-duration: 90ms; transition-delay: 0s; }
+
+/* The Liquid look: two gold blobs run through the SVG goo filter (#sf-goo in Shell.tsx). The HEAD jumps to the new tab with the spring, the TAIL
+   follows a moment later and slower, so for a short time they are two lumps joined by a stretched neck, then they settle into one pill.
+   The marker's own opacity (not the filter's) sets the softness, so the colour matches the Light pill. Filter and blobs exist only in this look. */
+:root[data-ux-tabbar='premium'] .sf-tabbar__goo { display: none; }
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__pill { display: none; }
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__ind {
+  width: calc(100% - var(--safe-left) - var(--safe-right));
+  height: 100%;
+  transform: none;
+  opacity: 0.26;
+}
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__ind::after { display: none; }
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__goo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  filter: url(#sf-goo);
+}
+:root[data-ux-tabbar='premium'][data-tab-look='liquid'] .sf-tabbar__blob {
+  position: absolute;
+  top: 2.5px; /* same measured, symmetric box as the Light pill: 64 x 52 around the icon + label block */
+  width: 64px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--gold-400);
+  left: calc((var(--tab-i, 0) + var(--tab-drag, 0) + 0.5) * (100% / var(--tab-n, 5)) - 32px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ux-tabbar='premium'][data-tab-look='liquid']:not([data-motion='reduced']) .sf-tabbar__blob--head {
+    transition: left 300ms var(--ease-out);
+  }
+  :root[data-ux-tabbar='premium'][data-tab-look='liquid']:not([data-motion='reduced']) .sf-tabbar__blob--tail {
+    transition: left 460ms var(--ease-out) 20ms;
+  }
+}
+
 /* Phase 124: the "i" tip button lives in the page header (Premium). A 32 px control at the top right, in the header band, above the sticky bar (15)
    and below sheets (50). It no longer floats over Log set or rows. Headers keep room for it so their own right-hand controls are not covered.
    Classic keeps the old floating button (pagetip.css). The tap area stays 44 px through ::after. */

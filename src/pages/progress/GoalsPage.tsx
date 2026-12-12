@@ -132,7 +132,13 @@ export default function GoalsPage() {
       )}
       <div class="sf-pg__links"><Row href="/progress/body">{t('goal.body.link')}</Row></div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('goal.new')}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('goal.new')}
+        footer={
+          <>
+          <Button onPress={submit}>{t('goal.save')}</Button>
+          </>
+        }
+      >
         <div class="sf-pg__form sf-pg__form--one">
           <Select label={t('goal.kind')} value={kind} options={kindOptions} onChange={(v) => { setKind(v); setError(''); }} />
           {needReading && <><p class="sf-lib__note">{t('goal.need.reading')}</p><Row href="/progress/body" label={t('goal.body.link')} /></>}
@@ -148,7 +154,6 @@ export default function GoalsPage() {
           )}
           <DatePicker label={kind === 'event' ? t('goal.event.date') : t('goal.deadline')} value={deadline} clearable onChange={setDeadline} />
           {error && <p class="sf-pg__err" role="alert">{error}</p>}
-          <Button onPress={submit}>{t('goal.save')}</Button>
         </div>
       </Sheet>
     </section>

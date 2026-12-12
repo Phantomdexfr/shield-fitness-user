@@ -37,21 +37,19 @@ const bar = () => shell.querySelector('[data-hook="pinned-bar"]');
 const labels = (el: Element) => [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
 
 describe('pinned bar (Premium focus view)', () => {
-  test('All exercises and Log set sit in one bar outside the page; the label follows the draft and the tap saves it', async () => {
+  test('All exercises and Log set sit in one bar outside the page; the label never changes and the tap saves the draft', async () => {
     const out: Session[] = [];
     await mount(true, out);
-    expect(labels(bar()!)).toEqual(['All exercises', 'Log set · 60 kg x 10']);
+    expect(labels(bar()!)).toEqual(['All exercises', 'Log set']);
     expect(host.contains(bar())).toBe(false);
-    expect(labels(host)).not.toContain('Log set · 60 kg x 10');
+    expect(labels(host)).not.toContain('Log set');
     expect(document.documentElement.dataset.fxBar).toBe('on');
     const reps = host.querySelectorAll('[role="spinbutton"]')[1]!;
     await act(async () => { reps.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); });
     const log = bar()!.querySelectorAll('button')[1] as HTMLElement;
-    const shown = log.textContent!.trim();
-    expect(shown).not.toBe('Log set · 60 kg x 10');
+    expect(log.textContent!.trim()).toBe('Log set'); // Phase 136-b (verdict A1): no numbers in the button
     await act(async () => log.click());
-    const saved = out[0]!.items[0]!.sets[1]!;
-    expect(shown).toBe(`Log set · ${saved.weightKg} kg x ${saved.reps}`);
+    expect(out[0]!.items[0]!.sets[1]!.reps).not.toBe(10);
   });
 
   test('leaving the screen removes the bar and the room made for it', async () => {

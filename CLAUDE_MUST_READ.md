@@ -1,5 +1,7 @@
 > **LIVE SINCE NOV 2026: read `LAUNCH_STATUS.md` (repo root) before anything else.** It lists what is deployed, what was tested on real devices, the launch bugs and fixes, and how to ship changes. It overrides older notes below.
 
+> **PLANNED (2026-12-12): Milestone 14 "Fit and finish", User app Phases 133-141 (docs only so far, nothing built).** Read `docs/MILESTONE_14_PLAN.md` (the frozen spec) before any phase of this milestone; entries are in `PHASES.md` Milestone 14. Start at Phase 133. All UI changes are Premium only; Classic is never removed or restyled.
+
 > **PLANNED (2026-12-12): Milestone 13 "Trust and polish", User app Phases 118-132 (docs only so far, nothing built).** Read `docs/MILESTONE_13_PLAN.md` (the frozen spec) before any phase of this milestone; entries are in `PHASES.md` Milestone 13. Start at Phase 118. Classic is never removed (owner: retire nothing).
 
 > **PLANNED (2026-11-26): Milestone 12 "Premium UI", User app Phases 96-111 (docs only so far, nothing built).** Read `docs/UI_PREMIUM_PLAN.md` before any phase of this milestone. **Classic (the 1.2.0 look) must NEVER be removed:** every phase adds the premium version beside it behind a `ux.*` switch. Phases 96-111 DONE (111 = the 1.3.0 gate, 2026-11-27): Milestone 12 is complete; the owner runs `docs/OWNER_CHECKLIST_1.3.0.md`. No next phase is planned.

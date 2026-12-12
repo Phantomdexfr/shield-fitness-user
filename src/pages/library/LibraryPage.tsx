@@ -16,7 +16,7 @@ import { BodyPicker, viewsOf, isSystem, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { useUx } from '../../ui/useUx';
 import {
-  OTHER_GROUP, countBy, filterMachines, groupByMuscle, machineCategories, parseLibraryUrl, refineExercises, serializeLibraryUrl, sheetFilterCount,
+  BACK_FIRST, OTHER_GROUP, countBy, filterMachines, groupByMuscle, machineCategories, parseLibraryUrl, refineExercises, serializeLibraryUrl, sheetFilterCount,
   type LibraryState, type LibraryTab,
 } from './libraryState';
 
@@ -25,9 +25,6 @@ const ANY = '__any';
 const groupName = (id: string): string => (id === OTHER_GROUP ? t('lib.group.other') : t(`muscle.${id}` as StringKey));
 const nice = (raw: string): string => (raw ? raw.charAt(0).toUpperCase() + raw.slice(1).replace(/_/g, ' ') : raw);
 
-
-/** Muscles best seen from behind (their detailed parts also appear on the front, which would pick the wrong side). */
-const BACK_FIRST = new Set(['glutes', 'hamstrings', 'lats', 'back', 'lower_back', 'traps']);
 
 /** One tile in the muscle thumbnail row: the existing figure drawn small with that muscle lit (lower-body muscles get the hips-to-feet crop). */
 function MuscleThumb({ muscle, n, sex, onPress }: { muscle: string; n: number; sex: 'male' | 'female'; onPress: () => void }) {
@@ -134,7 +131,8 @@ export default function LibraryPage() {
   // Phase 125 (Premium): browsing with no search text lists the exercises under sticky muscle headers; a search keeps its best-match order.
   const grouped = premium && state.tab === 'exercises' && state.q.trim() === '';
   const groups = useMemo(() => (grouped ? groupByMuscle(results) : []), [grouped, results]);
-  const jump = (muscle: string) => document.getElementById(`lib-g-${muscle}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  // Phase 138: a strip tile opens that muscle's own page (no auto-scroll any more).
+  const openMuscle = (muscle: string) => navigate(`/library/muscle/${muscle}`);
   const mlist = useMemo(() => (machines ? filterMachines(machines, state, effective) : []), [machines, state, effective]);
   const mcats = useMemo(() => (machines ? machineCategories(machines, effective) : []), [machines, effective]);
   const machineName = (slug: string) => machines?.find((m) => m.slug === slug)?.name ?? slug;
@@ -305,7 +303,7 @@ export default function LibraryPage() {
             <>
               <div class="sf-lib__mrow" role="group" aria-label={t('lib.muscles.aria')}>
                 {groups.filter((g) => g.muscle !== OTHER_GROUP && !isSystem(g.muscle)).map((g) => (
-                  <MuscleThumb key={g.muscle} muscle={g.muscle} n={g.rows.length} sex={figureSex} onPress={() => jump(g.muscle)} />
+                  <MuscleThumb key={g.muscle} muscle={g.muscle} n={g.rows.length} sex={figureSex} onPress={() => openMuscle(g.muscle)} />
                 ))}
               </div>
               {groups.map((g) => (
@@ -365,7 +363,18 @@ export default function LibraryPage() {
         </>
       )}
 
-      <Sheet open={sheet} onClose={() => setSheet(false)} title={t('lib.filters.title')}>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={t('lib.filters.title')}
+        footer={
+          <>
+            {nShown > 0 && (
+              <Button variant="secondary" onPress={() => go({ ...state, ...(tidy ? { category: undefined, sub: undefined } : {}), kind: undefined, difficulty: undefined, machine: undefined, beginner: undefined, unilateral: undefined })}>
+                {t('lib.filters.clear')}
+              </Button>
+            )}
+            <Button onPress={() => setSheet(false)}>{t('lib.filters.done')}</Button>
+          </>
+        }
+      >
         <div class="sf-lib__sheet">
           {tidy && cats.length > 0 && (
             <div class="sf-lib__sheetcat">
@@ -393,14 +402,6 @@ export default function LibraryPage() {
           />
           <Toggle checked={!!state.beginner} onChange={(v) => patch({ beginner: v || undefined })} label={t('lab.filter.beginner')} />
           <Toggle checked={!!state.unilateral} onChange={(v) => patch({ unilateral: v || undefined })} label={t('lab.filter.unilateral')} />
-          <div class="sf-lib__sheetbtns">
-            {nShown > 0 && (
-              <Button variant="secondary" onPress={() => go({ ...state, ...(tidy ? { category: undefined, sub: undefined } : {}), kind: undefined, difficulty: undefined, machine: undefined, beginner: undefined, unilateral: undefined })}>
-                {t('lib.filters.clear')}
-              </Button>
-            )}
-            <Button onPress={() => setSheet(false)}>{t('lib.filters.done')}</Button>
-          </div>
         </div>
       </Sheet>
     </section>
