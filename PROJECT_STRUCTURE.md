@@ -128,7 +128,7 @@ shield-fitness-user/
 - `docs/RECOVERY_PLAN.md`: PLAN (identical in the Admin zip) for restore, chunk backup, free accounts, forgot password, free-to-gym transition; edge cases in order, owner questions, phase map (planning chat 2026-11-21; Milestone 10, Phases 73-81)
 - `src/atlas/atlas.json`: the 39 atlas texts (daily life, when weak, quick facts, see also), all `reviewed: false`; read by the Phase 60 page (Phase 59)
 - `scripts/validate-atlas.mjs`: validator for `atlas.json` against the spec and the three `docs/atlas/*.csv` (`node scripts/validate-atlas.mjs` prints counts; `validateAtlas()` is pure) (Phase 59)
-- `src/atlas/logic.ts`: pure atlas decisions (region chips, search, 2D fallback mapping, renderer choice, low power, scene settings); `src/atlas/env.ts`: reads WebGL, memory, battery, motion (no three.js); `src/atlas/scene.ts`: the only file importing `three` (gold hologram, orbit, pick, dispose), loaded by `import()`; `src/atlas/credits.ts`: licence text (Phase 60)
+- `src/atlas/logic.ts`: pure atlas decisions (region chips, search, 2D fallback mapping, renderer choice, low power, scene settings); `src/atlas/env.ts`: reads WebGL, memory, battery, motion (no three.js); `src/atlas/scene.ts`: the only file importing `three` here (gold hologram, orbit, pick, dispose; Phase 130-a adds `setHeat`, `focusUnits`, `overview`), loaded by `import()`; `src/atlas/credits.ts`: licence text (Phase 60)
 - `src/pages/atlas/AtlasPage.tsx`: `/atlas` page (lazy route `atlas`, feature `holo_atlas`); `src/ui/styles/atlas.css` (Phase 60)
 - `src/shared/recap.ts`: pure year-in-review numbers for any range, card list, ISO-week muscle of the week (Phase 61)
 - `src/shared/routineImage.ts`: pure 1080x1350 routine-image layout (wrapping, fit, "+N more") (Phase 61)
@@ -326,6 +326,18 @@ shield-fitness-user/
 - `src/shared/pocket.ts`: `platesFor`, `warmupSets`, `restSeconds`, `defaultRest`, `classOf`, rest timer maths (`startRest`, `remainingRest`, `adjustRest`, `actualRest`, `clockText`) (Phase 38)
 - `src/shared/logger.ts`: `setFromDraft`, `cardioFromDraft`, `initialDraft`, `lastTime`, `resultsFor`, `restHistory`, set reducers (`addSet`, `editSet`, `deleteSet`, `restoreSet`, `duplicateSet`, `addRamp`), `swipeAction`, `sanitizePrefs` (Phase 38)
 - `src/data/repos/logger.ts`: `loadLoggerInfo`, `loadHistory`, `getLoggerPrefs` / `putLoggerPrefs`, `getOverloadSettings` (Phase 38)
+- `src/shared/loadModel.ts`: pure load model for assisted lifts: `isAssistedSlug`, `isAssistedRef`, `effectiveKg`, `bodyKgOn`, `liftedSetsOf`, `leastAssist`, `rankedSets`, `suggestAssisted`, `assistedWarmups` (Phase 118)
+- `src/shared/dayRef.ts`: pure day-aware reference for "Last time": `pickReference` (routine day, day name, muscle focus, info-only other), `focusOf`, `sameFocus` (Phase 121)
+- `tests/shared/dayRef.test.ts`: two references for one lift, free-workout focus, info-only, per-reference deload, variation, rests (Phase 121)
+- `src/shared/recapPlayer.ts`: pure recap data engine: `buildRecap` (session, day or plan week -> stops, shares, records, untouched and missed muscles, day strip, change from the previous week, advice and next routine day for the latest training), `planWeeks` (plan week rule, Monday to Sunday IST without a routine) (Phase 129)
+- `tests/shared/recapPlayer129.test.ts`: one test per data row of the plan 4.5 edge-case table, plan-week IST boundaries, load-share maths, records, week extras, advice, purity (Phase 129)
+- `src/atlas/recapSequence.ts`: pure recap auto-play for the Holo Lab: `buildSequence(recap)` (overview, a stop per top muscle, grouped, untouched, summary; 60-90 s), `heatFor` (atlas unit shade 0..1), `stepAt`, `playSequence` (timers passed in) (Phase 130-a)
+- `tests/atlas/recapSequence130.test.ts`: sequence order and length, heat, stepAt, driver, purity (Phase 130-a)
+- `tests/shared/loadModel.test.ts`: assisted direction, bodyweight rule, last time, warm-ups, normal lifts unchanged (Phase 118)
+- `tests/shared/assistedRecords.test.ts`: assisted records, board, chart points, plateau, recap use the lifted load; normal lifts unchanged (Phase 118-b)
+- `src/app/timers.ts`: app-level rest and hold timer store (timestamps, persisted in localStorage `sf.timers.v1`, `useTimers`, `setRest`, `setHold`, `clearTimers`, `parseTimers`) (Phase 119)
+- `src/app/TimerBar.tsx`: timer engine (wake lock, end-of-rest buzz, countdown stop) mounted in `Shell.tsx`, plus the slim Premium bar shown on every page (Phase 119)
+- `tests/app/timers.test.ts`: store start, restore after reload, replace, clear, hold (Phase 119)
 - `src/pages/session/SetLogger.tsx`, `PlateSheet.tsx`, `device.ts` (wake lock, vibrate) (Phase 38)
 - `tests/shared/pocket.test.ts` (46), `tests/shared/logger.test.ts` (27) (Phase 38)
 - `contract/fixtures/pocket_plates.json`, `pocket_warmup.json`, `pocket_rest.json` (Phase 38)
@@ -386,6 +398,10 @@ shield-fitness-user/
 - `src/shared/badges/thresholds.ts` (`thresholdKg`, `ladderThresholds`, `tierIndex`, `loadFor`, `benchmarkE1RM`, `isImplausible`, `ALLOMETRIC_EXPONENT`)
 - `src/shared/badges/tiers.ts` (`muscleBadge`, `groupBadge`, `overallBadge`, `medianTier`, `effectiveIndex`)
 - `src/shared/badges/experience.ts` (`experienceMp`, `experienceOf`, `medianExperienceTier`, `lastTrained`, `rustOf`)
+- `src/shared/badges/bodyweight.ts` (`BW_LADDERS`, `BW_MAP`: squat, lunge, glute bridge, row and push-up variant rows; appended by `withCore`) (Phase 120-a)
+- `tests/shared/badgesReps120.test.ts` (7 tests) (Phase 120-a)
+- `src/shared/badges/states.ts` (`trainedOf`, `expWeights`, `muscleState`, `isValidSet`) (Phase 120-b)
+- `tests/shared/badgesCoverage120.test.ts` (9 tests: all 634 exercises plus a custom one, assisted, missing profile) (Phase 120-b)
 - `src/shared/badges/index.ts` (`computeBadges`, `promotionsBetween`, `sessionPromotions`, `thresholdsAt`, `WINDOW_DAYS`; re-exports the four files)
 - `tests/shared/badges.test.ts` (62 tests) (Phase 46)
 - `contract/fixtures/badges_{thresholds,sets,muscles}.json` (Phase 46)
@@ -393,7 +409,7 @@ shield-fitness-user/
 ## Phase 47-a notes: muscle badges screens (no contract change; tests not yet run)
 - `src/data/repos/badges.ts` (`loadBadgeState`, `loadSessionPromotions`, `getProfile` / `saveProfile`, `saveBodyweight`, `parseBodyweight`, `confirmSets`; folds taxonomy parents into the 11 badge groups)
 - `src/pages/badges/BadgesPage.tsx` (`/profile/muscles`: overall card, body figure by tier, legend, text list, groups, strongest/weakest, experience, confirm, honest limits, per-muscle sheet, first-run prompt, hidden state)
-- `src/pages/badges/BadgesSettingsPage.tsx` (`/settings/badges`), `ProfileForm.tsx` (sex + bodyweight), `PromotionBanner.tsx` (tier-up box on the session summary), `Crest.tsx` (shield), `badgesModel.ts` (pure page helpers)
+- `src/pages/badges/BadgesSettingsPage.tsx` (`/settings/badges`), `ProfileForm.tsx` (sex + bodyweight), `PromotionBanner.tsx` (tier-up box on the session summary), `Crest.tsx` (badge emblem: shield or medallion via `badgeArt.ts`), `ExperienceBadgesPage.tsx` (`/profile/experience`, Experience medallions; `BadgesPage.tsx` is the Strength shields page on `/profile/muscles` and holds the shared `BadgesView`), `badgeArt.ts` (pure inline-SVG art for 9 tiers x 2 families plus Unranked and Trained), `badgesModel.ts` (pure page helpers), `badgeArt.ts` (Phase 128-a: PROPOSED art for 9 shields and 9 medallions plus Unranked and Trained, pure SVG strings, not wired until approved); static art sheet `docs/design/badge_art_sheet.html`
 - `src/shared/badges/ladders.ts` gained `parseBadgeData`; `src/dataset/loader.ts` gained `getBadges`; `scripts/compile-dataset.mjs` emits `badges` (ladders, map, tiers) when `strength_ladders.csv` exists; `src/dataset/generated/badges.*.json` (generated)
 - `src/ui/body/BodyPicker.tsx`: optional `tier` prop (`sf-body__u--tier-N`); `src/ui/styles/body.css`: `.sf-bd*` rules
 
@@ -523,6 +539,8 @@ shield-fitness-user/
 - `docs/OWNER_CHECKLIST_1.3.0.md` (planned, Phase 111).
 - Phase 106: `tests/app/screens106.test.tsx` (Body, Exercise page, Progress in both styles). Edited in place: `src/ui/components/ViewSheet.tsx` (optional `children`), `src/data/repos/uiSections.ts` (`ui:body-layout` row), `src/pages/body/MuscleLab.tsx`, `src/pages/exercise/ExercisePage.tsx`, `src/pages/progress/ProgressHub.tsx`, `src/ui/styles/premium/screens.css`, `src/i18n/en.ts` (5 strings).
 - Phase 107-a: `src/ui/styles/premium/logger.css` (wheel pair, sticky exercise bar; imported from `premium/index.css`), `tests/app/logger107.test.tsx`. Edited in place: `src/pages/session/SetLogger.tsx` (weight and reps wheels under `ux.wheels`), `src/pages/session/SessionPage.tsx` (`LoggerView`: View sheet with Wheels / Steppers), `src/shared/wheel.ts` (`loggerWheel`), `src/ui/components/ViewSheet.tsx` (empty `keys` shows no shared rows), `src/i18n/en.ts` (4 `lg.input*` strings), `tests/guard/premium.test.ts` (classic-integrity rows).
+- Phase 123-b: `src/pages/session/PinnedBar.tsx` (the focus view's bar above the tab bar and keyboard), `tests/pages/pinnedBar.test.tsx`. Edited in place: `SessionPage.tsx`, `SetLogger.tsx` (`bar`), `HoldTimer.tsx` (`pin`), `premium/logger.css`, `src/i18n/en.ts` (`fx.log`).
+- Phase 123-a: `src/pages/session/FocusParts.tsx` (focus-view header row, machine thumb with large-photo sheet, jump list sheet). Edited in place: `SessionPage.tsx`, `SetLogger.tsx` (`lead`, `muscles`), `src/ui/components/WheelPicker.tsx` (`rows`), `src/data/repos/routineEdit.ts` (`machineDetail`), `src/shared/settings.ts` (`flow.focusView`), `SettingsGroupPage.tsx`, `premium/logger.css`, `src/i18n/en.ts`.
 - Phase 107-b: `tests/app/logger107b.test.tsx` (swipe with Undo in Premium and Classic, pure `swipeFollow`). Edited in place: `src/shared/logger.ts` (`swipeFollow`), `src/pages/session/SetLogger.tsx` (finger-follow, rest progress), `src/pages/session/SessionPage.tsx` (finish summary), `src/ui/styles/premium/logger.css` (swipe layer, docked rest timer, `.sf-fin`), `src/i18n/en.ts`.
 - Phase 111: `tests/guard/release130.test.ts` (gate guard for 1.3.0), `docs/OWNER_CHECKLIST_1.3.0.md`. Edited in place: `package.json` / `package-lock.json` (1.3.0), `tests/guard.test.ts` (index.html page colour), `tests/guard/release120.test.ts` (version at least 1.2.0), `src/ui/styles/premium/controls.css` (chip 44 px).
 - Phase 110: `src/ui/styles/premium/today.css` (Today in Premium: date line, hero + ring, liquid-gold `.sf-start`, week strip, Next up, Quick tiles, empty state; imported from `premium/index.css`), `tests/app/today110.test.tsx`. Edited in place: `src/pages/today/TodayPage.tsx`, `src/ui/styles/tokens.css` (3 tokens), `src/i18n/en.ts` (`tp.*`).
@@ -532,3 +550,18 @@ shield-fitness-user/
 - Phase 115: `premium/tidy.css` (uniform list rows, slidable-row scrollbar hidden + fade). Edited in place: `TrainPage.tsx` (short Start), `routines/BuiltList.tsx` (Shuffle icon), `routines/RoutineWeekPage.tsx` (day editor icons), `i18n/en.ts` (`fs.train.start.short`).
 - Phase 116 (guided walkthrough): new `src/shared/tour.ts` (pure step list, state rules, card placement), `src/data/repos/tour.ts` (prefs row `tour` = {v, done, skipped, stepId, auto}), `src/app/tourStore.ts` (running state + `requestStart` for the Settings row), `src/ui/components/Tour.tsx` (overlay, mounted once in `Shell.tsx`), `src/ui/styles/tour.css` (imported from `styles/index.css`), `tests/shared/tour116.test.ts`. Edited in place (attributes or pass-through props only): `data-tour` on `Card`, `HeroCard`, `Row`, `RowGroup`, the tab bar links (`Shell.tsx`), `TodayPage`, `TrainPage`, `SessionPage`, `SetLogger`, `SearchBox`, `MuscleLab`; `shared/settings.ts` (row kind `tour`), `SettingsGroupPage.tsx` (the row, Appearance group), `i18n/en.ts` (`tour.*`).
 - Phase 117 (page tips): new `src/shared/tips.ts` (page list, default rule), `src/data/repos/tips.ts` (prefs row `tips` = {v, on}), `src/app/tipsStore.ts` (live setting + hook), `src/ui/components/PageTip.tsx` (the "i" button + sheet, mounted in `Shell.tsx` beside `Tour`), `src/ui/styles/pagetip.css`, `tests/shared/tips117.test.ts`. Edited in place: `shared/settings.ts` (row kind `tips`), `SettingsGroupPage.tsx` (the switch row, Appearance), `i18n/en.ts` (`tips.*`), `styles/index.css`.
+- `src/shared/meProfile.ts` (Phase 124): `recentSessions`, the last finished sessions as chips for the Me profile header (pure).
+- `src/data/repos/meProfile.ts` (Phase 124): `loadMeProfile`, name pref + overall badge tier + weekly streak + recent chips (reads existing data only).
+- `tests/pages/me124.test.ts` (Phase 124): friendly dates, recent chips, the Settings logger row, source rules for Train, the 32 px tip and neutral Quick tiles.
+- `tests/app/tabSwipe127.test.ts` (Phase 127): the tab-swipe exclusion list (one test per excluded target), screen edges, neighbour tabs at both ends and on a sub-page, and the gesture rules. No new source file; `useTabSwipe`, `tabSwipeBlocked`, `neighbourTab` and `tabSwipeStartX` were added to `src/app/pageMotion.ts` and used by `Pages` in `src/app/Shell.tsx`.
+- `tests/ui/swipe126.test.ts` (Phase 126): the shared swipe in `src/ui/components/motion.ts` (`createSwipe`, `swipeAxis`, `swipeOffset`, `swipeRelease`, `swipeVelocity`): follow, rubber band, flick, cancel, vertical scroll, reduced motion. No new source file; the swipe code was added to `motion.ts` and used by `SetLogger.tsx`, `BodyPicker.tsx`, `PartnerSheet.tsx`, `pageMotion.ts`, `RecapPage.tsx`.
+- `tests/pages/ui125.test.ts` (Phase 125): `isLowerOnly` (small figure crop rule), Library `groupByMuscle` / `groupOfRow`, new strings, Premium CSS scope.
+
+## Phase 130 b-a
+- `src/pages/atlas/RecapPlayerPage.tsx` — recap player page (3D or 2D, controls).
+- `tests/pages/recapEntries131.test.ts` — Phase 131: replay-after-workout switch, Play week rule, strings.
+- `src/pages/atlas/RecapCaption.tsx` — captions per recap step.
+- `src/atlas/recapControls.ts` — pure controls and 3D/2D decision.
+- `src/data/repos/recapPlayer.ts` — gathers device data for `buildRecap`.
+- `docs/OWNER_CHECKLIST_1.4.0.md`: owner device checklist for release 1.4.0 (Phase 132).
+- `tests/guard/release140.test.ts`: release 1.4.0 gate checks (version, checklist).

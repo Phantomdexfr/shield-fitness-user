@@ -40,10 +40,12 @@ export const PREF_DEFS: readonly PrefDef[] = [
   { key: 'flow.askWhySkip', kind: { type: 'bool', def: true }, store: null },
   { key: 'flow.autoFill', kind: { type: 'bool', def: true }, store: null },
   { key: 'flow.keepAwake', kind: { type: 'bool', def: true }, store: null },
+  { key: 'flow.focusView', kind: { type: 'bool', def: true }, store: null },
   { key: 'body.heatPeriod', kind: { type: 'choice', def: 'week', options: ['week', 'month', 'all'] }, store: null, feature: 'heatmap' },
   { key: 'body.recovery', kind: { type: 'bool', def: true }, store: null, feature: 'recovery_clock' },
   { key: 'appearance.motion', kind: { type: 'choice', def: 'full', options: ['full', 'reduced'] }, store: null },
   { key: 'appearance.haptics', kind: { type: 'bool', def: true }, store: null },
+  { key: 'appearance.recapAuto', kind: { type: 'bool', def: true }, store: null },
   { key: 'appearance.density', kind: { type: 'choice', def: 'comfortable', options: ['comfortable', 'compact'] }, store: null },
   { key: 'mode.level', kind: { type: 'choice', def: 'simple', options: ['simple', 'advanced'] }, store: { id: LOGGER, field: 'mode' } },
 ];
@@ -102,6 +104,8 @@ export type RowSpec =
   | { kind: 'link'; label: string; to: string; hint?: string; feature?: string }
   /** Phase 96: the Interface style block (master Premium / Classic / Custom + nine switches). Stored in `appearance:ux`, not a pref. */
   | { kind: 'ux' }
+  /** Phase 124: the set logger choice (wheels or + / -), moved here from the Train page. Same switch as Appearance -> Wheel pickers. */
+  | { kind: 'logger' }
   /** Phase 116: the "Start walkthrough" row (starts the guided tour; stores nothing in prefs). */
   | { kind: 'tour' }
   /** Phase 117: the "Show page tips" switch (app-wide; stored in prefs row `tips`). */

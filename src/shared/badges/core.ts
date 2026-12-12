@@ -6,10 +6,13 @@
 import type { Ladder, LadderMapRow } from './ladders';
 import type { BadgeData } from './index';
 import { recalibrate } from './calibration';
+import { ASSISTED_MAP, BW_LADDERS, BW_MAP } from './bodyweight';
 
-/** Reps a strength set may have, by ladder. Every other ladder keeps the contract's 12. */
+/** Reps a strength set may have, by ladder, under the plain contract rules. Every other ladder keeps the contract's 12. */
 export const DEFAULT_MAX_REPS = 12;
 export const CORE_MAX_REPS = 30;
+/** The app's strict rules count up to this many reps on every ladder (Phase 120-a); above 12 each rep counts a third. */
+export const STRICT_MAX_REPS = 30;
 
 /** Seconds that count as one rep on a time-based ladder (a plank held 60 s is 20 reps). */
 export const SECONDS_PER_REP: Readonly<Record<string, number>> = { plank: 3, side_plank: 3 };
@@ -46,6 +49,9 @@ const HIGH_REP: ReadonlySet<string> = new Set([...CORE_LADDERS.map((l) => l.ladd
 
 export const maxRepsOf = (ladderId: string): number => (HIGH_REP.has(ladderId) ? CORE_MAX_REPS : DEFAULT_MAX_REPS);
 
+/** The cap used by the engine. Strict (the app) = 30 everywhere, with the taper; plain (contract tests) = by ladder. */
+export const repCap = (ladderId: string, strict: boolean): number => (strict ? STRICT_MAX_REPS : maxRepsOf(ladderId));
+
 /** Reps for a strength set: the logged reps, or on a time-based ladder the seconds held turned into reps. */
 export function repsFor(ladderId: string, reps: number | null | undefined, seconds: number | null | undefined): number | null {
   if (reps != null && reps > 0) return reps;
@@ -54,14 +60,14 @@ export function repsFor(ladderId: string, reps: number | null | undefined, secon
   return null;
 }
 
-/** The parsed badge data with the core ladders and their exercises appended (ids already present are left alone), then calibrated (calibration.ts). */
+/** The parsed badge data with the core and bodyweight ladders and their exercises appended (ids already present are left alone), then calibrated (calibration.ts). */
 export function withCore(data: BadgeData): BadgeData {
   const have = new Set(data.ladders.map((l) => l.ladderId));
   const mapped = new Set(data.map.map((m) => m.slug));
   // Calibration v2: the anchors in calibration.ts replace the contract's guessed ones (and the core rows' first guesses).
   return recalibrate({
     ...data,
-    ladders: [...data.ladders, ...CORE_LADDERS.filter((l) => !have.has(l.ladderId))],
-    map: [...data.map, ...CORE_MAP.filter((m) => !mapped.has(m.slug))],
+    ladders: [...data.ladders, ...[...CORE_LADDERS, ...BW_LADDERS].filter((l) => !have.has(l.ladderId))],
+    map: [...data.map, ...[...CORE_MAP, ...BW_MAP, ...ASSISTED_MAP].filter((m) => !mapped.has(m.slug))],
   });
 }

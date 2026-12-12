@@ -12,16 +12,36 @@ import type { ExerciseRow, Machine } from '../../dataset/loader';
 import { EQUIPMENT_PRESETS, type EquipmentPreset } from '../../shared/equipment';
 import { Collapsible, CollapseAll, Badge, Button, Chip, EmptyState, PhotoFrame, Select, Sheet, Tabs, Toggle, Row } from '../../ui/components';
 import { SearchBox } from '../../ui/search/SearchBox';
+import { BodyPicker, viewsOf, isSystem, type View } from '../../ui/body';
+import { useFigureSex } from '../../ui/body/useFigureSex';
 import { useUx } from '../../ui/useUx';
 import {
-  countBy, filterMachines, machineCategories, parseLibraryUrl, refineExercises, serializeLibraryUrl, sheetFilterCount,
+  OTHER_GROUP, countBy, filterMachines, groupByMuscle, machineCategories, parseLibraryUrl, refineExercises, serializeLibraryUrl, sheetFilterCount,
   type LibraryState, type LibraryTab,
 } from './libraryState';
 
 const PAGE = 30;
 const ANY = '__any';
+const groupName = (id: string): string => (id === OTHER_GROUP ? t('lib.group.other') : t(`muscle.${id}` as StringKey));
 const nice = (raw: string): string => (raw ? raw.charAt(0).toUpperCase() + raw.slice(1).replace(/_/g, ' ') : raw);
 
+
+/** Muscles best seen from behind (their detailed parts also appear on the front, which would pick the wrong side). */
+const BACK_FIRST = new Set(['glutes', 'hamstrings', 'lats', 'back', 'lower_back', 'traps']);
+
+/** One tile in the muscle thumbnail row: the existing figure drawn small with that muscle lit (lower-body muscles get the hips-to-feet crop). */
+function MuscleThumb({ muscle, n, sex, onPress }: { muscle: string; n: number; sex: 'male' | 'female'; onPress: () => void }) {
+  const views = viewsOf(muscle);
+  const view: View = !BACK_FIRST.has(muscle) && views.includes('front') ? 'front' : views.includes('back') ? 'back' : 'front';
+  return (
+    <button type="button" class="sf-lib__mt" onClick={onPress} aria-label={`${groupName(muscle)}, ${n}`}>
+      <span class="sf-lib__mtfig" aria-hidden="true">
+        {!isSystem(muscle) && <BodyPicker mode="view" size="mini" sex={sex} view={view} emphasis={{ [muscle]: 'primary' }} />}
+      </span>
+      <span class="sf-lib__mtname">{groupName(muscle)}</span>
+    </button>
+  );
+}
 
 function MachineThumb({ slug, name }: { slug: string; name: string }) {
   const [src, setSrc] = useState<string | undefined>();
@@ -50,6 +70,8 @@ export default function LibraryPage() {
       e.stopPropagation();
     }
   };
+  const premium = useUx('layout') === 'premium';
+  const [figureSex] = useFigureSex();
   const search = useSearch();
   const state = useMemo(() => parseLibraryUrl(search), [search]);
   const equipmentOn = useFeature('equipment_mode');
@@ -109,6 +131,10 @@ export default function LibraryPage() {
     [hits, state, effective, hidden, showHidden],
   );
   const mine = useMemo(() => (hits ? goTos(personal, (s) => hits.find((r) => r.slug === s)?.name) : []), [hits, personal]);
+  // Phase 125 (Premium): browsing with no search text lists the exercises under sticky muscle headers; a search keeps its best-match order.
+  const grouped = premium && state.tab === 'exercises' && state.q.trim() === '';
+  const groups = useMemo(() => (grouped ? groupByMuscle(results) : []), [grouped, results]);
+  const jump = (muscle: string) => document.getElementById(`lib-g-${muscle}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   const mlist = useMemo(() => (machines ? filterMachines(machines, state, effective) : []), [machines, state, effective]);
   const mcats = useMemo(() => (machines ? machineCategories(machines, effective) : []), [machines, effective]);
   const machineName = (slug: string) => machines?.find((m) => m.slug === slug)?.name ?? slug;
@@ -275,6 +301,32 @@ export default function LibraryPage() {
           )}
           {count === 0 ? (
             <EmptyState icon="magnifying-glass" title={t('lib.empty.title')} hint={t('lib.empty.hint')} actionLabel={filtered ? t('lib.empty.clear') : undefined} onAction={clearFilters} />
+          ) : state.tab === 'exercises' && grouped ? (
+            <>
+              <div class="sf-lib__mrow" role="group" aria-label={t('lib.muscles.aria')}>
+                {groups.filter((g) => g.muscle !== OTHER_GROUP && !isSystem(g.muscle)).map((g) => (
+                  <MuscleThumb key={g.muscle} muscle={g.muscle} n={g.rows.length} sex={figureSex} onPress={() => jump(g.muscle)} />
+                ))}
+              </div>
+              {groups.map((g) => (
+                <section key={g.muscle} class="sf-lib__grp" aria-labelledby={`lib-g-${g.muscle}`}>
+                  <h2 class="sf-lib__grph" id={`lib-g-${g.muscle}`}>{groupName(g.muscle)} <span class="sf-lib__grpn">{g.rows.length}</span></h2>
+                  <ul class="sf-lib__list">
+                    {g.rows.map((r) => (
+                      <li key={r.slug} class="sf-lib__row" onClickCapture={(e) => openShared(e, `/exercise/${r.slug}`)}>
+                        <Row href={`/exercise/${r.slug}`}>
+                          <span class="sf-lib__name">{r.name}</span>
+                          <span class="sf-lib__meta">
+                            {r.custom ? t('lib.custom') : nice(r.category)}
+                            {r.machine ? ` · ${machineName(r.machine)}` : ''}
+                          </span>
+                        </Row>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </>
           ) : state.tab === 'exercises' ? (
             <>
               <ul class="sf-lib__list">

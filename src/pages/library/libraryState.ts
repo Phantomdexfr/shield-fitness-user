@@ -3,6 +3,7 @@
 import { normalizeText } from '../../dataset/search';
 import type { ExerciseRow, Machine } from '../../dataset/loader';
 import { allowsMachine, type EquipmentPreset } from '../../shared/equipment';
+import { isMuscle, isSystem, parentOf } from '../../ui/body/taxonomy';
 
 export type LibraryTab = 'exercises' | 'machines';
 
@@ -125,4 +126,39 @@ export function addRecent(list: readonly string[], q: string): string[] {
 export function removeRecent(list: readonly string[], q: string): string[] {
   const key = normalizeText(q);
   return list.filter((x) => normalizeText(x) !== key);
+}
+
+// ---------- muscle groups (Phase 125, Premium Library) ----------
+
+/** Order of the groups and of the thumbnail row: upper body down to the legs, then everything else. */
+export const MUSCLE_GROUP_ORDER = ['chest', 'back', 'lats', 'shoulders', 'traps', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'lower_back', 'glutes', 'quads', 'hamstrings', 'calves', 'full_body', 'cardio'] as const;
+export const OTHER_GROUP = 'other';
+
+export interface MuscleGroup {
+  muscle: string;
+  rows: ExerciseRow[];
+}
+
+/** The group an exercise is listed under: its first core muscle's parent, 'full_body' / 'cardio' as they are, otherwise 'other'. */
+export function groupOfRow(r: Pick<ExerciseRow, 'primary'>): string {
+  const first = r.primary[0];
+  if (!first) return OTHER_GROUP;
+  if (isSystem(first)) return first;
+  return isMuscle(first) ? parentOf(first) : OTHER_GROUP;
+}
+
+/** Rows grouped by muscle in `MUSCLE_GROUP_ORDER` (then any other muscle A to Z, then 'other'). Row order inside a group is kept. Empty groups are left out. */
+export function groupByMuscle(rows: readonly ExerciseRow[]): MuscleGroup[] {
+  const m = new Map<string, ExerciseRow[]>();
+  for (const r of rows) {
+    const g = groupOfRow(r);
+    const list = m.get(g);
+    if (list) list.push(r);
+    else m.set(g, [r]);
+  }
+  const rank = (g: string): number => {
+    const i = (MUSCLE_GROUP_ORDER as readonly string[]).indexOf(g);
+    return i >= 0 ? i : g === OTHER_GROUP ? 10000 : 5000;
+  };
+  return [...m].map(([muscle, list]) => ({ muscle, rows: list })).sort((a, b) => rank(a.muscle) - rank(b.muscle) || (a.muscle < b.muscle ? -1 : 1));
 }

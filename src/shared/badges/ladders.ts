@@ -1,6 +1,7 @@
 // Muscle badge ladders (Phase 46, contract/engines.md section 26.1). Pure: the caller passes the parsed CSV rows.
 
-export type LoadMode = 'total' | 'per_hand' | 'bodyweight';
+/** `assisted` is app-only (Phase 120-b): the logged weight is the help, not the load. The contract CSVs never use it. */
+export type LoadMode = 'total' | 'per_hand' | 'bodyweight' | 'assisted';
 export type Sex = 'm' | 'f' | 'unspecified';
 
 export interface Ladder {

@@ -46,7 +46,9 @@ const MarksPage = lazyPage(() => import('../pages/body/MarksPage'));
 const HeatmapPage = lazyPage(() => import('../pages/heatmap/HeatmapPage'));
 const AtlasPage = lazyPage(() => import('../pages/atlas/AtlasPage'));
 const AnatomyPage = lazyPage(() => import('../pages/anatomy/AnatomyPage'));
+const RecapPlayerPage = lazyPage(() => import('../pages/atlas/RecapPlayerPage'));
 const BadgesPage = lazyPage(() => import('../pages/badges/BadgesPage'));
+const ExperienceBadgesPage = lazyPage(() => import('../pages/badges/ExperienceBadgesPage'));
 const BadgesSettingsPage = lazyPage(() => import('../pages/badges/BadgesSettingsPage'));
 const LibraryPage = lazyPage(() => import('../pages/library/LibraryPage'));
 const ExercisePage = lazyPage(() => import('../pages/exercise/ExercisePage'));
@@ -193,9 +195,11 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'body-recovery', path: '/body/recovery', feature: 'recovery_clock', tab: 'body', component: () => h(RecoveryPage, {}) },
   { id: 'body-marks', path: '/body/marks', feature: 'injury_marks', tab: 'body', component: () => h(MarksPage, {}) },
   { id: 'atlas', path: '/atlas', feature: 'holo_atlas', tab: 'body', component: () => h(AtlasPage, {}) },
+  { id: 'atlas-recap', path: '/atlas/recap/:kind/:ref', feature: 'holo_atlas', tab: 'body', component: () => h(RecapPlayerPage, {}) },
   { id: 'anatomy', path: '/anatomy', feature: 'holo_atlas', tab: 'body', component: () => h(AnatomyPage, {}) },
   { id: 'heatmap', path: '/heatmap', feature: 'heatmap', tab: 'body', component: () => h(HeatmapPage, {}) },
   { id: 'muscle-badges', path: '/profile/muscles', feature: 'muscle_badges', tab: 'me', component: () => h(BadgesPage, {}) },
+  { id: 'muscle-experience', path: '/profile/experience', feature: 'muscle_badges', tab: 'me', component: () => h(ExperienceBadgesPage, {}) },
   { id: 'settings-badges', path: '/settings/badges', feature: 'muscle_badges', tab: 'me', component: () => h(BadgesSettingsPage, {}) },
   { id: 'muscle', path: '/muscle/:id', feature: 'muscle_lab', tab: 'body', component: () => h(MusclePage, {}) },
   { id: 'design-preview', path: '/dev/design-preview', feature: null, devOnly: true, component: () => h(DesignPreview, {}) },

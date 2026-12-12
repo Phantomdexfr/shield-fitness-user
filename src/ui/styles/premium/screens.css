@@ -83,3 +83,65 @@
 :root[data-ux-layout='premium'] .sf-pg__week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; justify-items: center; gap: var(--sp-3); }
 :root[data-ux-layout='premium'] .sf-pg__hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); min-width: 0; }
 :root[data-ux-layout='premium'] .sf-pg__hero > * { min-width: 0; }
+
+/* Phase 124: Me profile header (Premium). One calm card: name, streak, rank crest, then the last three workouts as chips. Gold only on the crest. */
+:root[data-ux-layout='premium'] .sf-meprof {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--bg-card);
+  box-shadow: var(--hl-top), var(--sh-1);
+}
+:root[data-ux-layout='premium'] .sf-meprof__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-width: 0; }
+:root[data-ux-layout='premium'] .sf-meprof__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-ux-layout='premium'] .sf-meprof__name { font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
+:root[data-ux-layout='premium'] .sf-meprof__line { font-size: var(--text-sm); color: var(--text-muted); margin: 0; overflow-wrap: anywhere; }
+:root[data-ux-layout='premium'] .sf-meprof__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+:root[data-ux-layout='premium'] .sf-meprof__chip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+}
+:root[data-ux-layout='premium'] .sf-meprof__cname { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+:root[data-ux-layout='premium'] .sf-meprof__cday { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* Phase 125 (ux.layout): Body figure first and lit, ONE control row, one summary line; Library muscle thumbnails and sticky groups. Tokens only. */
+:root[data-ux-layout='premium'] .sf-lab__ctl { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+:root[data-ux-layout='premium'] .sf-lab__ctl > :first-child { flex: 1 1 0; min-width: 0; }
+:root[data-ux-layout='premium'] .sf-lab__ctl > .sf-btn { flex: none; }
+:root[data-ux-layout='premium'] .sf-lab__filters { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+/* The figure is about 60% of the screen height, centred, with a raised base tone and a gold rim so an untrained muscle is still visible. */
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__frame { border: 0; background: transparent; overflow: visible; }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__stage { max-width: 100%; padding: var(--sp-1); }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__svg { width: auto; max-width: 100%; height: min(60dvh, 560px); margin-inline: auto; }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__glow { stroke-opacity: 0.32; stroke-width: 14; }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__outline { stroke: var(--gold-500); stroke-width: 3; }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__u { fill: var(--bg-hover); stroke: var(--line-strong); }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body__u--sel { fill: var(--heat-5); stroke: var(--gold-300); }
+:root[data-ux-layout='premium'] .sf-lab__hero .sf-body--slim .sf-body__bar { grid-template-columns: 1fr; }
+:root[data-ux-layout='premium'] .sf-lab__sum { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
+:root[data-ux-layout='premium'] .sf-lab__sumline { margin: 0; flex: 1 1 10rem; min-width: 0; font-size: var(--text-sm); color: var(--text-2); overflow-wrap: anywhere; }
+:root[data-ux-layout='premium'] .sf-lab__sumbtns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+/* Lower-body small figure (hips to feet): a little wider so the legs read, everywhere a mini figure shows. */
+:root[data-ux-layout='premium'] .sf-body--mini.sf-body--lower .sf-body__stage { max-width: 104px; }
+/* Library: muscle thumbnail row (scrolls sideways, fade-free, never clipped by padding) and groups under sticky headers. */
+:root[data-ux-layout='premium'] .sf-lib__mrow { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); min-width: 0; scroll-snap-type: x proximity; }
+:root[data-ux-layout='premium'] .sf-lib__mt { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); width: 68px; min-height: 44px; padding: var(--sp-1) var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font: inherit; cursor: pointer; }
+:root[data-ux-layout='premium'] .sf-lib__mt:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 1px; }
+:root[data-ux-layout='premium'] .sf-lib__mtfig { display: block; width: 56px; height: 80px; overflow: hidden; }
+:root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body { gap: 0; }
+:root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__stage { max-width: 38px; }
+:root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__u { fill: var(--bg-hover); }
+:root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body__u--pri { fill: var(--heat-5); }
+:root[data-ux-layout='premium'] .sf-lib__mtname { font-size: var(--text-xs); text-align: center; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+:root[data-ux-layout='premium'] .sf-lib__grp { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root[data-ux-layout='premium'] .sf-lib__grph { position: sticky; top: 0; z-index: 2; margin: 0; padding: var(--sp-2) 0; background: var(--bg-base); font-size: var(--text-sm); font-weight: 700; color: var(--gold-300); }
+:root[data-ux-layout='premium'] .sf-lib__grpn { color: var(--text-muted); font-weight: 400; }
+:root[data-ux-layout='premium'] .sf-lib__mtfig .sf-body--lower .sf-body__stage { max-width: 56px; }

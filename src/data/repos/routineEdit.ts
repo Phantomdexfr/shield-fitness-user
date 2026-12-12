@@ -75,3 +75,11 @@ export function machineThumb(slug: string): Promise<string | undefined> {
     () => undefined,
   );
 }
+
+/** Phase 123-a: the large (detail) photo of a machine, for the tap-to-enlarge sheet on the workout screen. */
+export function machineDetail(slug: string): Promise<string | undefined> {
+  return exercisesRepo.imageUrls(slug).then(
+    (l) => (l.find((x) => x.variant === 'detail' && x.primary) ?? l.find((x) => x.variant === 'detail') ?? l[0])?.url,
+    () => undefined,
+  );
+}

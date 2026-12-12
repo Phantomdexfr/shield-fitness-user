@@ -18,3 +18,21 @@
 .sf-atlas__panel { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .sf-atlas__bul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--sp-1); overflow-wrap: anywhere; }
 .sf-atlas__fitted { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--gold-600); border-radius: var(--r-sm); color: var(--gold-200); overflow-wrap: anywhere; }
+/* Phase 130-b: recap player. */
+.sf-rp__stage { height: clamp(260px, 44vh, 480px); }
+.sf-rp__caption { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.sf-rp__caption p { margin: 0; }
+.sf-rp__h { margin: 0; font: inherit; font-weight: 600; color: var(--text); }
+.sf-rp__muted { color: var(--text-muted); }
+.sf-rp__rec { color: var(--gold-300); }
+.sf-rp__list { margin: 0; padding-left: var(--sp-4); }
+.sf-rp__scrub { width: 100%; min-height: var(--touch-min); margin: 0; accent-color: var(--gold-300); }
+.sf-rp__controls { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.sf-rp__controls > * { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.sf-rp .sf-body--slim .sf-body__bar.sf-body__bar { grid-template-columns: minmax(0, 1fr); }
+/* Phase 131: the Front/Back switch is two equal, compact, never-wrapping halves (the tidy bar's auto column used to squeeze "Front" to "Fron / t"). */
+.sf-rp .sf-body__bar .sf-seg { width: 100%; padding: var(--sp-1); }
+.sf-rp .sf-body__bar .sf-seg__item { flex: 1 1 0; min-width: 0; min-height: var(--touch-min); padding: var(--sp-1) var(--sp-2); white-space: nowrap; }
+.sf-rp .sf-body__bar .sf-seg__label { overflow-wrap: normal; }
+.sf-hs__weeks { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sf-rp .sf-body__stage { max-width: 170px; }

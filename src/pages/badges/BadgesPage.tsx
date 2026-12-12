@@ -5,31 +5,70 @@ import { Button, Chip, EmptyState, ProgressBar, Sheet, SubPageHeader, Row } from
 import { BodyPicker, type Sex as FigureSex, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { confirmSets, getProfile, loadBadgeState, saveProfile, type BadgeState } from '../../data/repos/badges';
-import { BADGE_GROUPS, type BadgeResult, type MuscleBadge } from '../../shared/badges';
+import { BADGE_GROUPS, type BadgeResult, type MuscleBadge, type Trained } from '../../shared/badges';
 import { dayLabel } from '../history/dayText';
 import { Crest } from './Crest';
 import { ProfileForm } from './ProfileForm';
-import { TIER_IDS, confirmKeys, experienceTiers, figureTiers, pct, rankedRows, round1, round2, strongestWeakest, tierClass, unrankedCount } from './badgesModel';
+import { TIER_IDS, confirmKeys, experienceRows, experienceTiers, figureTiers, pct, rankedRows, round1, round2, strongestWeakest, tierClass, unrankedCount, trainedRows, withTrained } from './badgesModel';
 import { goBack } from '../../app/navBack';
 
+type Layer = 'strength' | 'experience';
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; state: BadgeState };
 
 const muscleName = (id: string): string => t(`muscle.${id}` as StringKey);
 const tierName = (n: number | null): string => (n == null ? t('badge.unranked') : t(`badge.tier.${n}` as StringKey));
 
-function MuscleSheet({ state, result, id, onClose, onWeak }: { state: BadgeState; result: BadgeResult; id: string | null; onClose: () => void; onWeak: () => void }) {
+/** "6 sets" or "3 sets, 30 min timed". */
+function trainedText(x: Trained): string {
+  const sets = x.sets === 1 ? t('badge.trained.sets_one') : t('badge.trained.sets', { n: x.sets });
+  const min = Math.round(x.seconds / 60);
+  return min > 0 ? t('badge.trained.time', { sets, m: min }) : sets;
+}
+
+/** Worked muscles without a tier, with their experience tier. */
+function TrainedList({ state, muscles, onPick, family = 'strength' }: { state: BadgeState; muscles?: BadgeResult['muscles']; onPick?: (id: string) => void; family?: Layer }) {
+  const list = trainedRows(state.trained, muscles);
+  if (list.length === 0) return null;
+  return (
+    <section class="sf-bd__sec" aria-label={t('badge.trained.title')}>
+      <h2 class="sf-bd__h">{t('badge.trained.title')}</h2>
+      <ul class="sf-bd__rows">
+        {list.map(([id, x]) => {
+          const exp = state.experience[id];
+          const body = (
+            <>
+              <Crest tier={null} trained family={family} size="sm" hideName />
+              <span class="sf-bd__grow">{muscleName(id)}</span>
+              <span class="sf-bd__val">{trainedText(x)}{exp ? ` - ${t('badge.exp.title')}: ${tierName(exp.tier)}` : ''}</span>
+            </>
+          );
+          return <li key={id}>{onPick ? <button type="button" class="sf-bd__row sf-bd__btn" onClick={() => onPick(id)}>{body}</button> : <div class="sf-bd__row">{body}</div>}</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function MuscleSheet({ state, result, id, onClose, onWeak, layer }: { state: BadgeState; result: BadgeResult; id: string | null; onClose: () => void; onWeak: () => void; layer: Layer }) {
   const m: MuscleBadge | undefined = id ? result.muscles[id] : undefined;
   const ladderName = (lid: string): string => state.data.ladders.find((l) => l.ladderId === lid)?.name ?? lid;
   const exp = id ? result.experience.muscles[id] : undefined;
   const rust = id ? result.rust[id] : undefined;
+  const worked = id ? state.trained[id] : undefined;
+  const expTier = exp && exp.mp > 0 ? exp.tier : null;
+  const shownTier = layer === 'experience' ? expTier : (m?.tier ?? null);
+  const state_ = shownTier != null ? tierName(shownTier) : worked ? t('badge.state.trained') : tierName(null);
   return (
     <Sheet open={id !== null} onClose={onClose} title={id ? muscleName(id) : ''}>
-      {id && m && (
+      {id && (
         <div class="sf-bd">
-          <Crest tier={m.tier} size="lg" hideName />
-          <p class="sf-bd__line">{t('badge.sheet.line', { muscle: muscleName(id), tier: tierName(m.tier) })}</p>
-          {result.estimated && m.tier != null && <p class="sf-bd__note">{t('badge.estimated.short')}</p>}
-          {m.tier == null ? (
+          <Crest tier={shownTier} size="lg" hideName family={layer} trained={shownTier == null && !!worked} />
+          <p class="sf-bd__line">{t('badge.sheet.line', { muscle: muscleName(id), tier: state_ })}</p>
+          {worked && <p class="sf-bd__note">{t('badge.sheet.trained', { what: trainedText(worked) })}</p>}
+          {result.estimated && m?.tier != null && <p class="sf-bd__note">{t('badge.estimated.short')}</p>}
+          {!m ? (
+            <p class="sf-bd__note">{t('badge.sheet.no_test')}</p>
+          ) : m.tier == null ? (
             <>
               <p class="sf-bd__note">{t('badge.sheet.unranked')}</p>
               {m.suggest.length > 0 && <p class="sf-bd__note">{t('badge.sheet.suggest', { lifts: m.suggest.map(ladderName).join(', ') })}</p>}
@@ -60,7 +99,7 @@ function MuscleSheet({ state, result, id, onClose, onWeak }: { state: BadgeState
               <p class="sf-bd__note">{exp.toNext > 0 ? t(Math.ceil(exp.toNext) === 1 ? 'badge.exp.line_one' : 'badge.exp.line', { tier: tierName(exp.tier), n: Math.ceil(exp.toNext), next: tierName(exp.tier + 1) }) : t('badge.exp.top', { tier: tierName(exp.tier) })}</p>
             </>
           )}
-          {m.candidates.length > 0 && (
+          {m && m.candidates.length > 0 && (
             <>
               <h3 class="sf-bd__h">{t('badge.sheet.lifts')}</h3>
               <ul class="sf-bd__rows">
@@ -81,13 +120,12 @@ function MuscleSheet({ state, result, id, onClose, onWeak }: { state: BadgeState
 }
 
 /** `/profile/muscles`: bodyweight-relative strength tiers per muscle, group and overall. */
-export default function BadgesPage() {
+export function BadgesView({ layer }: { layer: Layer }) {
   const [, navigate] = useLocation();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [sex, setSex] = useFigureSex();
   const [view, setView] = useState<View>('front');
   const [picked, setPicked] = useState<string | null>(null);
-  const [layer, setLayer] = useState<'strength' | 'experience'>('strength');
 
   const read = () => {
     setLoad({ status: 'loading' });
@@ -97,10 +135,12 @@ export default function BadgesPage() {
 
   const state = load.status === 'ready' ? load.state : null;
   const result = state && state.result.status === 'ok' ? state.result : null;
-  const tiers = useMemo(() => (result ? (layer === 'experience' ? experienceTiers(result) : figureTiers(result)) : {}), [result, layer]);
+  const tiers = useMemo(() => (result && state ? withTrained(layer === 'experience' ? experienceTiers(result) : figureTiers(result), state.trained) : {}), [result, state, layer]);
   const rows = useMemo(() => (result ? rankedRows(result) : []), [result]);
+  const expRows = useMemo(() => (result ? experienceRows(result) : []), [result]);
+  const isExp = layer === 'experience';
 
-  const head = <SubPageHeader title={t('page.badges.title')} onBack={() => goBack(navigate, '/body')} backLabel={t('sm.back')} />;
+  const head = <SubPageHeader title={t(isExp ? 'page.experience.title' : 'page.badges.title')} onBack={() => goBack(navigate, '/body')} backLabel={t('sm.back')} />;
   if (load.status === 'loading') return <div class="sf-bd">{head}<p class="sf-bd__note" role="status">{t('badge.loading')}</p></div>;
   if (load.status === 'error' || !state) return <div class="sf-bd">{head}<p class="sf-bd__note" role="alert">{t('badge.error')}</p><Button onPress={read}>{t('badge.retry')}</Button></div>;
 
@@ -124,6 +164,8 @@ export default function BadgesPage() {
           onDone={read}
           onSkip={async () => { await saveProfile({ ...(await getProfile()), skipped: true }); read(); }}
         />
+        {Object.keys(state.trained).length > 0 && <p class="sf-bd__note">{t('badge.trained.prompt')}</p>}
+        <TrainedList state={state} />
         <p class="sf-bd__note">{t('badge.limits')}</p>
       </div>
     );
@@ -131,7 +173,7 @@ export default function BadgesPage() {
 
   const order = BADGE_GROUPS as readonly string[];
   const sw = strongestWeakest(result.groups, order);
-  const noneRanked = rows.length === 0;
+  const noneRanked = (isExp ? expRows.length === 0 : rows.length === 0) && Object.keys(state.trained).length === 0;
   const confirm = confirmKeys(result);
 
   return (
@@ -140,30 +182,61 @@ export default function BadgesPage() {
       <Row label={t('badge.settings')} href="/settings/badges" />
 
       <section class="sf-bd__card" aria-label={t('badge.overall.title')}>
-        <Crest tier={result.overall.tier} size="lg" hideName />
-        <div class="sf-bd__card-text">
-          <strong>{t('badge.overall.line', { tier: tierName(result.overall.tier) })}</strong>
-          {result.overall.tier != null && result.overall.provisional && <span class="sf-bd__note">{t('badge.overall.provisional', { n: result.overall.rankedGroups })}</span>}
-          <span class="sf-bd__note">{t('badge.at_bw', { kg: round1(result.bodyweightKg) })}</span>
-          {result.estimated && <span class="sf-bd__est">{t('badge.estimated')}</span>}
-        </div>
+        {isExp ? (
+          <>
+            <Crest tier={result.experience.overall} size="lg" hideName family="experience" />
+            <div class="sf-bd__card-text">
+              <strong>{result.experience.overall == null ? t('badge.exp.none') : t('badge.exp.overall', { tier: tierName(result.experience.overall) })}</strong>
+              <span class="sf-bd__note">{t('badge.exp.explain')}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <Crest tier={result.overall.tier} size="lg" hideName />
+            <div class="sf-bd__card-text">
+              <strong>{t('badge.overall.line', { tier: tierName(result.overall.tier) })}</strong>
+              {result.overall.tier != null && result.overall.provisional && <span class="sf-bd__note">{t('badge.overall.provisional', { n: result.overall.rankedGroups })}</span>}
+              <span class="sf-bd__note">{t('badge.at_bw', { kg: round1(result.bodyweightKg) })}</span>
+              {result.estimated && <span class="sf-bd__est">{t('badge.estimated')}</span>}
+              <span class="sf-bd__note">{t('badge.strength.explain')}</span>
+            </div>
+          </>
+        )}
       </section>
 
       {noneRanked && <EmptyState title={t('badge.empty.title')} hint={t('badge.empty.hint')} actionLabel={t('badge.empty.go')} onAction={() => navigate('/train')} />}
 
       <div class="sf-rt__chips" role="group" aria-label={t('badge.layer.aria')}>
-        <Chip selected={layer === 'strength'} onPress={() => setLayer('strength')}>{t('badge.layer.strength')}</Chip>
-        <Chip selected={layer === 'experience'} onPress={() => setLayer('experience')}>{t('badge.layer.experience')}</Chip>
+        <Chip selected={!isExp} onPress={() => { if (isExp) navigate('/profile/muscles', { replace: true }); }}>{t('badge.layer.strength')}</Chip>
+        <Chip selected={isExp} onPress={() => { if (!isExp) navigate('/profile/experience', { replace: true }); }}>{t('badge.layer.experience')}</Chip>
       </div>
       <BodyPicker mode="heat" sex={sex} view={view} onSexChange={setSex} onViewChange={setView} onSelect={(id) => setPicked(id)} tier={tiers} />
       <div class="sf-bd__legend" role="group" aria-label={t('badge.legend')}>
+        <span class="sf-bd__key"><span class="sf-bd__sw sf-bd__sw--trained" aria-hidden="true" />{t('badge.state.trained')}</span>
         {TIER_IDS.map((n) => (
           <span key={n} class="sf-bd__key"><span class={`sf-bd__sw ${tierClass(n)}`} aria-hidden="true" />{tierName(n)}</span>
         ))}
       </div>
-      {unrankedCount(result) > 0 && <p class="sf-bd__note">{t('badge.unranked_count', { n: unrankedCount(result) })}</p>}
+      {!isExp && unrankedCount(result) > 0 && <p class="sf-bd__note">{t('badge.unranked_count', { n: unrankedCount(result) })}</p>}
 
-      {rows.length > 0 && (
+      {isExp && expRows.length > 0 && (
+        <section class="sf-bd__sec" aria-label={t('badge.exp.list')}>
+          <h2 class="sf-bd__h">{t('badge.exp.list')}</h2>
+          <ul class="sf-bd__rows">
+            {expRows.map((e) => (
+              <li key={e.id}>
+                <button type="button" class="sf-bd__row sf-bd__btn" onClick={() => setPicked(e.id)}>
+                  <Crest tier={e.tier} size="sm" hideName family="experience" />
+                  <span class="sf-bd__grow">{muscleName(e.id)}</span>
+                  <span class="sf-bd__val">{tierName(e.tier)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!isExp && rows.length > 0 && (
         <section class="sf-bd__sec" aria-label={t('badge.list.title')}>
           <h2 class="sf-bd__h">{t('badge.list.title')}</h2>
           <ul class="sf-bd__rows">
@@ -180,16 +253,20 @@ export default function BadgesPage() {
         </section>
       )}
 
+      <TrainedList state={state} muscles={result.muscles} onPick={setPicked} family={layer} />
+
+      {!isExp && (
       <section class="sf-bd__sec" aria-label={t('badge.groups.title')}>
         <h2 class="sf-bd__h">{t('badge.groups.title')}</h2>
         <ul class="sf-bd__rows">
           {order.map((g) => {
             const b = result.groups[g];
             if (!b) return null;
+            const worked = b.tier == null && Object.keys(state.trained).some((id) => (state.groupsMap[g] ?? []).includes(id));
             const share = b.rankingLadders > 0 ? b.rankedLadders / b.rankingLadders : 0;
             return (
               <li key={g} class="sf-bd__row sf-bd__row--col">
-                <span class="sf-bd__row-top"><Crest tier={b.tier} size="sm" hideName /><span class="sf-bd__grow">{muscleName(g)}</span><span class="sf-bd__val">{tierName(b.tier)}</span></span>
+                <span class="sf-bd__row-top"><Crest tier={b.tier} size="sm" hideName /><span class="sf-bd__grow">{muscleName(g)}</span><span class="sf-bd__val">{worked ? t('badge.state.trained') : tierName(b.tier)}</span></span>
                 <ProgressBar value={share} label={t('badge.groups.aria', { group: muscleName(g) })} />
                 <span class="sf-bd__note">{t('badge.groups.lifts', { a: b.rankedLadders, b: b.rankingLadders })}</span>
               </li>
@@ -197,8 +274,9 @@ export default function BadgesPage() {
           })}
         </ul>
       </section>
+      )}
 
-      {sw && (
+      {!isExp && sw && (
         <section class="sf-bd__sec" aria-label={t('badge.sw.title')}>
           <h2 class="sf-bd__h">{t('badge.sw.title')}</h2>
           <p class="sf-bd__note">{t('badge.sw.strong', { group: muscleName(sw.strong), tier: tierName(result.groups[sw.strong]!.tier) })}</p>
@@ -207,13 +285,7 @@ export default function BadgesPage() {
         </section>
       )}
 
-      <section class="sf-bd__sec" aria-label={t('badge.exp.title')}>
-        <h2 class="sf-bd__h">{t('badge.exp.title')}</h2>
-        <p class="sf-bd__note">{result.experience.overall == null ? t('badge.exp.none') : t('badge.exp.overall', { tier: tierName(result.experience.overall) })}</p>
-        <p class="sf-bd__note">{t('badge.exp.explain')}</p>
-      </section>
-
-      {confirm.length > 0 && (
+      {!isExp && confirm.length > 0 && (
         <section class="sf-bd__sec" aria-label={t('badge.confirm.title')}>
           <h2 class="sf-bd__h">{t('badge.confirm.title')}</h2>
           <p class="sf-bd__note">{t('badge.confirm.body', { n: confirm.length })}</p>
@@ -223,7 +295,12 @@ export default function BadgesPage() {
 
       <p class="sf-bd__note">{t('badge.limits')}</p>
 
-      <MuscleSheet state={state} result={result} id={picked} onClose={() => setPicked(null)} onWeak={() => { const id = picked; setPicked(null); if (id) navigate(`/muscle/${id}`); }} />
+      <MuscleSheet state={state} result={result} id={picked} onClose={() => setPicked(null)} onWeak={() => { const id = picked; setPicked(null); if (id) navigate(`/muscle/${id}`); }} layer={layer} />
     </div>
   );
+}
+
+/** `/profile/muscles`: the Strength (shield) page. The Experience page is `ExperienceBadgesPage` on `/profile/experience`. */
+export default function BadgesPage() {
+  return <BadgesView layer="strength" />;
 }

@@ -1,6 +1,6 @@
 import { Link, Route, Router, Switch, useLocation, useRouter } from 'wouter-preact';
 import { matchRoute } from 'wouter-preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, ToastHost, cx } from '../ui/components';
 import { useTitleCollapsed } from '../ui/components/SubPageHeader';
 import type { PageDir } from '../ui/components/motion';
@@ -14,7 +14,10 @@ import { redirectExempt } from '../shared/onboarding';
 import { useFeature } from './flags';
 import { TABS, activeRoutes, type RouteDef } from './routes';
 import { navIndex } from './navBack';
-import { consumePageDir, useSwipeBack } from './pageMotion';
+import { consumePageDir, useSwipeBack, useTabSwipe } from './pageMotion';
+import { TimerBar } from './TimerBar';
+
+const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.path);
 
 /** wouter wants a base without a trailing slash; Vite's BASE_URL has one. */
 export function normaliseBase(base: string): string {
@@ -93,10 +96,13 @@ function useFirstRun() {
 }
 
 function Pages({ routes }: { routes: RouteDef[] }) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   useFirstRun();
   const motion = useUx('motion');
   useSwipeBack();
+  // Phase 127: swipe between tabs (Premium motion only; sub-pages have no tab, so they get none).
+  const goTab = useCallback((path: string) => navigate(path, { replace: true }), [navigate]);
+  useTabSwipe(TAB_PATHS.indexOf(location), TAB_PATHS, goTab); // only an exact tab path: /session/:id and other sub-pages are -1
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location]);
@@ -135,6 +141,7 @@ export function Shell({ base, isDev }: { base: string; isDev: boolean }) {
         <main class="sf-shell__main">
           <Pages routes={routes} />
         </main>
+        <TimerBar />
         <CollapsedTitleBar />
         <TabBarUnlessWelcome routes={routes} />
         <ToastHost />

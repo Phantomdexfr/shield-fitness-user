@@ -102,7 +102,7 @@ const CLASSIC: Array<{ file: string; mustContain: string[] }> = [
   { file: 'src/ui/styles/onboarding.css', mustContain: ['.sf-ob {', '.sf-ob__seg--on', '.sf-ob__figure {', '.sf-ob__foot {'] },
   { file: 'src/pages/welcome/WelcomePage.tsx', mustContain: ['<NumberRow', '<DatePicker', '<Segmented<Sex>', 'sf-ob__seg'] },
   // Phase 107
-  { file: 'src/pages/session/SetLogger.tsx', mustContain: ['<Stepper label={t(\'lg.weight\')}', '<Stepper label={t(\'lg.reps\')}', 'sf-lg__pair'] },
+  { file: 'src/pages/session/SetLogger.tsx', mustContain: ['t(\'lg.weight\')', '<Stepper label={wLabel}', '<Stepper label={t(\'lg.reps\')}', 'sf-lg__pair'] },
   { file: 'src/pages/session/SessionPage.tsx', mustContain: ['fs.finish.go', 'fs.notdone', 'sf-rt__undo'] },
   { file: 'src/ui/styles/routine.css', mustContain: ['.sf-lg__rest {', '.sf-lg__row {', '.sf-lg__pair {', '.sf-lg__field {', '.sf-lg--big .sf-lg__pair'] },
   // Phase 97

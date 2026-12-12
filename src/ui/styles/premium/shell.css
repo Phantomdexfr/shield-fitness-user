@@ -45,3 +45,34 @@
     transform: scale(0.86);
   }
 }
+
+/* Phase 124: the "i" tip button lives in the page header (Premium). A 32 px control at the top right, in the header band, above the sticky bar (15)
+   and below sheets (50). It no longer floats over Log set or rows. Headers keep room for it so their own right-hand controls are not covered.
+   Classic keeps the old floating button (pagetip.css). The tap area stays 44 px through ::after. */
+:root[data-ux-layout='premium'] .sf-pagetip {
+  top: calc(var(--safe-top) + var(--sp-3));
+  bottom: auto;
+  right: calc(var(--safe-right) + var(--sp-3));
+  z-index: 16;
+  width: 32px;
+  height: 32px;
+  min-width: 32px; /* beats .sf-press (44 px); the tap area below stays 44 px */
+  min-height: 32px;
+  box-shadow: none;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+}
+:root[data-ux-layout='premium'] .sf-pagetip::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+:root[data-ux-layout='premium'] .sf-subheader__bar,
+:root[data-ux-layout='premium'] .sf-page-title,
+:root[data-ux-layout='premium'] .sf-st__title,
+:root[data-ux-layout='premium'] .sf-subheader--tidy {
+  padding-inline-end: calc(var(--safe-right) + 40px);
+}
+:root[data-ux-layout='premium'] .sf-collapsebar {
+  padding-inline-end: calc(var(--safe-right) + 48px);
+}

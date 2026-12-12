@@ -54,3 +54,28 @@ export const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** Keys of the implausible sets the engine left out, in the repo's confirm format. */
 export const confirmKeys = (result: BadgeResult): string[] => result.needsConfirm.map((c) => `${c.sessionId}:${c.exerciseIndex}:${c.setIndex}`);
+
+/** Body figure value for a muscle that was worked but has no tier on the chosen layer. */
+export const TRAINED_TIER = -1;
+
+/** The figure values with every worked muscle filled in, so a trained muscle is never blank. */
+export function withTrained(tiers: Readonly<Record<string, number>>, trained: Readonly<Record<string, unknown>>): Record<string, number> {
+  const out: Record<string, number> = { ...tiers };
+  for (const id of Object.keys(trained)) out[id] ??= TRAINED_TIER;
+  return out;
+}
+
+/** Worked muscles without a strength tier (all of them while sex or bodyweight is missing), most sets first. */
+export function trainedRows<T extends { sets: number }>(trained: Readonly<Record<string, T>>, muscles: Readonly<Record<string, { tier: number | null }>> = {}): Array<[string, T]> {
+  return Object.entries(trained)
+    .filter(([id]) => muscles[id]?.tier == null)
+    .sort((a, b) => b[1].sets - a[1].sets || (a[0] < b[0] ? -1 : 1));
+}
+
+/** Experience rows (Phase 128-b): muscles with any experience, highest experience tier first, then id. The text twin of the Experience map. */
+export function experienceRows(result: BadgeResult): Array<{ id: string; tier: number; progress: number; toNext: number }> {
+  return Object.entries(result.experience.muscles)
+    .filter(([, e]) => e.mp > 0)
+    .map(([id, e]) => ({ id, tier: e.tier, progress: e.progress, toNext: e.toNext }))
+    .sort((a, b) => (b.tier - a.tier) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}

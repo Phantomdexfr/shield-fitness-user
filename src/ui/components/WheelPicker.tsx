@@ -21,9 +21,11 @@ export interface WheelPickerProps {
   /** Accessible name. */
   label: string;
   class?: string;
+  /** Visible lines (odd). Default 5; the Phase 123 workout screen uses 3. */
+  rows?: number;
 }
 
-export function WheelPicker({ value, onChange, min, max, step = 1, format = String, label, class: cls }: WheelPickerProps) {
+export function WheelPicker({ value, onChange, min, max, step = 1, format = String, label, class: cls, rows = WHEEL_ROWS }: WheelPickerProps) {
   const values = useMemo(() => wheelValues(min, max, step), [min, max, step]);
   const idx = Math.max(0, nearestIndex(values, value));
   const ref = useRef<HTMLDivElement>(null);
@@ -89,7 +91,7 @@ export function WheelPicker({ value, onChange, min, max, step = 1, format = Stri
   };
 
   return (
-    <div class={cx('sf-wheel', cls, tidy && (armed ? 'sf-wheel--armed' : 'sf-wheel--idle'))} style={{ '--wheel-item': `${WHEEL_ITEM_PX}px`, '--wheel-rows': String(WHEEL_ROWS) } as never}>
+    <div class={cx('sf-wheel', cls, tidy && (armed ? 'sf-wheel--armed' : 'sf-wheel--idle'))} style={{ '--wheel-item': `${WHEEL_ITEM_PX}px`, '--wheel-rows': String(rows) } as never}>
       <div
         ref={ref}
         class="sf-wheel__list"

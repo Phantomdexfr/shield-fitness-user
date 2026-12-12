@@ -1,0 +1,234 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLocation, useParams, useSearch } from 'wouter-preact';
+import { t, type StringKey } from '../../i18n';
+import { Button, EmptyState, SkeletonText, SubPageHeader } from '../../ui/components';
+import { BodyPicker, type HeatBand, type View } from '../../ui/body';
+import { useFigureSex } from '../../ui/body/useFigureSex';
+import { useFeature } from '../../app/flags';
+import { goBack } from '../../app/navBack';
+import { ATLAS, FIRST_FRAME_MS, isLowPower, sceneSettings, shouldAskBeforeDownload } from '../../atlas/logic';
+import { MODEL_MB_TEXT, modelUrl, readPowerEnv, readPowerEnvSync, reducedMotion, rendererEnv } from '../../atlas/env';
+import { buildSequence, stepAt, type SeqStep } from '../../atlas/recapSequence';
+import { clampMs, nextMs, playerMode, prevMs, skipMs, type FlatReason } from '../../atlas/recapControls';
+import type { AtlasScene } from '../../atlas/scene';
+import { loadRecapPlayer, type RecapPlayerData } from '../../data/repos/recapPlayer';
+import type { Recap, RecapScope } from '../../shared/recapPlayer';
+import type { DayKey } from '../../shared/dates';
+import { RecapCaption } from './RecapCaption';
+
+const TICK_MS = 200;
+
+type Stage = { kind: 'boot' } | { kind: 'flat'; reason: FlatReason | 'failed'; can3d: boolean } | { kind: 'ask' } | { kind: 'loading' } | { kind: 'ready' };
+
+function scopeOf(kind: string, ref: string): RecapScope | null {
+  if (kind === 'session' && ref) return { kind: 'session', id: ref };
+  if ((kind === 'day' || kind === 'week') && /^\d{4}-\d{2}-\d{2}$/.test(ref)) return { kind, day: ref as DayKey };
+  return null;
+}
+
+async function modelCached(): Promise<boolean> {
+  try {
+    const hits = await Promise.all((['body.bin', 'fit.bin', 'meta.json'] as const).map((f) => caches.match(modelUrl(f))));
+    return hits.every(Boolean);
+  } catch {
+    return false;
+  }
+}
+
+/** Heat bands for the 2D figure: the step's muscles at full strength, the whole body shaded by load otherwise. */
+function bands(recap: Recap, step: SeqStep): Record<string, HeatBand> {
+  const out: Record<string, HeatBand> = {};
+  if (step.kind === 'stop' && step.stop) out[step.stop.id] = 5;
+  else if (step.kind === 'grouped' && step.grouped) for (const id of step.grouped.ids) out[id] = 3;
+  else if (step.kind === 'untouched') for (const id of step.ids ?? []) out[id] = 1;
+  else {
+    const max = Math.max(1, ...recap.stops.map((s) => s.share || s.sets));
+    for (const id of recap.grouped?.ids ?? []) out[id] = 1;
+    for (const s of recap.stops) out[s.id] = Math.max(1, Math.round(((s.share || s.sets) / max) * 5)) as HeatBand;
+  }
+  return out;
+}
+
+/** `/atlas/recap/:kind/:ref` (kind = session, day or week): the recap player. */
+export default function RecapPlayerPage() {
+  const [, navigate] = useLocation();
+  const { kind = '', ref = '' } = useParams<{ kind: string; ref: string }>();
+  // Phase 131: opened by the auto-start after Finish, so Close lands on that workout's summary.
+  const fromFinish = kind === 'session' && new URLSearchParams(useSearch()).get('from') === 'finish';
+  const on = useFeature('holo_atlas');
+  const [sex] = useFigureSex();
+  const [data, setData] = useState<RecapPlayerData | null | 'error'>(null);
+  const [stage, setStage] = useState<Stage>({ kind: 'boot' });
+  const [ms, setMs] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [view, setView] = useState<View>('front');
+  const host = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<AtlasScene | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const reduced = reducedMotion() || document.documentElement.dataset.motion === 'reduced';
+  const seq = useMemo(() => (data && data !== 'error' ? buildSequence(data.recap) : null), [data]);
+
+  useEffect(() => {
+    let live = true;
+    setData(null);
+    setMs(0);
+    setPlaying(true);
+    const scope = scopeOf(kind, decodeURIComponent(ref));
+    if (!scope) setData('error');
+    else loadRecapPlayer(scope).then((d) => live && setData(d)).catch(() => live && setData('error'));
+    return () => { live = false; };
+  }, [kind, ref]);
+
+  const stopScene = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    sceneRef.current?.dispose();
+    sceneRef.current = null;
+  };
+
+  const start3d = () => {
+    stopScene();
+    setStage({ kind: 'loading' });
+    const ac = new AbortController();
+    abortRef.current = ac;
+    const fail = () => {
+      if (abortRef.current !== ac) return;
+      stopScene();
+      setStage({ kind: 'flat', reason: 'failed', can3d: true });
+    };
+    const timer = window.setTimeout(fail, FIRST_FRAME_MS);
+    const get = async (file: 'body.bin' | 'fit.bin' | 'meta.json') => {
+      const r = await fetch(modelUrl(file), { signal: ac.signal });
+      if (!r.ok) throw new Error(`atlas ${file} ${r.status}`);
+      return r;
+    };
+    (async () => {
+      const [mod, meta] = await Promise.all([import('../../atlas/scene'), get('meta.json').then((r) => r.json())]);
+      if (ac.signal.aborted || !host.current) return;
+      const sc = await mod.createScene({
+        host: host.current,
+        fetchBuffer: async (file) => (await get(file)).arrayBuffer(),
+        meta,
+        settings: sceneSettings({ lowPower: false, reducedMotion: false, devicePixelRatio: window.devicePixelRatio }),
+        units: ATLAS.map((r) => ({ muscleId: r.muscleId, meshKeys: r.meshKeys })),
+        onPick: () => {},
+        onContextLost: fail,
+        signal: ac.signal,
+      });
+      if (ac.signal.aborted) return sc.dispose();
+      window.clearTimeout(timer);
+      sceneRef.current = sc;
+      setMs(0);
+      setPlaying(true);
+      setStage({ kind: 'ready' });
+    })().catch(() => {
+      window.clearTimeout(timer);
+      fail();
+    });
+  };
+
+  // Choose 3D or 2D once the recap is there.
+  useEffect(() => {
+    if (!on || !seq || seq.steps.length === 0) return;
+    let live = true;
+    (async () => {
+      const [cached, power] = await Promise.all([modelCached(), readPowerEnv()]);
+      if (!live) return;
+      const mode = playerMode({ reducedMotion: reduced, female: sex === 'female', ...rendererEnv(), lowPower: isLowPower({ ...power, saveData: false }), online: navigator.onLine !== false, modelCached: cached });
+      if (mode.kind === '3d') start3d();
+      else setStage({ kind: 'flat', reason: mode.reason, can3d: mode.can3d });
+    })();
+    return () => { live = false; stopScene(); };
+  }, [on, seq, sex]);
+
+  const running = playing && !reduced && (stage.kind === 'flat' || stage.kind === 'ready');
+  useEffect(() => {
+    if (!running || !seq) return;
+    let last = Date.now();
+    const h = window.setInterval(() => {
+      const now = Date.now();
+      const delta = now - last;
+      last = now;
+      setMs((v) => clampMs(seq, v + delta));
+    }, TICK_MS);
+    return () => window.clearInterval(h);
+  }, [running, seq]);
+  useEffect(() => { if (seq && ms >= seq.totalMs) setPlaying(false); }, [ms, seq]);
+
+  // Backgrounded app: pause.
+  useEffect(() => {
+    const onVis = () => { if (document.hidden) setPlaying(false); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const index = seq ? stepAt(seq, ms) : -1;
+  const step = seq?.steps[index];
+  useEffect(() => {
+    const sc = sceneRef.current;
+    if (stage.kind !== 'ready' || !sc || !seq || !step) return;
+    sc.setHeat(seq.heat);
+    if (step.units.length > 0) sc.focusUnits(step.units);
+    else sc.overview();
+  }, [stage.kind, seq, index]);
+
+  const close = () => (fromFinish ? navigate(`/session/${encodeURIComponent(ref)}/summary`, { replace: true }) : goBack(navigate, '/atlas'));
+  const head = <SubPageHeader title={t(`rp.title.${kind === 'week' ? 'week' : kind === 'day' ? 'day' : 'session'}` as StringKey)} onBack={close} backLabel={t('atlas.back')} />;
+  if (!on) return <div class="sf-atlas">{head}<EmptyState icon="info" title={t('atlas.off.title')} hint={t('atlas.off.hint')} /></div>;
+  if (data === null) return <div class="sf-atlas">{head}<SkeletonText lines={4} /></div>;
+  if (data === 'error' || !seq || !step) {
+    const status = data !== 'error' && data.recap.status === 'not_finished' ? 'notFinished' : 'empty';
+    return <div class="sf-atlas">{head}<EmptyState icon="info" title={t(`rp.${status}` as StringKey)} hint={t(`rp.${status}.hint` as StringKey)} /></div>;
+  }
+
+  const stageOn = stage.kind === 'loading' || stage.kind === 'ready';
+  const ended = ms >= seq.totalMs;
+  const jump = (to: number) => setMs(clampMs(seq, to));
+  const playPause = () => {
+    if (ended) { setMs(0); setPlaying(true); }
+    else setPlaying(!playing);
+  };
+  const ask3d = () => (shouldAskBeforeDownload(readPowerEnvSync()) ? setStage({ kind: 'ask' }) : start3d());
+
+  return (
+    <div class="sf-atlas sf-rp">
+      {head}
+      <div class={stageOn ? 'sf-atlas__stage sf-rp__stage' : 'sf-atlas__stage sf-atlas__stage--off'} aria-label={t('atlas.stage')}>
+        <div ref={host} class="sf-atlas__host" />
+        {stage.kind === 'loading' && <div class="sf-atlas__loading" role="status"><SkeletonText lines={3} /><p class="sf-atlas__note">{t('atlas.loading')}</p></div>}
+      </div>
+
+      {stage.kind === 'flat' && (
+        <div class="sf-atlas__fb">
+          <p class="sf-atlas__note" role="status">{t(`rp.flat.${stage.reason}` as StringKey)}</p>
+          <BodyPicker mode="heat" sex={sex} view={view} onViewChange={setView} heat={bands(data.recap, step)} size="compact" slim />
+          {stage.can3d && <Button variant="secondary" onPress={ask3d}>{t('rp.load3d', { mb: MODEL_MB_TEXT })}</Button>}
+        </div>
+      )}
+      {stage.kind === 'ask' && (
+        <div class="sf-atlas__ask">
+          <h2 class="sf-atlas__h">{t('atlas.ask.title')}</h2>
+          <p class="sf-atlas__note">{t('atlas.ask.hint')}</p>
+          <div class="sf-atlas__row">
+            <Button onPress={start3d}>{t('atlas.ask.go')}</Button>
+            <Button variant="secondary" onPress={() => setStage({ kind: 'flat', reason: 'not-downloaded', can3d: true })}>{t('atlas.cancel')}</Button>
+          </div>
+        </div>
+      )}
+
+      <div class="sf-rp__caption" aria-live="polite">
+        <RecapCaption step={step} recap={data.recap} names={data.muscleNames} />
+      </div>
+
+      <p class="sf-atlas__note">{t('rp.step', { n: index + 1, total: seq.steps.length })}</p>
+      {!reduced && <input class="sf-rp__scrub" type="range" min={0} max={seq.totalMs} step={TICK_MS} value={ms} aria-label={t('rp.scrub')} onInput={(e) => jump(Number((e.currentTarget as HTMLInputElement).value))} />}
+      <div class="sf-rp__controls">
+        <Button variant="secondary" onPress={() => jump(prevMs(seq, ms))}>{t('rp.prev')}</Button>
+        {!reduced && <Button onPress={playPause}>{t(ended ? 'rp.replay' : playing ? 'rp.pause' : 'rp.play')}</Button>}
+        <Button variant="secondary" onPress={() => jump(nextMs(seq, ms))}>{t('rp.nextStep')}</Button>
+        <Button variant="secondary" onPress={() => { jump(skipMs(seq)); setPlaying(false); }}>{t('rp.skip')}</Button>
+        <Button variant="secondary" onPress={close}>{t('rp.close')}</Button>
+      </div>
+    </div>
+  );
+}

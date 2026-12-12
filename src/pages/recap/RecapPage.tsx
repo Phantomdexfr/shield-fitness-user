@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link, useLocation } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
-import { Button, Card, Chip, DatePicker, EmptyState, SubPageHeader, Row } from '../../ui/components';
+import { Button, Card, Chip, DatePicker, EmptyState, SubPageHeader, Row, motionAllowed, tick } from '../../ui/components';
 import { useFeature } from '../../app/flags';
 import { istDayKey, type DayKey } from '../../shared/dates';
 import { volumeText } from '../../shared/history';
@@ -128,12 +128,15 @@ export default function RecapPage() {
     const el = track.current;
     if (!el) return;
     const n = Math.max(0, Math.min(cards.length - 1, i));
-    el.scrollTo?.({ left: n * el.clientWidth, behavior: 'smooth' });
+    el.scrollTo?.({ left: n * el.clientWidth, behavior: motionAllowed(document.documentElement.getAttribute('data-motion')) ? 'smooth' : 'auto' });
     setIdx(n);
   };
   const onScroll = () => {
     const el = track.current;
-    if (el && el.clientWidth > 0) setIdx(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el || !(el.clientWidth > 0)) return;
+    const n = Math.round(el.scrollLeft / el.clientWidth);
+    if (n !== idx) tick(); // the shared swipe feel: a small Android tick when a card snaps in (no-op elsewhere)
+    setIdx(n);
   };
 
   return (

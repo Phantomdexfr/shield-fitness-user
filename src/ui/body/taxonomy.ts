@@ -95,3 +95,8 @@ export function lookup<T>(rec: Record<MuscleId, T> | undefined, id: MuscleId): T
   const p = parentOf(id);
   return p !== id && Object.prototype.hasOwnProperty.call(rec, p) ? rec[p] : undefined;
 }
+
+/** Phase 125: true when every id is a lower-body muscle (glutes, quads, hamstrings, calves, adductors...). An empty list is false. Drives the small figure's hips-to-feet crop. */
+export function isLowerOnly(ids: readonly MuscleId[]): boolean {
+  return ids.length > 0 && ids.every((id) => groupOf(id) === 'lower' || groupOf(parentOf(id)) === 'lower');
+}

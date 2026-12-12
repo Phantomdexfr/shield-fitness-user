@@ -6,6 +6,7 @@ import { exercisesRepo, listCustomExercises } from './exercises';
 import { computeRecap, type RecapRange, type RecapStats } from '../../shared/recap';
 import { dayOfSession, finishedSessions, type MapRowLike } from '../../shared/history';
 import { refId } from '../../shared/session';
+import { loadEntries } from './body';
 
 export interface RecapData {
   stats: RecapStats;
@@ -16,7 +17,7 @@ export interface RecapData {
 }
 
 export async function loadRecap(range: RecapRange): Promise<RecapData> {
-  const [sessions, custom, byGrip] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), getSeparatePrPerGrip().catch(() => false)]);
+  const [sessions, custom, byGrip, readings] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), getSeparatePrPerGrip().catch(() => false), loadEntries().catch(() => [])]);
   const slugOfCustom = (id: string) => custom.find((c) => c.id === id)?.slug;
   const slugOf = (ref: { kind: 'lib'; slug: string } | { kind: 'custom'; id: string }) => (ref.kind === 'lib' ? ref.slug : slugOfCustom(ref.id) ?? refId(ref));
   const done = finishedSessions(sessions);
@@ -31,7 +32,7 @@ export async function loadRecap(range: RecapRange): Promise<RecapData> {
       names[slug] = full?.row.name ?? custom.find((c) => c.slug === slug)?.name ?? slug;
     }),
   );
-  const stats = computeRecap(sessions, range, { slugOf: slugOf as never, musclesOf: (slug) => muscles.get(slug) ?? [], customSlug: slugOfCustom }, byGrip);
+  const stats = computeRecap(sessions, range, { slugOf: slugOf as never, musclesOf: (slug) => muscles.get(slug) ?? [], customSlug: slugOfCustom, readings }, byGrip);
   const days = done.map(dayOfSession).sort();
   return { stats, names, firstDay: days[0] ?? null };
 }

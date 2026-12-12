@@ -7,8 +7,9 @@ import { Segmented } from '../components/Choice';
 import { cx } from '../components/util';
 import { useUx } from '../useUx';
 import { tick } from '../components/haptics';
+import { createSwipe, motionAllowed } from '../components/motion';
 import { loadFigure, peekFigure, type Figure, type Sex, type Unit, type View } from './figures';
-import { FALLBACK, expand, lookup, parentOf, type MuscleId } from './taxonomy';
+import { FALLBACK, expand, isLowerOnly, lookup, parentOf, type MuscleId } from './taxonomy';
 
 export type BodyMode = 'pick-one' | 'pick-many' | 'heat' | 'recovery' | 'marks' | 'view';
 export type HeatBand = 0 | 1 | 2 | 3 | 4 | 5;
@@ -34,16 +35,23 @@ export interface BodyPickerProps {
   emphasis?: Record<MuscleId, Emphasis>;
   onSelect?: (id: MuscleId) => void;
   size?: 'full' | 'compact' | 'mini';
+  /** Phase 125 (Premium, mini only): 'lower' crops to hips-to-feet; 'auto' (default) does that only when every shown muscle is lower body; 'full' never. */
+  focus?: 'auto' | 'lower' | 'full';
+  /** Phase 125: only the Front/Back control (no Switch figure, no zoom or caption). The page offers Switch figure elsewhere. */
+  slim?: boolean;
   showScan?: boolean;
   class?: string;
 }
 
+/** Phase 126: the shared swipe (motion.ts): 60 px or a flick flips Front/Back; the figure follows the finger (Premium, motion on, not zoomed). */
 const SWIPE_MIN = 60;
-const SWIPE_RATIO = 1.5;
+const SWIPE_FOLLOW = 80;
 const LONG_PRESS_MS = 500;
 const SNAP_PX = 22;
 const SMALL_PX = 44;
 const VIEWBOX = { x: 170, y: 30, w: 684, h: 1440 };
+/** Hips to feet (Phase 125): the lower-body small figure. Hips sit near y 600, the longest foot ends near 1520. */
+export const LOWER_VIEWBOX = { x: 170, y: 590, w: 684, h: 930 };
 
 const muscleName = (id: string) => t(`muscle.${id}` as StringKey);
 
@@ -57,7 +65,7 @@ export function stateClass(id: MuscleId, p: Pick<BodyPickerProps, 'mode' | 'heat
   const rec = lookup(p.recovery, id);
   if (rec) return `sf-body__u--rec-${rec}`;
   const tr = lookup(p.tier, id);
-  if (tr !== undefined) return `sf-body__u--tier-${tr}`;
+  if (tr !== undefined) return tr < 0 ? 'sf-body__u--trained' : `sf-body__u--tier-${tr}`;
   const lo = lookup(p.loss, id);
   if (lo !== undefined) return `sf-body__u--loss-${lo}`;
   const h = lookup(p.heat, id);
@@ -77,7 +85,7 @@ function stateWords(id: MuscleId, cls: string, p: BodyPickerProps): string[] {
   const rec = lookup(p.recovery, id);
   if (rec) out.push(t(`body.rec.${rec}` as StringKey));
   const tr = lookup(p.tier, id);
-  if (tr !== undefined) out.push(t(`badge.tier.${tr}` as StringKey));
+  if (tr !== undefined) out.push(t((tr < 0 ? 'badge.state.trained' : `badge.tier.${tr}`) as StringKey));
   const lo = lookup(p.loss, id);
   if (lo !== undefined) out.push(t('hm.state.loss', { n: lo }));
   const h = lookup(p.heat, id);
@@ -88,6 +96,10 @@ function stateWords(id: MuscleId, cls: string, p: BodyPickerProps): string[] {
 export function BodyPicker(props: BodyPickerProps) {
   const { mode, sex, view, size = 'full', showScan = false } = props;
   const mini = size === 'mini';
+  const premiumLayout = useUx('layout') === 'premium';
+  const shownIds = [...Object.keys(props.emphasis ?? {}), ...Object.keys(props.heat ?? {}), ...Object.keys(props.tier ?? {}), ...(props.value ?? [])];
+  const lower = mini && premiumLayout && (props.focus === 'lower' || (props.focus !== 'full' && isLowerOnly(shownIds)));
+  const vb = lower ? LOWER_VIEWBOX : VIEWBOX;
   const tidy = useUx('tidy') === 'premium'; // Phase 113: Switch figure and Front/Back on one compact row (CSS in premium/tidy.css)
   const picking = mode === 'pick-one' || mode === 'pick-many';
   const [fig, setFig] = useState<Figure | undefined>(() => peekFigure(sex, view));
@@ -96,7 +108,8 @@ export function BodyPicker(props: BodyPickerProps) {
   const [hover, setHover] = useState<{ name: string; x: number; y: number } | undefined>();
   const svgRef = useRef<SVGSVGElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const swipe = useRef(createSwipe({ commitPx: SWIPE_MIN, leftMax: SWIPE_FOLLOW, rightMax: SWIPE_FOLLOW }, () => followRef.current));
+  const followRef = useRef(false);
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | undefined; fired: boolean }>({ timer: undefined, fired: false });
 
   useEffect(() => {
@@ -160,7 +173,7 @@ export function BodyPicker(props: BodyPickerProps) {
 
   const onPointerDown = (e: JSX.TargetedPointerEvent<SVGSVGElement>) => {
     if (mini) return;
-    gesture.current = { x: e.clientX, y: e.clientY };
+    swipe.current.start(e.clientX, e.clientY, e.timeStamp);
     press.current.fired = false;
     const hit = idOfEvent(e);
     if (hit && picking) {
@@ -177,9 +190,9 @@ export function BodyPicker(props: BodyPickerProps) {
     if (!svg) return undefined;
     const r = svg.getBoundingClientRect();
     if (!r.width) return undefined;
-    const k = r.width / VIEWBOX.w;
-    const px = (clientX - r.left) / k + VIEWBOX.x;
-    const py = (clientY - r.top) / k + VIEWBOX.y;
+    const k = r.width / vb.w;
+    const px = (clientX - r.left) / k + vb.x;
+    const py = (clientY - r.top) / k + vb.y;
     let best: Unit | undefined;
     let bestD = SNAP_PX / k;
     for (const u of units) {
@@ -193,14 +206,22 @@ export function BodyPicker(props: BodyPickerProps) {
     return best;
   };
 
+  /** Put the figure back (the CSS spring draws it) and give the frame its scroll back. */
+  const figureReset = (animate: boolean) => {
+    const svg = svgRef.current;
+    if (svg) {
+      svg.style.transition = animate ? 'transform var(--dur-base) var(--ease-spring)' : '';
+      svg.style.transform = '';
+    }
+    if (frameRef.current) frameRef.current.style.overflowX = '';
+  };
+
   const onPointerUp = (e: JSX.TargetedPointerEvent<SVGSVGElement>) => {
     clearPress();
-    const g = gesture.current;
-    gesture.current = null;
-    if (mini || !g) return;
-    const dx = e.clientX - g.x;
-    const dy = e.clientY - g.y;
-    if (Math.abs(dx) > SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * SWIPE_RATIO) {
+    if (mini) return;
+    const r = swipe.current.end(e.clientX, e.clientY, e.timeStamp).result;
+    figureReset(true);
+    if (r !== 'cancel') {
       props.onViewChange?.(view === 'front' ? 'back' : 'front');
       return;
     }
@@ -233,6 +254,18 @@ export function BodyPicker(props: BodyPickerProps) {
   };
 
   const onMove = (e: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+    if (!mini) {
+      followRef.current = premiumLayout && !zoom && motionAllowed(document.documentElement.getAttribute('data-motion'));
+      const f = swipe.current.move(e.clientX, e.clientY, e.timeStamp);
+      if (f.axis === 'x') {
+        if (f.crossed) tick();
+        if (followRef.current && svgRef.current) {
+          svgRef.current.style.transition = 'none';
+          svgRef.current.style.transform = `translateX(${f.offset}px)`;
+          if (frameRef.current) frameRef.current.style.overflowX = 'hidden';
+        }
+      }
+    }
     if (mini || e.pointerType !== 'mouse') return;
     const hit = idOfEvent(e);
     const fr = frameRef.current?.getBoundingClientRect();
@@ -251,10 +284,10 @@ export function BodyPicker(props: BodyPickerProps) {
   };
 
   return (
-    <div class={cx('sf-body', `sf-body--${size}`, zoom && 'sf-body--zoom', showScan && 'sf-body--scan', props.class)} data-mode={mode}>
+    <div class={cx('sf-body', `sf-body--${size}`, zoom && 'sf-body--zoom', showScan && 'sf-body--scan', props.slim && 'sf-body--slim', lower && 'sf-body--lower', props.class)} data-mode={mode} data-focus={lower ? 'lower' : 'full'}>
       {!mini && (
         <div class={tidy ? 'sf-body__bar sf-body__bar--tidy' : 'sf-body__bar'}>
-          {props.onSexChange && (
+          {props.onSexChange && !props.slim && (
             <Button variant="secondary" onPress={() => props.onSexChange?.(sex === 'male' ? 'female' : 'male')}>{t('body.switch')}</Button>
           )}
           <Segmented<View> label={t('body.view.label')} value={view} onChange={(v) => props.onViewChange?.(v)} options={[{ value: 'front', label: t('body.view.front') }, { value: 'back', label: t('body.view.back') }]} />
@@ -267,7 +300,7 @@ export function BodyPicker(props: BodyPickerProps) {
             <svg
               ref={svgRef}
               class="sf-body__svg"
-              viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`}
+              viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
               role={mini ? 'img' : 'group'}
               aria-label={figLabel}
               data-sex={sex}
@@ -276,7 +309,8 @@ export function BodyPicker(props: BodyPickerProps) {
               onPointerUp={onPointerUp}
               onPointerCancel={() => {
                 clearPress();
-                gesture.current = null;
+                swipe.current.cancel();
+                figureReset(true);
               }}
               onPointerMove={onMove}
               onPointerLeave={() => setHover(undefined)}
@@ -320,7 +354,7 @@ export function BodyPicker(props: BodyPickerProps) {
         </div>
         {hover && <div class="sf-body__tip" style={{ left: `${hover.x}px`, top: `${hover.y}px` }}>{hover.name}</div>}
       </div>
-      {!mini && (
+      {!mini && !props.slim && (
         <div class="sf-body__foot">
           <p class="sf-body__caption" aria-live="polite">{caption || t('body.caption.none')}</p>
           <Button variant="secondary" aria-pressed={zoom} onPress={() => setZoom(!zoom)}>{zoom ? t('body.zoom.out') : t('body.zoom.in')}</Button>

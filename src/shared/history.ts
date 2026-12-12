@@ -6,6 +6,7 @@ import { sessionStats } from './engine/sessionStats';
 import type { EngineSet } from './engine/sessionStats';
 import { PR_METRICS, type BoardCard, type PRMetric } from './pr';
 import { isOpen, type Session } from './session';
+import { DEFAULT_BODY_KG as LOAD_DEFAULT_BODY_KG, isAssistedRef as loadIsAssistedRef } from './loadModel';
 
 // ---------- summary numbers ----------
 
@@ -24,11 +25,11 @@ export interface SummaryStats {
 }
 
 /** What the summary and a history entry show about one session. Warm-ups never count (the stats engine drops them). */
-export const DEFAULT_BODY_KG = 70;
+export const DEFAULT_BODY_KG = LOAD_DEFAULT_BODY_KG;
 
 /** An assisted machine logs the help, not the load: what you lift is bodyweight minus the assist (never below 0). A bodyweight-only set lifts bodyweight. */
 export function isAssistedRef(ref: Session['items'][number]['ref']): boolean {
-  return ref.kind === 'lib' && ref.slug.startsWith('assisted-');
+  return loadIsAssistedRef(ref); // Phase 118: one detection rule, in `loadModel.ts`
 }
 
 export function effectiveSets(it: Session['items'][number], bodyKg: number = DEFAULT_BODY_KG): EngineSet[] {

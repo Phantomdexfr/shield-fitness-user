@@ -1,15 +1,19 @@
 import { t, type StringKey } from '../../i18n';
 import { tierClass } from './badgesModel';
+import { badgeSvg, type BadgeFamily } from './badgeArt';
 
-/** Shield crest in the tier colour. The tier name is written under it (never colour alone); the SVG itself is decorative. */
-export function Crest({ tier, size = 'md', hideName = false }: { tier: number | null; size?: 'sm' | 'md' | 'lg'; hideName?: boolean }) {
-  const name = tier == null ? t('badge.unranked') : t(`badge.tier.${tier}` as StringKey);
+/**
+ * Badge emblem in the tier colour (Phase 128-b): Strength = shield, Experience = medallion; Unranked and Trained have their own art.
+ * The tier name is written under it (never colour alone); the SVG itself is decorative. `unlock` plays the one-off unlock animation
+ * (used by the recap finale; off under reduced motion in CSS).
+ */
+export function Crest({ tier, size = 'md', hideName = false, family = 'strength', trained = false, unlock = false }: { tier: number | null; size?: 'sm' | 'md' | 'lg'; hideName?: boolean; family?: BadgeFamily; trained?: boolean; unlock?: boolean }) {
+  const state = tier != null ? 'tier' : trained ? 'trained' : 'unranked';
+  const name = tier != null ? t(`badge.tier.${tier}` as StringKey) : trained ? t('badge.state.trained') : t('badge.unranked');
+  const cls = `sf-bd__crest sf-bd__crest--${size} ${tier == null && trained ? 'sf-bd__t--trained' : tierClass(tier)}${unlock ? ' sf-bd__unlock' : ''}`;
   return (
-    <span class={`sf-bd__crest sf-bd__crest--${size} ${tierClass(tier)}`}>
-      <svg viewBox="0 0 40 46" aria-hidden="true" focusable="false">
-        <path class="sf-bd__shield" d="M20 2 L37 8 V23 C37 33 29 40 20 44 C11 40 3 33 3 23 V8 Z" />
-        {tier === 8 && <path class="sf-bd__laurel" d="M12 22 C12 16 15 12 20 10 C25 12 28 16 28 22" />}
-      </svg>
+    <span class={cls} data-family={family} data-state={state}>
+      <span class="sf-bd__art-box" dangerouslySetInnerHTML={{ __html: badgeSvg(family, state, tier ?? 0) }} />
       {!hideName && <span class="sf-bd__crest-name">{name}</span>}
     </span>
   );

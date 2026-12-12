@@ -43,6 +43,11 @@ export interface SetInput {
 /** Total load for the ladder lift (engines.md 26.4). null = the set cannot be used. */
 export function loadFor(mode: LoadMode, bwFraction: number, bw: number, weightKg: number | null | undefined): number | null {
   const w = weightKg == null || !Number.isFinite(weightKg) ? null : weightKg;
+  if (mode === 'assisted') {
+    // Never invent help: no logged weight = 0 assist. At or above the bodyweight share nothing was lifted.
+    const load = bwFraction * bw - (w != null && w > 0 ? w : 0);
+    return load > 0 ? load : null;
+  }
   if (mode === 'bodyweight') {
     const added = w != null && w > 0 ? w : 0;
     const load = bwFraction * bw + added;

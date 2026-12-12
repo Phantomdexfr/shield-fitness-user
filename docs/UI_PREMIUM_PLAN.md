@@ -154,3 +154,19 @@ Member: edit, `git add -A`, `git commit`, `git push`, then GitHub > Actions > De
 - **Upgrade surprise.** Existing 1.2.0 users land on Premium by decision. The switch back to Classic must be easy to find (Settings -> Appearance, and the in-page "View" sheets).
 - **Reduced motion.** `ux.motion` ON must still obey the Motion setting and `prefers-reduced-motion` (no count-up, no draw-in, instant sheets).
 - **Size of the milestone.** 16 phases; the logger (107) is the largest and is pre-split.
+
+## 7. Milestone 13 UI direction (Phase 122, 2026-12-12) - VERDICTS RECORDED 2026-12-12 (owner answered all ten)
+Mockups and the ten verdict questions: `docs/design/M13_MOCKUPS.md` (Workout focus view with pinned Log set, Body figure first, Today, notes for Library / Train / Me / "i" in the header). **Premium only; Classic is not changed.** Verdicts recorded here when the owner answers (KEEP / CHANGE / DROP):
+| # | Part | Verdict |
+|---|---|---|
+| 1 | Workout focus view | KEEP, plus a Settings switch between the focus view and the full list (both stay) |
+| 2 | Compact one-line set rows | KEEP |
+| 3 | Shorter wheels (3 rows) | KEEP |
+| 4 | Pinned Log set + photo thumb | KEEP, plus tap the thumb to see the machine image large |
+| 5 | Body | KEEP |
+| 6 | Today | KEEP |
+| 7 | Library | KEEP, plus a lower-body-focused small figure EVERYWHERE the small figure is used (Library thumbnails, start page, etc.), because on leg day the whole-body small figure shows nothing |
+| 8 | Train | KEEP |
+| 9 | Me | KEEP |
+| 10 | "i" in the header | KEEP |
+Build scope: Phase 123 = Workout, 124 = Today/Train/Me/"i", 125 = Body/Library (entries in `PHASES.md`). Only approved parts are built.

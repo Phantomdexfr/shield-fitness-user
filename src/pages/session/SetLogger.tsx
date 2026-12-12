@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { t, type StringKey } from '../../i18n';
 import { useFeature } from '../../app/flags';
-import { Badge, Button, Chip, Pressable, SetCheck, Sheet, Stepper, WheelPicker, logged, showToast } from '../../ui/components';
+import { Badge, Button, Chip, Pressable, Row, SetCheck, Sheet, Stepper, WheelPicker, createSwipe, logged, motionAllowed, showToast, tick } from '../../ui/components';
 import { useUx } from '../../ui/useUx';
 import { loggerWheel } from '../../shared/wheel';
 import type { LoggerInfo, ItemHistory } from '../../data/repos/logger';
 import { bestE1rm } from '../../shared/engine/sessionStats';
 import { e1rm } from '../../shared/engine/oneRm';
 import {
-  EMPTY_CARDIO, MAX_KG, MAX_REPS, RPE_MAX, RPE_MIN, RPE_STEP, TAGS, addRamp, addSet, cardioFromDraft, deleteSet, duplicateSet, editSet, initialDraft, lastTime, restoreSet, setFromDraft, swipeAction, swipeFollow, weightStep,
+  EMPTY_CARDIO, MAX_KG, MAX_REPS, RPE_MAX, RPE_MIN, RPE_STEP, TAGS, addRamp, addSet, cardioFromDraft, deleteSet, duplicateSet, editSet, initialDraft, lastTime, restoreSet, setFromDraft, SWIPE_FOLLOW_MAX, SWIPE_PX, weightStep,
   type CardioDraft, type Draft, type LoggerPrefs, type SetTag,
 } from '../../shared/logger';
+import { assistedWarmups, effectiveKg, liftedSetsOf } from '../../shared/loadModel';
 import { actualRest, adjustRest, clockText, defaultRest, remainingRest, restSeconds, startRest, warmupSets, type RestTimer } from '../../shared/pocket';
+import type { LastTime } from '../../shared/logger';
 import type { Session, SessionItem, SetLog } from '../../shared/session';
-import { buzz, keepAwake, letSleep } from './device';
+import { setRest, useTimers } from '../../app/timers';
+import { PinnedBar } from './PinnedBar';
 import { PlateSheet } from './PlateSheet';
 import { HoldTimerBlock } from './HoldTimer';
 import { clockSeconds, timedFromDraft } from '../../shared/timed';
@@ -30,6 +34,14 @@ interface Props {
   prefs: LoggerPrefs;
   onPrefs: (p: LoggerPrefs) => void;
   commit: (next: Session, u?: Undo) => void;
+  /** Exercise name, shown on the timer bar. */
+  name?: string;
+  /** Phase 123-a (focus view, Premium): the machine photo thumb, shown in the same row as the muscles and Last time. Also switches on the compact rows and 3-row wheels. */
+  lead?: ComponentChildren;
+  /** Phase 123-a: the muscles line shown beside the photo. */
+  muscles?: string;
+  /** Phase 123-b (focus view): the left side of the pinned bottom bar. When given, the Log button moves into that bar too. */
+  bar?: ComponentChildren;
 }
 
 /** Put a swiped row back (the CSS springs it). */
@@ -47,7 +59,7 @@ const restProgress = (timer: RestTimer, now: number): number => {
 const kg = (n: number | null | undefined): string => `${n ?? 0} kg`;
 
 /** One set row as text: "60 kg x 10", "12 reps" (bodyweight) or the cardio parts. */
-export function setLine(s: SetLog): string {
+export function setLine(s: SetLog, assisted = false): string {
   if (s.seconds !== undefined && s.reps == null && !s.distanceM && !s.incline && !s.calories && s.seconds < 600) {
     const time = s.seconds < 60 ? t('lg.c.clock', { n: clockSeconds(s.seconds) }) : t('lg.c.clockm', { n: clockSeconds(s.seconds) });
     return s.weightKg ? `${kg(s.weightKg)} · ${time}` : time;
@@ -59,11 +71,13 @@ export function setLine(s: SetLog): string {
     if (s.calories) parts.push(t('lg.c.kcal', { n: s.calories }));
     return parts.join(' · ');
   }
+  if (assisted) return s.weightKg ? t('lg.set.line.as', { weight: kg(s.weightKg), reps: s.reps ?? 0 }) : t('lg.set.as0', { reps: s.reps ?? 0 });
   return s.weightKg ? t('lg.set.line', { weight: kg(s.weightKg), reps: s.reps ?? 0 }) : t('lg.set.bw', { reps: s.reps ?? 0 });
 }
 
 /** The set rows, entry steppers and pocket tools for one open item of a session. */
-export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit }: Props) {
+export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit, name, lead, muscles, bar }: Props) {
+  const focusMode = lead !== undefined;
   const rampOn = useFeature('warmup_ramp');
   const plateOn = useFeature('plate_calculator');
   const smartOn = useFeature('smart_rest_timer');
@@ -73,21 +87,39 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
   // Phase 107-b: under ux.layout Premium a set row follows the finger and shows what the release will do; Classic keeps the bare swipe.
   const follow = useUx('layout') === 'premium';
   const step = weightStep(info.stepKg);
-  const last = lastTime(hist?.results ?? [], hist?.suggestion);
+  // Phase 118: an assisted lift logs the ASSIST in the weight field; less is harder (docs/MILESTONE_13_PLAN.md 4.1).
+  const assisted = info.assisted === true;
+  const wLabel = assisted ? t('lg.assist') : info.perHand ? t('lg.weight.hand') : t('lg.weight');
+  const zeroText = assisted ? t('lg.assist.none') : t('lg.bw');
+  // Phase 121: the reference follows the day (hist.results already do). With no matching day the newest other session is information only:
+  // it fills the first draft but never shows "Go up" or a suggestion.
+  const refInfo = hist?.ref?.kind === 'other' ? hist.ref.info : null;
+  const last: LastTime | null = lastTime(hist?.results ?? [], hist?.suggestion, assisted) ?? (refInfo ? { weightKg: refInfo.weightKg, reps: refInfo.reps, trend: null } : null);
+  const dayLabel = (n: string | null): string => n ?? t('lg.src.free');
+  const [days, setDays] = useState(false);
+  const others = hist?.ref?.others ?? [];
   const sug = hist?.suggestion ?? null;
   const fill = () => initialDraft({ logged: item.sets, last, suggestion: sug, repMin: item.plan?.repMin ?? info.repMin, repMax: item.plan?.repMax ?? info.repMax, ...(item.plan ? { planReps: item.plan.repMin } : {}) });
 
   const [draft, setDraft] = useState<Draft>(fill);
   const [cardio, setCardio] = useState<CardioDraft>(EMPTY_CARDIO);
   const touched = useRef(false);
-  const [timer, setTimer] = useState<RestTimer | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  // Phase 119: the rest timer lives in the app-level store (src/app/timers.ts), so it survives leaving the exercise, collapsing it, "Mark done"
+  // and page changes. The wake lock, the end-of-rest buzz and the bar on every page are handled by the shell (TimerBar).
+  const tm = useTimers();
+  const now = tm.now;
+  const timer: RestTimer | null = tm.rest && tm.rest.sessionId === sess.id && tm.rest.idx === idx ? tm.rest.timer : null;
+  const exName = name ?? '';
+  const setTimer = (next: RestTimer | null, nextText: string | null = tm.rest?.next ?? null) => setRest(next ? { sessionId: sess.id, idx, name: exName, timer: next, next: nextText } : null);
+  const barOn = useUx('layout') === 'premium';
   const [editAt, setEditAt] = useState<number | null>(null);
   // Phase 104: the set logged a moment ago gets a drawn tick (Premium only; SetCheck draws nothing in Classic or with Motion Reduced).
   const [fresh, setFresh] = useState<string | null>(null);
   const [plates, setPlates] = useState(false);
-  const buzzed = useRef(false);
-  const press = useRef<{ x: number; y: number } | null>(null);
+  // Phase 126: the shared swipe (motion.ts). Premium rows follow the finger and rubber-band past the limit; reduced motion or Classic draw nothing but decide the same way.
+  const followRef = useRef(false);
+  followRef.current = follow && motionAllowed(document.documentElement.getAttribute('data-motion'));
+  const swipe = useRef(createSwipe({ commitPx: SWIPE_PX, leftMax: SWIPE_FOLLOW_MAX, rightMax: SWIPE_FOLLOW_MAX }, () => followRef.current));
   const swiped = useRef(false);
 
   // History arrives after the first paint: refill only if the person has not touched the numbers yet.
@@ -96,25 +128,6 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
   }, [hist]);
 
   const left = timer ? remainingRest(timer, now) : 0;
-  useEffect(() => {
-    if (!timer) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, [timer]);
-  useEffect(() => {
-    if (!timer) return;
-    if (left > 0) {
-      buzzed.current = false;
-      void keepAwake();
-      return;
-    }
-    if (!buzzed.current) {
-      buzzed.current = true;
-      buzz();
-    }
-    if (!prefs.big) void letSleep();
-  }, [timer, left === 0]);
-  useEffect(() => () => void (prefs.big ? undefined : letSleep()), []);
 
   const edit = (d: Partial<Draft>) => {
     touched.current = true;
@@ -124,8 +137,10 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
   const restFor = (d: Draft): number => {
     const cls = info.cls;
     if (!smartOn) return item.plan?.restSec ?? defaultRest(cls, d.reps);
-    const best = bestE1rm(hist?.results[hist.results.length - 1]?.sets ?? []);
-    const mine = e1rm(d.weightKg, d.reps);
+    const lastSets = hist?.results[hist.results.length - 1]?.sets ?? [];
+    const bodyKg = hist?.assist?.bodyKg;
+    const best = bestE1rm(assisted ? liftedSetsOf(lastSets, bodyKg) : lastSets);
+    const mine = e1rm(assisted ? effectiveKg(d.weightKg, bodyKg) : d.weightKg, d.reps);
     return restSeconds({ cls, reps: d.reps, e1rmFraction: best && mine ? mine / best : null, history: hist?.rests ?? [] });
   };
 
@@ -145,8 +160,8 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
     setFresh(iso);
     touched.current = true;
     const secs = draft.tag === 'warmup' ? 0 : restFor(draft);
-    setNow(at);
-    setTimer(secs > 0 ? startRest(at, secs) : null);
+    // The next set to aim for is what the draft now holds (the same numbers the "Log set" button would save).
+    setTimer(secs > 0 ? startRest(at, secs) : null, setLine(setFromDraft(draft, iso), assisted));
   };
 
   const logTimed = (seconds: number, weightKg: number) => {
@@ -158,11 +173,10 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
     setFresh(iso);
     touched.current = true;
     const secsRest = restFor({ ...draft, reps: 10 });
-    setNow(at);
-    setTimer(secsRest > 0 ? startRest(at, secsRest) : null);
+    setTimer(secsRest > 0 ? startRest(at, secsRest) : null, null);
   };
 
-  const ramp = rampOn && !info.cardio && !info.timed ? warmupSets(draft.weightKg, info.cls, step) : [];
+  const ramp = rampOn && !info.cardio && !info.timed ? (assisted ? assistedWarmups(draft.weightKg, hist?.assist?.bodyKg, info.cls, step) : warmupSets(draft.weightKg, info.cls, step)) : [];
   const doRamp = () => {
     if (ramp.length === 0) return;
     commit(addRamp(sess, idx, ramp, new Date().toISOString()));
@@ -182,24 +196,54 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
     commit(duplicateSet(sess, idx, i, iso), { text: t('lg.copied', { n: i + 1 }), restore: (cur) => deleteSet(cur, idx, at).session });
   };
 
-  const bw = info.cls === 'bodyweight' || (draft.weightKg === 0 && last !== null && last.weightKg === 0);
+  const bw = assisted || info.cls === 'bodyweight' || (draft.weightKg === 0 && last !== null && last.weightKg === 0);
   const sameAsSug = sug && sug.weightKg != null && draft.weightKg === sug.weightKg && draft.reps === (sug.reps[0] ?? draft.reps);
   const editing = editAt !== null ? item.sets[editAt] : undefined;
 
-  return (
-    <div class="sf-lg">
-      {last && (
-        <p class="sf-lg__last">
-          {last.weightKg > 0 ? t('lg.last', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.bw', { reps: last.reps.join(', ') })}
-          {last.trend && <Badge tone={last.trend === 'up' ? 'ok' : last.trend === 'down' ? 'warn' : 'neutral'}>{t(`lg.trend.${last.trend}` as StringKey)}</Badge>}
-        </p>
-      )}
+  /** The Log button: inside the entry as before, or (focus view) in the pinned bar with what it will save. */
+  const pin = (button: ComponentChildren) => (bar === undefined ? button : <PinnedBar>{bar}{button}</PinnedBar>);
 
-      {sug && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug && (
-        <Chip onPress={() => edit({ weightKg: sug.weightKg ?? 0, reps: sug.reps[0] ?? draft.reps })}>
-          {sug.weightKg > 0 ? t('lg.try', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.bw', { reps: sug.reps[0] ?? draft.reps })}
-        </Chip>
-      )}
+  const top = (
+    <>
+        {last && refInfo && (
+          <p class="sf-lg__last">
+            {t('lg.from', { day: dayLabel(refInfo.dayName), line: assisted ? (refInfo.weightKg > 0 ? t('lg.from.as', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.as0', { reps: refInfo.reps.join(', ') })) : (refInfo.weightKg > 0 ? t('lg.from.line', { weight: kg(refInfo.weightKg), reps: refInfo.reps.join(', ') }) : t('lg.last.bw', { reps: refInfo.reps.join(', ') })) })}
+            {others.length > 0 && <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip>}
+          </p>
+        )}
+        {last && !refInfo && (
+          <p class="sf-lg__last">
+            {assisted
+              ? (last.weightKg > 0 ? t('lg.last.as', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.as0', { reps: last.reps.join(', ') }))
+              : (last.weightKg > 0 ? t('lg.last', { weight: kg(last.weightKg), reps: last.reps.join(', ') }) : t('lg.last.bw', { reps: last.reps.join(', ') }))}
+            {hist?.ref?.source && hist.ref.kind !== 'none' && <span class="sf-rt__meta">{t('lg.src', { day: dayLabel(hist.ref.source.dayName) })}</span>}
+            {last.trend && <Badge tone={last.trend === 'up' ? 'ok' : last.trend === 'down' ? 'warn' : 'neutral'}>{t(`lg.trend.${last.trend}${assisted && last.trend !== 'hold' ? '.as' : ''}` as StringKey)}</Badge>}
+            {others.length > 0 && <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip>}
+          </p>
+        )}
+
+        {sug && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug && (
+          <Chip onPress={() => edit({ weightKg: sug.weightKg ?? 0, reps: sug.reps[0] ?? draft.reps })}>
+            {assisted
+              ? (sug.note === 'go_unassisted' ? t('lg.try.unassisted', { reps: sug.reps[0] ?? draft.reps }) : sug.weightKg > 0 ? t('lg.try.as', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.as0', { reps: sug.reps[0] ?? draft.reps }))
+              : sug.weightKg > 0 ? t('lg.try', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.bw', { reps: sug.reps[0] ?? draft.reps })}
+          </Chip>
+        )}
+        {assisted && hist?.assist && !hist.assist.known && <Row href="/progress/body">{t('lg.assist.bw')}</Row>}
+    </>
+  );
+
+  return (
+    <div class={focusMode ? 'sf-lg sf-lg--focus' : 'sf-lg'}>
+      {focusMode ? (
+        <div class="sf-lg__top">
+          <div class="sf-lg__lead">{lead}</div>
+          <div class="sf-lg__topmain">
+            {muscles && <p class="sf-lg__muscles">{muscles}</p>}
+            {top}
+          </div>
+        </div>
+      ) : top}
 
       {item.sets.length > 0 && (
         <>
@@ -210,29 +254,28 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
                 class="sf-lg__row"
                 data-label-del={t('lg.del')}
                 data-label-dup={t('lg.dup')}
-                onPointerDown={(e) => { swiped.current = false; press.current = { x: e.clientX, y: e.clientY }; }}
+                onPointerDown={(e) => { swiped.current = false; swipe.current.start(e.clientX, e.clientY, e.timeStamp); }}
                 onPointerMove={(e) => {
-                  const p = press.current;
-                  if (!follow || !p) return;
-                  const f = swipeFollow(e.clientX - p.x, e.clientY - p.y);
+                  const f = swipe.current.move(e.clientX, e.clientY, e.timeStamp);
+                  if (f.axis !== 'x') return;
+                  if (f.crossed) tick();
+                  if (!follow) return;
                   const el = e.currentTarget as HTMLElement;
-                  el.style.setProperty('--sw-x', `${f.x}px`);
-                  el.dataset.swipe = f.x === 0 ? '' : f.x < 0 ? 'delete' : 'duplicate';
-                  el.dataset.ready = f.action ? 'yes' : '';
+                  el.style.setProperty('--sw-x', `${f.offset}px`);
+                  el.dataset.swipe = f.offset === 0 ? '' : f.offset < 0 ? 'delete' : 'duplicate';
+                  el.dataset.ready = f.ready ? 'yes' : '';
                 }}
                 onPointerUp={(e) => {
-                  const p = press.current;
-                  press.current = null;
+                  const r = swipe.current.end(e.clientX, e.clientY, e.timeStamp).result;
                   rowReset(e.currentTarget as HTMLElement);
-                  const a = p ? swipeAction(e.clientX - p.x, e.clientY - p.y) : null;
-                  if (a) { swiped.current = true; a === 'delete' ? del(i) : dup(i); }
+                  if (r !== 'cancel') { swiped.current = true; r === 'left' ? del(i) : dup(i); }
                 }}
-                onPointerCancel={(e) => { press.current = null; rowReset(e.currentTarget as HTMLElement); }}
+                onPointerCancel={(e) => { swipe.current.cancel(); rowReset(e.currentTarget as HTMLElement); }}
               >
-                <Pressable class="sf-lg__set" aria-label={t('lg.edit.aria', { n: i + 1, line: setLine(s) })} onPress={() => { if (swiped.current) { swiped.current = false; return; } setEditAt(i); }}>
+                <Pressable class="sf-lg__set" aria-label={t('lg.edit.aria', { n: i + 1, line: setLine(s, assisted) })} onPress={() => { if (swiped.current) { swiped.current = false; return; } setEditAt(i); }}>
                   <span class="sf-lg__n">{i + 1}</span>
                   {s.doneAt === fresh && <SetCheck />}
-                  <span class="sf-lg__line">{setLine(s)}</span>
+                  <span class="sf-lg__line">{setLine(s, assisted)}</span>
                   {s.tag !== 'normal' && <Badge tone="neutral">{t(`lg.tag.${s.tag}` as StringKey)}</Badge>}
                   {s.rpe != null && <span class="sf-rt__meta">{t('lg.rpe.n', { n: s.rpe })}</span>}
                 </Pressable>
@@ -243,7 +286,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
         </>
       )}
 
-      {timer && (
+      {timer && !barOn && (
         <div class="sf-lg__rest" role="timer" aria-live="off" style={timer ? { '--rest-p': String(restProgress(timer, now)) } : undefined}>
           <span class="sf-lg__clock">{left > 0 ? t('lg.rest', { time: clockText(left) }) : t('lg.rest.over')}</span>
           <div class="sf-rt__row">
@@ -255,30 +298,30 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
       )}
 
       {info.timed ? (
-        <HoldTimerBlock repMin={item.plan?.repMin ?? info.repMin} repMax={item.plan?.repMax ?? info.repMax} stepKg={step} onLog={logTimed} />
+        <HoldTimerBlock repMin={item.plan?.repMin ?? info.repMin} repMax={item.plan?.repMax ?? info.repMax} stepKg={step} onLog={logTimed} scope={{ sessionId: sess.id, idx, name: exName }} pin={pin} />
       ) : info.cardio ? (
         <div class="sf-lg__entry">
           <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.c.minutes')}</span><Stepper label={t('lg.c.minutes')} value={cardio.minutes} step={1} min={0} max={600} onChange={(v) => setCardio({ ...cardio, minutes: v })} /></div>
           <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.c.distance')}</span><Stepper label={t('lg.c.distance')} value={cardio.distanceKm} step={0.1} min={0} max={500} onChange={(v) => setCardio({ ...cardio, distanceKm: v })} /></div>
           <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.c.incline')}</span><Stepper label={t('lg.c.incline')} value={cardio.incline} step={0.5} min={0} max={40} onChange={(v) => setCardio({ ...cardio, incline: v })} /></div>
           <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.c.calories')}</span><Stepper label={t('lg.c.calories')} value={cardio.calories} step={5} min={0} max={5000} onChange={(v) => setCardio({ ...cardio, calories: v })} /></div>
-          <Button icon="plus" onPress={log}>{t('lg.log.cardio')}</Button>
+          {pin(<Button icon="plus" onPress={log}>{t('lg.log.cardio')}</Button>)}
         </div>
       ) : (
         <div class="sf-lg__entry" data-tour="logger-entry">
           <div class={`sf-lg__pair${wheels ? ' sf-lg__pair--wheels' : ''}`}>
             <div class="sf-lg__field">
-              <span class="sf-rt__meta">{t('lg.weight')}</span>
+              <span class="sf-rt__meta">{wLabel}</span>
               {wheels ? (
-                <WheelPicker class="sf-lg__wheel" label={t('lg.weight')} {...loggerWheel(draft.weightKg, step, MAX_KG, 'weight')} format={(v) => (v === 0 && bw ? t('lg.bw') : String(v))} onChange={(v) => edit({ weightKg: v })} />
+                <WheelPicker class="sf-lg__wheel" {...(focusMode ? { rows: 3 } : {})} label={wLabel} {...loggerWheel(draft.weightKg, step, MAX_KG, 'weight')} format={(v) => (v === 0 && bw ? zeroText : String(v))} onChange={(v) => edit({ weightKg: v })} />
               ) : (
-                <Stepper label={t('lg.weight')} value={draft.weightKg} step={step} min={0} max={MAX_KG} format={(v) => (v === 0 && bw ? t('lg.bw') : String(v))} onChange={(v) => edit({ weightKg: v })} />
+                <Stepper label={wLabel} value={draft.weightKg} step={step} min={0} max={MAX_KG} format={(v) => (v === 0 && bw ? zeroText : String(v))} onChange={(v) => edit({ weightKg: v })} />
               )}
             </div>
             <div class="sf-lg__field">
               <span class="sf-rt__meta">{t('lg.reps')}</span>
               {wheels ? (
-                <WheelPicker class="sf-lg__wheel" label={t('lg.reps')} {...loggerWheel(draft.reps, 1, MAX_REPS, 'reps')} onChange={(v) => edit({ reps: v })} />
+                <WheelPicker class="sf-lg__wheel" {...(focusMode ? { rows: 3 } : {})} label={t('lg.reps')} {...loggerWheel(draft.reps, 1, MAX_REPS, 'reps')} onChange={(v) => edit({ reps: v })} />
               ) : (
                 <Stepper label={t('lg.reps')} value={draft.reps} step={1} min={0} max={MAX_REPS} onChange={(v) => edit({ reps: v })} />
               )}
@@ -302,13 +345,23 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
               </div>
             </>
           )}
-          <Button icon="plus" onPress={log}>{t('lg.log')}</Button>
+          {pin(<Button icon="plus" onPress={log}>{bar === undefined ? t('lg.log') : t('fx.log', { line: setLine(setFromDraft(draft, ''), assisted) })}</Button>)}
           <div class="sf-rt__row">
             {ramp.length > 0 && item.sets.length === 0 && <Button variant="secondary" onPress={doRamp}>{t('lg.ramp')}</Button>}
             {plateOn && <Button variant="secondary" onPress={() => setPlates(true)}>{t('lg.plates')}</Button>}
           </div>
         </div>
       )}
+
+      <Sheet open={days} onClose={() => setDays(false)} title={t('lg.days.title')}>
+        <div class="sf-lg__sheet">
+          {others.map((o) => (
+            <p key={`${o.day}-${o.dayName ?? ''}`} class="sf-lg__last">
+              {t('lg.days.row', { day: dayLabel(o.dayName), date: o.day, line: o.weightKg > 0 ? (assisted ? t('lg.from.as', { weight: kg(o.weightKg), reps: o.reps.join(', ') }) : t('lg.from.line', { weight: kg(o.weightKg), reps: o.reps.join(', ') })) : t('lg.last.bw', { reps: o.reps.join(', ') }) })}
+            </p>
+          ))}
+        </div>
+      </Sheet>
 
       <PlateSheet open={plates} onClose={() => setPlates(false)} target={draft.weightKg} prefs={prefs} onPrefs={onPrefs} onUse={(w) => edit({ weightKg: w })} />
 
@@ -326,7 +379,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit 
               )
             ) : (
               <>
-                <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.weight')}</span><Stepper label={t('lg.weight')} value={editing.weightKg ?? 0} step={step} min={0} max={MAX_KG} onChange={(v) => commit(editSet(sess, idx, editAt, { weightKg: v > 0 ? v : null }))} /></div>
+                <div class="sf-lg__field"><span class="sf-rt__meta">{wLabel}</span><Stepper label={wLabel} value={editing.weightKg ?? 0} step={step} min={0} max={MAX_KG} onChange={(v) => commit(editSet(sess, idx, editAt, { weightKg: v > 0 ? v : null }))} /></div>
                 <div class="sf-lg__field"><span class="sf-rt__meta">{t('lg.reps')}</span><Stepper label={t('lg.reps')} value={editing.reps ?? 0} step={1} min={0} max={MAX_REPS} onChange={(v) => commit(editSet(sess, idx, editAt, { reps: v }))} /></div>
                 {adv && (
                   <>

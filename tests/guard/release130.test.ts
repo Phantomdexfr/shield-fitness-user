@@ -17,11 +17,10 @@ const walk = (dir: string, out: string[] = []): string[] => {
 };
 
 describe('release 1.3.0 gate', () => {
-  it('version is 1.3.0 in package.json and in both places of the lock file', () => {
-    expect(JSON.parse(read('package.json')).version).toBe('1.3.0');
-    const lock = JSON.parse(read('package-lock.json'));
-    expect(lock.version).toBe('1.3.0');
-    expect(lock.packages[''].version).toBe('1.3.0');
+  it('version is at least 1.3.0 (Phase 132 moved it to 1.4.0; release140.test.ts pins that)', () => {
+    const atLeast = (v: string) => { const [x = 0, y = 0] = v.split('.').map(Number); return x > 1 || (x === 1 && y >= 3); };
+    expect(atLeast(JSON.parse(read('package.json')).version)).toBe(true);
+    expect(atLeast(JSON.parse(read('package-lock.json')).version)).toBe(true);
   });
 
   it('the owner checklist exists and covers the on-device items', () => {

@@ -7,6 +7,7 @@ import { Badge, Button, Collapsible, Dialog, EmptyState, PrMark, SubPageHeader, 
 import { BodyPicker } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { loadSessionView, type SessionView } from '../../data/repos/history';
+import { clearTimers } from '../../app/timers';
 import { beginRepeatOf, deleteSession, putSession } from '../../data/repos/sessions';
 import { SessionEditor } from './SessionEditor';
 import { summaryOf, volumeText } from '../../shared/history';
@@ -63,6 +64,7 @@ export default function SessionViewPage() {
   const celebrate = useFeature('pr_celebration');
   const aiOn = useFeature('ai_review_export');
   const badgesOn = useFeature('muscle_badges');
+  const atlasOn = useFeature('holo_atlas');
   const [aiOpen, setAiOpen] = useState(false);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -123,6 +125,7 @@ export default function SessionViewPage() {
     setAskDelete(false);
     try {
       await deleteSession(s.id);
+      clearTimers(s.id);
       showToast(t('ed.deleted'));
       goBack(navigate, '/history');
     } catch {
@@ -201,6 +204,7 @@ export default function SessionViewPage() {
       <Dialog open={askDelete} title={t('ed.delete.title')} message={t('ed.delete.msg')} confirmLabel={t('ed.delete')} danger onConfirm={() => void remove()} onCancel={() => setAskDelete(false)} />
 
       {!draft && <div class="sf-sm__actions">
+        {atlasOn && st.workingSets > 0 && <Button variant="secondary" onPress={() => navigate(`/atlas/recap/session/${encodeURIComponent(s.id)}`)}>{t('rp.playSession')}</Button>}
         <Button disabled={busy} onPress={() => void repeat()}>{t('sm.repeat')}</Button>
         {aiOn && <Button variant="secondary" onPress={() => setAiOpen(true)}>{t('ai.btn.copy')}</Button>}
         <Button variant="secondary" onPress={back}>{isSummary ? t('sm.done') : t('sm.back')}</Button>

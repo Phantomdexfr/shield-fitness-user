@@ -68,6 +68,18 @@ export function formatIst(ms: number): string {
 }
 
 /** Parse an ISO-8601 string with an offset or Z. Returns null if it is not a valid instant. */
+/** Phase 124: a short, friendly day for lists. `today` and `yesterday` are passed in (already translated); other days read like "Mon 8 Dec". Pure. */
+export function friendlyDay(key: DayKey, todayKey: DayKey, words: { today: string; yesterday: string }): string {
+  if (!isDayKey(key) || !isDayKey(todayKey)) return key;
+  const gap = daysBetween(key, todayKey);
+  if (gap === 0) return words.today;
+  if (gap === 1) return words.yesterday;
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  const parts = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(y, m - 1, d)));
+  const g = (k: string) => parts.find((p) => p.type === k)?.value ?? '';
+  return `${g('weekday')} ${g('day')} ${g('month')}`;
+}
+
 export function parseIso(iso: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(iso)) return null;
   const ms = Date.parse(iso);

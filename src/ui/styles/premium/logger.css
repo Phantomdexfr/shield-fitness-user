@@ -12,14 +12,23 @@
 }
 
 /* The exercise bar of an OPEN exercise stays at the top while its sets scroll (it sticks inside its own section, so the next exercise pushes it away). */
+/* Phase 119: it sits directly under whatever is above it and nothing paints over it. `--bar-top` is the bottom of the status area (or of the timer bar when it
+   is showing). The Tidy header (default) is not sticky, so nothing is above the name; the large Premium header keeps a 52 px sticky bar. */
+:root[data-ux-layout='premium'] {
+  --bar-top: var(--safe-top);
+}
+:root[data-ux-layout='premium'][data-timer-bar='on'] {
+  --timer-h: calc(var(--safe-top) + 44px);
+  --bar-top: var(--timer-h);
+}
 :root[data-ux-layout='premium'] .sf-rt__ex > .sf-sec--open > .sf-sec__h {
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: var(--bar-top);
+  z-index: 16;
   background: var(--bg-base);
 }
-:root[data-ux-layout='premium'][data-ux-headers='premium'] .sf-rt__ex > .sf-sec--open > .sf-sec__h {
-  top: calc(var(--safe-top) + 52px);
+:root[data-ux-layout='premium'][data-ux-headers='premium']:not([data-ux-tidy='premium']) .sf-rt__ex > .sf-sec--open > .sf-sec__h {
+  top: calc(var(--bar-top) + 52px);
 }
 
 /* ---- Phase 107-b: swipe rows, docked rest timer, finish summary (Premium, tokens only) ---- */
@@ -81,7 +90,7 @@
 :root[data-ux-layout='premium'] .sf-lg__rest {
   position: sticky;
   bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-2));
-  z-index: 6;
+  z-index: 4;
   overflow: hidden;
   background: var(--bg-raised);
   box-shadow: var(--sh-2);
@@ -122,3 +131,281 @@
 }
 :root[data-ux-layout='premium'] .sf-fin__cell dt { font-size: var(--text-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 :root[data-ux-layout='premium'] .sf-fin__cell dd { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; color: var(--gold-200); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ---- Phase 119: the timer bar (Premium, ux.layout). Fixed under the status bar on every page; the page below it moves down by its height
+   (`data-timer-bar` is set by TimerBar). Tokens only, nothing truncates. ---- */
+:root[data-ux-layout='premium'][data-timer-bar='on'] .sf-shell__main {
+  padding-top: calc(var(--timer-h) + var(--sp-4));
+}
+:root[data-ux-layout='premium'] .sf-timerbar {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 17;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: calc(var(--safe-top) + 44px);
+  padding: var(--safe-top) calc(var(--safe-right) + var(--sp-2)) 0 calc(var(--safe-left) + var(--sp-3));
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+:root[data-ux-layout='premium'] .sf-timerbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: calc(var(--rest-p, 0) * 100%);
+  background: var(--gold-500);
+  transition: width 500ms linear;
+}
+:root[data-ux-layout='premium'] .sf-timerbar__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+:root[data-ux-layout='premium'] .sf-timerbar__clock {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--gold-200);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-ux-layout='premium'] .sf-timerbar__sub {
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+:root[data-ux-layout='premium'] .sf-timerbar__btns {
+  flex: none;
+  display: flex;
+  gap: var(--sp-1);
+}
+:root[data-ux-layout='premium'] .sf-timerbar__btns .sf-btn {
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  font-size: var(--text-sm);
+}
+/* Whatever else sticks at the top of a page moves below the bar. */
+:root[data-ux-layout='premium'][data-timer-bar='on'] .sf-collapsebar {
+  top: var(--timer-h);
+  min-height: 44px;
+  padding-top: 0;
+}
+:root[data-ux-layout='premium'][data-ux-headers='premium'][data-timer-bar='on'] .sf-subheader__bar {
+  top: var(--timer-h);
+  min-height: 52px;
+  padding-top: 0;
+}
+:root[data-ux-layout='premium'][data-ux-headers='premium'][data-timer-bar='on'] .sf-subheader--large:first-child > .sf-subheader__bar {
+  margin-top: calc(-1 * var(--sp-4));
+  min-height: calc(var(--sp-4) + 52px);
+  padding-top: var(--sp-4);
+}
+
+/* ---- Phase 123-a: the focus view of the workout screen (Premium, ux.layout; Settings -> Workout flow switches it off). Tokens only, nothing truncates. ---- */
+/* Header row: previous, name + position, next, "..." menu. It sticks under the status area / timer bar like the exercise bar did. */
+:root[data-ux-layout='premium'] .sf-fx {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-fx__head {
+  position: sticky;
+  top: var(--bar-top);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-1) 0;
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--line);
+}
+:root[data-ux-layout='premium'][data-ux-headers='premium']:not([data-ux-tidy='premium']) .sf-fx__head {
+  top: calc(var(--bar-top) + 52px);
+}
+:root[data-ux-layout='premium'] .sf-fx__head .sf-iconbtn {
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+}
+:root[data-ux-layout='premium'] .sf-fx__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+:root[data-ux-layout='premium'] .sf-fx__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:root[data-ux-layout='premium'] .sf-fx__pos {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Machine photo: a 56 px thumb that opens the large photo. */
+:root[data-ux-layout='premium'] .sf-fx__thumbbtn {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-sm);
+}
+:root[data-ux-layout='premium'] .sf-fx__thumb {
+  width: 56px;
+  max-width: 56px;
+}
+:root[data-ux-layout='premium'] .sf-fx__big {
+  width: 100%;
+}
+:root[data-ux-layout='premium'] .sf-fx__top,
+:root[data-ux-layout='premium'] .sf-lg__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-lg__lead {
+  flex: none;
+}
+:root[data-ux-layout='premium'] .sf-lg__topmain {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}
+:root[data-ux-layout='premium'] .sf-lg__muscles {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:root[data-ux-layout='premium'] .sf-fx__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+/* The "All exercises" jump list. */
+:root[data-ux-layout='premium'] .sf-fx__jump {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+:root[data-ux-layout='premium'] .sf-fx__jumprow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-1);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+}
+:root[data-ux-layout='premium'] .sf-fx__jumprow--on .sf-fx__jumpname {
+  color: var(--gold-200);
+  font-weight: 600;
+}
+:root[data-ux-layout='premium'] .sf-fx__jumpname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Logged sets: 40 px one-liners with hairline dividers, no card per row. */
+:root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__sets {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+:root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__row {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__set {
+  flex-wrap: nowrap;
+  min-height: 40px;
+  padding: var(--sp-1) var(--sp-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-base);
+}
+:root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__line {
+  flex: 1 1 auto;
+  font-size: var(--text-md);
+}
+/* One level of card only: the exercise fills the screen, so its logger loses its own box. */
+:root[data-ux-layout='premium'] .sf-lg--focus {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* ---- Phase 123-b: the pinned bar of the focus view (Premium). Above the tab bar, or above the soft keyboard when that is taller. Under sheets (50),
+   toasts (60) and the walkthrough (100). The timer bar is at the top and is not touched. Tokens only, the labels wrap. ---- */
+:root[data-ux-layout='premium'] .sf-fxbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(calc(var(--tabbar-h) + var(--safe-bottom)), var(--bar-kb, 0px));
+  z-index: 25;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) calc(var(--safe-right) + var(--sp-3)) var(--sp-2) calc(var(--safe-left) + var(--sp-3));
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line);
+}
+:root[data-ux-layout='premium'] .sf-fxbar > .sf-btn {
+  flex: 1 1 auto;
+  max-width: 420px;
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+}
+:root[data-ux-layout='premium'] .sf-fxbar > .sf-fxbar__all {
+  flex: 0 0 auto;
+}
+/* Room for the bar: nothing on the page, no toast and not the "i" button hides behind it. */
+:root[data-ux-layout='premium'][data-fx-bar='on'] .sf-shell__main {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 65px) + var(--sp-4));
+}
+:root[data-ux-layout='premium'][data-fx-bar='on'] .sf-shell {
+  --toast-offset: calc(var(--tabbar-h) + var(--fxbar-h, 65px));
+}
+:root[data-ux-layout='premium'][data-fx-bar='on'] .sf-update {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--fxbar-h, 65px) + var(--sp-2));
+}

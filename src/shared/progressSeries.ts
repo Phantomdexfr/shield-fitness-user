@@ -6,6 +6,7 @@ import { addDays, istDayKey, istWeekStartKey, dayKeyStart, daysBetween, type Day
 import { bestE1rm, topWeight, workingSets, type EngineSet, type ExerciseResult } from './engine/sessionStats';
 import { isPlateau } from './engine/plateau';
 import { finishedSessions } from './history';
+import { rankedSets, type BodyReading } from './loadModel';
 import { refId, type Session } from './session';
 import { roundKg } from './units';
 import type { Schedule } from './schedule';
@@ -36,14 +37,14 @@ export interface ExercisePoint {
 }
 
 /** One point per IST day for an exercise, oldest first. Several sessions on one day merge to the best of each metric. Sessions without a working set are skipped. */
-export function exercisePoints(sessions: readonly Session[], slug: string, customSlug: CustomSlug = none): ExercisePoint[] {
+export function exercisePoints(sessions: readonly Session[], slug: string, customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): ExercisePoint[] {
   const byDay = new Map<DayKey, ExercisePoint>();
   for (const s of finishedSessions([...sessions])) {
     const day = dayOf(s);
     if (!day) continue;
     for (const it of s.items) {
       if (slugOfItem(it, customSlug) !== slug) continue;
-      const ws = workingSets(it.sets as EngineSet[]);
+      const ws = workingSets(rankedSets(it.ref, it.sets as EngineSet[], day, readings));
       if (ws.length === 0) continue;
       const w = topWeight(ws);
       const reps = Math.max(...ws.map((x) => (typeof x.reps === 'number' && Number.isFinite(x.reps) ? x.reps : 0)));
@@ -98,16 +99,16 @@ export function metricPoints(points: readonly ExercisePoint[], metric: ExerciseM
 }
 
 /** Per-session results of an exercise, oldest first, for the plateau rule (one per finished session that has the exercise). */
-export function exerciseResults(sessions: readonly Session[], slug: string, customSlug: CustomSlug = none): ExerciseResult[] {
+export function exerciseResults(sessions: readonly Session[], slug: string, customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): ExerciseResult[] {
   return finishedSessions([...sessions])
     .filter((s) => dayOf(s) !== null)
     .sort((a, b) => startMs(a) - startMs(b))
-    .map((s) => ({ sets: s.items.filter((it) => slugOfItem(it, customSlug) === slug).flatMap((it) => it.sets as EngineSet[]) }))
+    .map((s) => ({ sets: s.items.filter((it) => slugOfItem(it, customSlug) === slug).flatMap((it) => rankedSets(it.ref, it.sets as EngineSet[], dayOf(s) as DayKey, readings)) }))
     .filter((r) => workingSets(r.sets).length > 0);
 }
 
 /** Plateau hint for one exercise (engine rule: last 4 sessions did not beat the earlier best e1RM by 1%). */
-export const plateauHint = (sessions: readonly Session[], slug: string, customSlug: CustomSlug = none): boolean => isPlateau(exerciseResults(sessions, slug, customSlug));
+export const plateauHint = (sessions: readonly Session[], slug: string, customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): boolean => isPlateau(exerciseResults(sessions, slug, customSlug, readings));
 
 export interface ExerciseListEntry {
   slug: string;
@@ -117,7 +118,7 @@ export interface ExerciseListEntry {
 }
 
 /** Every exercise with at least one logged working set, most recently trained first (ties by slug). */
-export function exerciseList(sessions: readonly Session[], customSlug: CustomSlug = none): ExerciseListEntry[] {
+export function exerciseList(sessions: readonly Session[], customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): ExerciseListEntry[] {
   const slugs = new Set<string>();
   for (const s of finishedSessions([...sessions])) for (const it of s.items) {
     const slug = slugOfItem(it, customSlug);
@@ -125,9 +126,9 @@ export function exerciseList(sessions: readonly Session[], customSlug: CustomSlu
   }
   const out: ExerciseListEntry[] = [];
   for (const slug of slugs) {
-    const pts = exercisePoints(sessions, slug, customSlug);
+    const pts = exercisePoints(sessions, slug, customSlug, readings);
     if (pts.length === 0) continue;
-    out.push({ slug, sessions: pts.length, lastDay: (pts[pts.length - 1] as ExercisePoint).day, plateau: plateauHint(sessions, slug, customSlug) });
+    out.push({ slug, sessions: pts.length, lastDay: (pts[pts.length - 1] as ExercisePoint).day, plateau: plateauHint(sessions, slug, customSlug, readings) });
   }
   return out.sort((a, b) => (a.lastDay < b.lastDay ? 1 : a.lastDay > b.lastDay ? -1 : a.slug < b.slug ? -1 : 1));
 }

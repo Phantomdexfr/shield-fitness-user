@@ -562,5 +562,165 @@ One session of fixes from the owner's device reports (no keys/passwords). Only l
 **Owner check:** run `docs/OWNER_CHECKLIST_1.3.0.md` on an iPhone and an Android phone.
 
 ---
+## MILESTONE 13 — Trust and polish (118-132)
+**Full frozen spec, findings, edge-case table and owner questions: `docs/MILESTONE_13_PLAN.md`. Read it (the sections the phase names) before any phase of this milestone.** Planned 2026-12-12, docs only, nothing started. Member app only; `contract/` is untouched (reuse the feature keys `holo_atlas`, `muscle_badges`, `overload_suggestions`, `flexible_session`; a new key would need a contract phase and a copy to the Admin zip, none is planned).
+**Note on numbering:** this file stops at Phase 111 before this milestone; Phases 112-117b exist only in the `PHASE_STATUS.md` log. Nothing is renumbered.
+**Versions:** 1.4.0 at Phase 132 (stays 1.3.0 until then). **Rules for every phase:** `src/shared/*` stays pure (no DOM, no clock); dark + gold tokens only, no hex outside tokens, no purple/violet/magenta/pink/cyan, no truncation; strings in `src/i18n/en.ts`; weights via `roundKg()`; days in Asia/Kolkata; stored sets and history are never migrated or changed; **Classic (the 1.2.0 look) is never removed (owner answered 2026-12-12: retire nothing)**; bug fixes and features work in both styles, **all UI and visual changes are Premium only (owner, 2026-12-12), behind the existing `ux.*` switches; Classic's look is not changed**; new routes get a page tip (Phase 117b rule); keep `data-tour` anchors alive or update the Phase 116 tour; UI phases screenshot seeded data at 360 and 390 px (outside the project folder). **Regression baseline:** three tests already fail per the Phase 114 log (`tests/app/routes.test.ts`, the Sheet test in `primitives.test.tsx`, the NumberRow test in `buttonKit.test.tsx`); do not count them against a phase, and do not fix them unless a phase touches that code. **Standing gaps recorded by EVERY phase (never claimed):** real phone, iPhone Safari, vibration, 3D speed on a low-end phone, lb mode, connected/gym mode. **Order reason:** harmful or broken behaviour first (118-121), then the design approval (122), then UI (123-125), swipes on the new layouts (126-127), badge art (128), recap (129-131, needs the load model and badges), gate (132). Order changes only if a dependency forces it (log why). **Pre-split if a session runs long:** 118, 120, 123, 128, 130 (halves named in each entry).
+
+## Phase 118 — Assisted load direction [E] (pre-split: 118-a, 118-b)
+**Goal:** assisted pull-up, chin-up and dip stop suggesting the wrong way (the owner's item 9). **Depends:** 117b.
+**In:** spec 4.1. One pure module answers effective load, the direction of "harder" and the display label; every consumer uses it. `effective = max(0, bodyweight on that date - assist)`. Do not edit the contract-mirrored `overload()` rules: feed it effective load, take the number of steps it decides, apply that to assist (`newAssist = lastAssist - steps x step`; a deload means MORE assist; never below 0). Wording: "Assist 30 kg", "Try 25 kg assist x 8"; at 0 assist suggest the unassisted lift. No bodyweight logged: ask for it; progression by assist still works without it; records = least assist / highest effective load. Stored sets unchanged. **118-a:** the pure module + suggestions (`overload`), `lastTime` trend arrow, warm-up ramp, rest-timer e1RM fraction, set-logger labels. **118-b:** `pr.ts` records and toasts, exercise progress charts, goals, any remaining label. First VERIFY each suspected consumer in code (the plan section 3.5 lists them as suspicion only), then fix.
+**Out:** any change to stored data; the contract rules; day-aware reference choice (Phase 121).
+**Key files:** `src/shared/history.ts` (`isAssistedRef`, `liftedSets`), `src/shared/logger.ts`, `src/shared/pr.ts`, `src/pages/session/SetLogger.tsx`, new pure module (for example `src/shared/loadModel.ts`), `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; named tests: 3x12 at 30 kg assist (range 8-12, step 5) now suggests LESS assist (25), and after five sessions of 3x6 suggests MORE assist (35); at 0 assist the "unassisted lift" line; no-bodyweight path; PR and chart direction; normal (non-assisted) lifts byte-identical in output.
+**Standing gaps to record:** the M13 list; any suspected consumer that was checked and found fine (say which).
+**Owner check:** log an assisted pull-up session, open it again next time: the suggestion should ask for less help when you did well.
+
+## Phase 119 — Persistent timer and sticky header fix [E]
+**Goal:** the rest and hold timers survive leaving the exercise, and the exercise name is never covered or see-through (item 2). **Depends:** 118 (next-set target uses the suggestion).
+**In:** spec 4.3. One app-level store holding rest and hold timers as end/start TIMESTAMPS, persisted, restored after a reload. A slim bar (about 44 px) under the status bar and above the exercise name, on every page: time, progress line, next set target, +15, skip; tap = back to the exercise; -15 inside a sheet. The sticky exercise name sits directly under whatever is above it, no gap, nothing paints over it (fix the `z-index` clash: `.sf-lg__rest` 6 vs name header 5, and the 52 px empty strip at 390 px). Survives collapse, "Mark done" and page changes; a new set replaces the timer; finishing or deleting the workout clears it. Keep the existing wake lock. **Honest limit to put in the owner notes:** the time is right on return, but a PWA cannot reliably alert while the phone is locked without a push server, and iOS web apps cannot vibrate.
+**Out:** push notifications; a new feature key; sound changes.
+**Key files:** `src/pages/session/SetLogger.tsx`, `src/pages/session/HoldTimer.tsx`, `src/pages/session/SessionPage.tsx`, `src/app/Shell.tsx`, `src/ui/styles/premium/logger.css`, new store file, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; named tests (store: start, restore after reload, replace, clear, hold); seeded screenshots at 360 and 390 of the bar and of the scrolled header; start rest, go to Today, come back: still running.
+**Standing gaps to record:** the M13 list; locked-screen alert limit; wake lock on iOS.
+**Owner check:** start a rest, switch pages, lock and unlock the phone: time is right and the bar is on every page.
+
+## Phase 120 — Every exercise counts: badge engine [E] (pre-split: 120-a, 120-b)
+**Goal:** logging a valid set always changes something visible on every muscle it trains (item 1). **Depends:** 118 (assisted ranks by effective load).
+**In:** spec 4.2. **120-a:** count reps up to 30 on all ladders using the existing taper (above 12 counts a third); add bodyweight ladders (push-up variants, lunges, squats, glute bridge, rows) as app-code additions like `CORE_LADDERS`, marked `estimate`; the seated calf raise 3x15 at 60 kg (75 kg male) must rank `calves` and `soleus`. **120-b:** muscle states Ranked (tier) / Trained / Not trained, never blank for a trained muscle; cardio, mobility, holds, bands give Experience credit (sets or minutes), never a kg value; assisted pull-up, chin-up, dip rank on the parent ladder with effective load; missing sex or bodyweight shows Trained/Experience plus a prompt, not an empty page; each unranked muscle says what to log to rank it (extend `suggest`); the coverage test over all 634 exercises plus a custom one. Keep the strict rules in `calibration.ts` (repeat in 2 sessions from Gold, estimate cap Diamond, at most 3 tiers above experience). Muscles no ladder ranks (`serratus_anterior`, `tibialis_anterior`, `neck`, `cardio`, `full_body`) get Trained, not blank.
+**Out:** editing `contract/` (fix in app code); badge art and page split (Phase 128).
+**Key files:** `src/shared/badges/core.ts`, `thresholds.ts`, `calibration.ts`, `src/data/repos/badges.ts`, `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; coverage test over all 634 + a custom exercise (every muscle the exercise trains shows Ranked or Trained after one valid set); calf 60x15 not blank; bench 3x8 unchanged; strict rules still enforced; missing-profile state.
+**Standing gaps to record:** the M13 list; custom exercises in badges on a real profile.
+**Owner check:** log seated calf raises and a push-up set: the calves and chest show something.
+
+## Phase 121 — Day-aware "Last time" [E]
+**Goal:** the same exercise on chest day and shoulder day has its own reference (item 4). **Depends:** 118.
+**In:** spec 4.4. Reference order: same routine day (`routineId` + `dayId`), else same `dayName`; else same muscle focus derived from the session's muscles (covers free and quick workouts); prefer same variation/setup, then similar position. No match: show "From Shoulder day - 40 kg x 10" as information only, no "beat this", no suggestion to add weight. Applies to last-time, overload (including deload streaks), auto-fill and rest history. Records and badges stay global. Always label the source; tapping "Last time" shows the other days. Works on existing history, no migration.
+**Out:** records, badges, PR logic; any stored-data change.
+**Key files:** `src/shared/logger.ts` (`resultsFor`, `overload`, `restHistory`), `src/data/repos/logger.ts`, `src/pages/session/SetLogger.tsx` (label and sheet), `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; named tests: same lift on two days gives two references; free workout with the same muscle focus; no-match information-only line; deload streak is per reference; records unchanged.
+**Standing gaps to record:** the M13 list.
+**Owner check:** do bench on chest day and on shoulder day: each shows its own "Last time".
+
+## Phase 122 — UI direction and mockups [D]
+**Goal:** the owner approves the premium direction before any UI code (item 3). DOCS ONLY: no code, no typecheck, no tests. **Depends:** 118-121.
+**In:** spec 4.7 and the findings in 3.3. Produce mockups of Workout (one-exercise focus view, compact set rows, shorter wheels, "Log set" pinned at the bottom, full list reachable), Body (large clearly lit figure first) and Today, plus short notes for Library, Me, Train, and the "i" button moved into the header; ask for a verdict per part (keep, change, drop); (Classic stays, owner answered); update `docs/design/*` and `docs/UI_PREMIUM_PLAN.md` with a new verdict section; fill in the exact scope of Phases 123-125 and mark them unblocked.
+**Out:** any code.
+**Key files:** docs only (`docs/design/*`, `docs/UI_PREMIUM_PLAN.md`, `PHASES.md`, `PHASE_STATUS.md`).
+**Version:** none.
+**Verify:** the plan has the new verdict section and Phases 123-125 list exactly what to build.
+**Standing gaps to record:** the mockups are not approved until the owner says so.
+**Owner check:** answer the verdict questions (the only thing blocking 123-125).
+
+## Phase 123 — UI I: workout screen [E] (pre-split: 123-a, 123-b)
+**Goal:** build the approved Workout layout. **Depends:** 119, 122 (DONE 2026-12-12; APPROVED by the owner 2026-12-12, verdicts 1-4 KEEP). **Additions from the owner:** a Settings switch between the focus view and the full-list view (both stay; pref stored, default focus); tapping the machine thumbnail opens the machine image large (the existing photo viewer or a sheet).
+**In (exactly, from `docs/design/M13_MOCKUPS.md` section 1):** **123-a:** header row (back, name, position n/N, previous/next, "i" slot, "..." menu) with the machine photo as a 56 px thumb in the same row, muscles, day-aware Last time and the Try chip; one-exercise focus view; logged sets as 40 px one-line rows with hairline dividers (no card per row); wheels cut to 3 visible rows. **123-b:** pinned bottom bar above the tab bar and the keyboard with an "All exercises" button (opens the existing list as a sheet; jump to any exercise, order never forced) and "Log set"; the 119 timer bar stays above everything. Premium only.
+**Out:** logger logic, timer logic, the suggestion engine; any Classic visual change (UI is Premium only).
+**Key files:** `src/pages/session/*`, `src/ui/styles/premium/logger.css`, `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; page tests in Premium (and Classic if kept); seeded screenshots at 360 and 390 (top, scrolled, with rest bar running).
+**Standing gaps to record:** the M13 list; wheel feel under a thumb.
+**Owner check:** log a full exercise on your phone; say if Log set is always in reach.
+
+## Phase 124 — UI II: Today, Train, Me, tip button [E]
+**Goal:** build the approved Today, Train and Me, and move the "i" button into the header. **Depends:** 122 (DONE 2026-12-12; verdicts 6, 8, 9, 10 all KEEP).
+**In (exactly, from mockups sections 3 and 4):** Today keeps the Phase 110 layout, gold only on Start, neutral Quick tiles; Train loses the History and Progress blocks, shows friendly dates, the logger setting moves to Settings > Workout; Me gets a profile header (name, rank badge, streak, last 3 sessions) over the existing grouped links; the "i" tip button becomes a 32 px header control on every page. Spec 4.7: one focal point and one primary action per screen, gold only for action and achievement; Train without duplicates of History and Progress, friendly dates (no `2026-12-11`), the logger setting moved to Settings; Me with a profile header (rank and recent training); the "i" tip button no longer floats over "Log set" and rows.
+**Out:** new stats or features; any Classic visual change (UI is Premium only).
+**Key files:** `src/pages/today/*`, `src/pages/session/TrainPage.tsx`, `src/pages/me/MePage.tsx`, the tip button component, `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; page tests; seeded screenshots at 360 and 390; tip still reachable on every route (117b test stays green).
+**Standing gaps to record:** the M13 list.
+**Owner check:** open Today, Train, Me; the "i" is in the header and nothing is covered.
+
+## Phase 125 — UI III: Body and Library [E]
+**Goal:** build the approved Body and Library. **Depends:** 122 (DONE 2026-12-12; verdicts 5 and 7 KEEP). **Owner addition:** a lower-body-focused small figure (zoomed on hips to feet, front and back) used EVERYWHERE the small body figure appears (Library thumbnails, start page, any other small figure), so leg days are readable; find every small-figure use first and list them in the log.
+**In (exactly, from mockups section 2 and the Library note):** Body: figure about 60% of the screen with a raised base tone and rim light, Front/Back segmented control, ONE control row (what to show, period, Filters), units/labels/3D link moved into the Filters sheet, chips never cut off, one summary line for the tapped muscle; Library: a muscle thumbnail row (existing figure renderer drawn small, no new images) and groups under sticky headers, search and filters unchanged. Spec 4.7: Body shows a large, clearly lit figure first (it is nearly invisible now), fewer control rows, no cut-off chip row; Library gets muscle thumbnails and grouping instead of 634 near-identical text rows.
+**Out:** dataset changes; the figure model; search logic.
+**Key files:** `src/pages/body/*`, `src/pages/library/*`, `src/ui/body/*`, `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; page tests; seeded screenshots at 360 and 390 (Body with heatmap data, Library top and scrolled).
+**Standing gaps to record:** the M13 list.
+**Owner check:** open Body and Library; the figure is easy to see and exercises are easy to find.
+
+## Phase 126 — Shared swipe behaviour [E]
+**Goal:** every swipe action feels the same and properly animated (items 7-8). **Depends:** 123-125.
+**In:** spec 4.8 core: one shared gesture behaviour that follows the finger, rubber-bands at limits, springs back, flicks by velocity, reveals the action label behind, Android haptic, off under reduced motion. Apply it to set rows, the body figure front/back, the superset partner sheet (act on release), recap cards, and edge swipe-back. Every swipe action keeps a button.
+**Out:** tab swipe (Phase 127).
+**Key files:** `src/ui/components/motion.ts`, `src/app/pageMotion.ts`, `src/pages/session/SetLogger.tsx`, `PartnerSheet`, `BodyPicker`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; pure gesture tests (follow, limit, velocity flick, cancel, vertical scroll never starts a swipe, reduced motion); existing swipe tests stay green.
+**Standing gaps to record:** the M13 list; swipes with a real finger (mouse and synthetic events only).
+**Owner check:** swipe a set row, the body figure and a partner; each follows your finger and springs.
+
+## Phase 127 — Swipe between tabs [E]
+**Goal:** swipe to change pages (item 7). **Depends:** 126.
+**In:** spec 4.8 tabs: swipe between Today, Body, Train, Library, Me only; sub-pages keep edge swipe-back. A tab swipe never starts on: the body figure, chip rows, set rows, wheels, charts, sheets, the 3D canvas, sliders, inputs, or the screen edges (system gestures). A vertical scroll never becomes a swipe. The tab bar has the same buttons as before.
+**Out:** swipe on sub-pages.
+**Key files:** `src/app/Shell.tsx`, `src/app/pageMotion.ts`, `tests/app/`.
+**Version:** none.
+**Verify:** typecheck once; named tests for the exclusion list (each excluded target); screenshot or log of a tab swipe with the page sliding; conflict list checked against 126.
+**Standing gaps to record:** the M13 list; tab swipe with a real finger, on iPhone Safari edge gesture.
+**Owner check:** swipe across the five tabs; try the body figure and a set row: they must not change the tab.
+
+## Phase 128 — Badge art and split pages [E] (pre-split: 128-a, 128-b)
+> **128-a DONE 2026-12-12 (art proposed). 128-b DONE 2026-12-12 (art wired, two pages; owner approval of the art taken as given by the request to run 128-b).**
+**Goal:** real badge designs, with Strength and Experience on separate pages (item 6). **Depends:** 120, 122.
+**In:** spec 4.6. **128-a (stops for approval):** nine distinct emblems (Wood, Beginner, Bronze, Silver, Gold, Platinum, Diamond, Master, Olympian): silhouette and detail grow with tier, not only colour; inline SVG with tier tokens, readable at 24 px, tier name always written; Diamond must not read as violet; Unranked and Trained states have their own art; present an art sheet to the owner and STOP until he approves. **128-b:** wire the approved art; Strength = shields (kg based), Experience = medallions (work based), two pages or two clearly separate routes with their own explanation and progress (new routes get page tips and flags reuse `muscle_badges`); the unlock animation used by the recap finale (Phase 131), off under reduced motion. "Exceprice badge" is read as Experience (owner answered: both Strength and Experience badges).
+**Out:** ranking rules (Phase 120); the recap player.
+**Key files:** `src/pages/badges/*`, tokens, `src/shared/badges/*` (read only), `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; page tests; the art sheet at 24 px and full size; seeded screenshots at 360 and 390 of both pages; tier-name text present everywhere.
+**Standing gaps to record:** the M13 list; art not approved until the owner says so.
+**Owner check:** approve or change the art sheet; then open both badge pages.
+
+## Phase 129 — Recap data engine [E]
+> **DONE 2026-12-12 (pure `src/shared/recapPlayer.ts`; typecheck once; 42 tests; no UI).**
+**Goal:** one pure summary that feeds the recap player for a just-finished session, a day or a week (item 5, item 10). **Depends:** 118, 120, 121.
+**In:** spec 4.5 data side. New pure `src/shared/recapPlayer.ts`: input sessions plus profile plus time as a parameter; output per-muscle load share (sum of effective load x reps x muscle weight, in the user's unit, labelled "estimated"), top 6-8 muscle stops with the rest grouped, untouched muscles, records, per-day contribution and missed muscles and change from the previous week (week = a plan week that ends when the last planned day is logged, with a 7-day cap, and Monday to Sunday IST when there is no routine; owner answer 5, [A] rule in the plan section 8), next-day advice per muscle (Rest / Light / Ready from `recovery.ts`, for the latest training only), and the next routine day card. Every row of the edge-case table in the plan section 4.5 has a defined result (bodyweight, assisted, dumbbell per hand vs total [owner answered: per hand, same as badges' `load_mode`], holds and carries, cardio, bands and mobility, warm-ups and skipped sets, one-set and cardio-only sessions, empty day or week, several sessions a day merged, custom or deleted exercise, edited or deleted history recomputed fresh).
+**Out:** any UI; the 3D scene.
+**Key files:** new `src/shared/recapPlayer.ts`, `src/shared/recovery.ts` (read), `src/shared/history.ts`, `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; one named test per row of the 4.5 edge-case table; week boundaries in IST; no clock inside the module.
+**Standing gaps to record:** the M13 list; the plan-week rule (owner answer 5) is an [A] until he sees it.
+**Owner check:** none (engine only).
+
+## Phase 130 — Recap player: 3D shading, controls, 2D fallback [E] (pre-split: 130-a, 130-b)
+> **130-a DONE 2026-12-12 (scene shading and auto-play sequence: `src/atlas/recapSequence.ts`, `scene.ts` `setHeat` / `focusUnits` / `overview`; typecheck once, 18 tests; no page yet, no browser). 130 b-a DONE 2026-12-12 (player page and 2D player, code only, typecheck). 130 b-b DONE 2026-12-12 (tests and browser check). Phase 130 complete.**
+**Goal:** the Holo Lab plays the recap (item 5). **Depends:** 129, 128-b for the unlock art (may be added in 131).
+**In:** spec 4.5 player side. **130-a:** `atlas/scene.ts` per-muscle shading by load, auto-play sequence (whole body shaded, fly to each top muscle with a caption: sets, load share in kg/lb, exercises, records; then untouched muscles; then the summary), about 60-90 s. **130-b:** the player page with play/pause, previous/next, scrub, skip, close; the 2D player with the same captions for: no WebGL, low-power mode, model not downloaded, offline, female figure (3D is male only: offer the 2D female figure); data saver asks before download; reduced motion = step-through cards with no fly-through; pause when the app is backgrounded. Reuse the `holo_atlas` key.
+**Out:** a new 3D model; entry points (Phase 131); advice for old replays.
+**Key files:** `src/atlas/scene.ts`, `src/atlas/logic.ts`, `src/pages/atlas/AtlasPage.tsx`, new player page, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; logic tests (sequence builder, pause, reduced-motion path); headless 3D check if WebGL works in the sandbox, otherwise say it was not run; the 2D fallback plays in a screenshot at 360 and 390.
+**Standing gaps to record:** the M13 list; 3D speed and the 2.6 MB model download on real phones.
+**Owner check:** play a finished workout and a week on your phone; say if it feels smooth.
+
+## Phase 131 — Entry points [E]
+> **131 DONE 2026-12-12 (code, typecheck, 5 tests, one browser check; auto-start after Finish not run end to end).**
+**Goal:** the recap starts from everywhere the owner asked (items 5, 10). **Depends:** 130.
+**In:** spec 4.5 entry list: auto-start after Finish (skippable, with an off switch in Settings; owner answered: yes, skippable, off switch); "Play day" for a picked day in History; "Play week" on each calendar week row; "Play" on a session view (`/history/:id`); no Play button for an empty day or week; the badge unlock moment in the recap finale; the next-routine-day card at the end; "Last time" tap-to-see-other-days stays from 121. New routes (if any) get a page tip and a flag key from the existing four.
+**Out:** new features beyond the list.
+**Key files:** `src/pages/session/SessionPage.tsx`, `src/pages/history/*`, `src/app/routes.ts`, page tips, Settings, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; page tests for each entry and the empty case; the off switch; seeded screenshots at 360 and 390 of History with Play day and Play week.
+**Standing gaps to record:** the M13 list.
+**Owner check:** finish a workout and watch the recap; play yesterday and last week from History.
+
+## Phase 132 — GATE: release 1.4.0 [G]
+**Goal:** ship Milestone 13. **Depends:** 118-131.
+**In:** typecheck once; the guard tests; the three known failing tests compared with the baseline; overflow and tap-target audit at 320/360/390/414/430 in both styles (the Phase 70 method); the classic-integrity check; `docs/OWNER_CHECKLIST_1.4.0.md` for iPhone and Android (assisted suggestion, timer across pages and after a reload, badges for calf and push-ups, day-aware last time, tab swipes, set swipes, badge pages, recap after Finish and from History, reduced motion); bump version to 1.4.0 (`package.json` and the two spots in `package-lock.json`).
+**Out:** new work.
+**Key files:** `package.json`, `package-lock.json`, `docs/OWNER_CHECKLIST_1.4.0.md` (new), `tests/guard/`, `PHASE_STATUS.md`.
+**Version:** 1.4.0.
+**Verify:** the checklist exists; version 1.4.0; standing gaps listed honestly.
+**Standing gaps to record:** every M13 gap still open after the owner checklist.
+**Owner check:** run `docs/OWNER_CHECKLIST_1.4.0.md` on an iPhone and an Android phone.
+
+---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

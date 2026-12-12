@@ -2,6 +2,7 @@
 
 import { prefsRepo } from '../local';
 import { listSessions } from './sessions';
+import { loadEntries } from './body';
 import { exercisesRepo, listCustomExercises } from './exercises';
 import { activeRoutine } from './schedule';
 import { istDayKey, type DayKey } from '../../shared/dates';
@@ -62,13 +63,13 @@ export interface HubData {
 
 /** Everything `/progress` shows. */
 export async function loadHub(nowMs: number = Date.now()): Promise<HubData> {
-  const [sessions, custom, own, routine] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), readOwnTarget(), activeRoutine().catch(() => undefined)]);
+  const [sessions, custom, own, routine, readings] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), readOwnTarget(), activeRoutine().catch(() => undefined), loadEntries().catch(() => [])]);
   const customSlug = (id: string) => custom.find((c) => c.id === id)?.slug;
   const today = istDayKey(nowMs);
   const target = weeklyTarget(own, routine ? effectiveSchedule(routine) : undefined);
   const weeks = weeklyVolume(sessions, today, 12);
   const range = gridRange(today, 12);
-  const list = exerciseList(sessions, customSlug);
+  const list = exerciseList(sessions, customSlug, readings);
   const rows = await Promise.all(
     list.map(async (e): Promise<HubRow> => {
       const full = await exercisesRepo.get(e.slug).catch(() => undefined);
@@ -99,9 +100,9 @@ export interface ExerciseData {
 
 /** Everything `/progress/exercise/<slug>` shows. */
 export async function loadExercise(slug: string): Promise<ExerciseData> {
-  const [sessions, custom, full] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), exercisesRepo.get(slug).catch(() => undefined)]);
+  const [sessions, custom, full, readings] = await Promise.all([listSessions(), listCustomExercises().catch(() => []), exercisesRepo.get(slug).catch(() => undefined), loadEntries().catch(() => [])]);
   const customSlug = (id: string) => custom.find((c) => c.id === id)?.slug;
-  const points = exercisePoints(sessions, slug, customSlug);
+  const points = exercisePoints(sessions, slug, customSlug, readings);
   const name = full?.row.name ?? custom.find((c) => c.slug === slug)?.name;
-  return { slug, ...(name ? { name } : {}), points, summary: exerciseSummary(points), plateau: plateauHint(sessions, slug, customSlug) };
+  return { slug, ...(name ? { name } : {}), points, summary: exerciseSummary(points), plateau: plateauHint(sessions, slug, customSlug, readings) };
 }

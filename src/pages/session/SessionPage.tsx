@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useLocation, useRoute, useSearch } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { Badge, Button, Card, Chip, CollapseAll, Collapsible, Dialog, EmptyState, PhotoFrame, Row, Sheet, SubPageHeader, showToast } from '../../ui/components';
+import { usePref } from '../../data/usePref';
 import { useUx } from '../../ui/useUx';
 import { MuscleChips } from '../../ui/body';
 import { loadAlternatives, machineOf } from '../../data/repos/alternatives';
@@ -20,6 +21,9 @@ import { useFeature } from '../../app/flags';
 import { getLoggerPrefs, loadHistory, loadLoggerInfo, putLoggerPrefs, type ItemHistory, type LoggerInfo } from '../../data/repos/logger';
 import { DEFAULT_LOGGER_PREFS, type LoggerPrefs } from '../../shared/logger';
 import { SetLogger } from './SetLogger';
+import { PinnedBar } from './PinnedBar';
+import { FocusHead, JumpSheet, MachineThumb } from './FocusParts';
+import { clearTimers } from '../../app/timers';
 import { keepAwake, letSleep } from './device';
 import { goBack } from '../../app/navBack';
 
@@ -62,6 +66,14 @@ export default function SessionPage() {
   const [now, setNow] = useState(() => Date.now());
   const [finishOpen, setFinishOpen] = useState(false);
   const sumOn = useUx('layout') === 'premium';
+  // Phase 123-a: Premium shows ONE exercise at a time (focus view) unless Settings -> Workout flow turns it off. Classic never changes.
+  const [focusPref] = usePref<boolean>('flow.focusView');
+  // Phase 131: after Finish the Holo Lab replay starts by itself (skippable; Settings -> Appearance has an off switch).
+  const [recapAuto] = usePref<boolean>('appearance.recapAuto');
+  const atlasOn = useFeature('holo_atlas');
+  const [focusAt, setFocusAt] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [allOpen, setAllOpen] = useState(false);
   const [keep, setKeep] = useState<'drop' | 'keep'>('drop');
   const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -231,7 +243,7 @@ export default function SessionPage() {
       <div class="sf-rt__menu">
         <p class="sf-rt__meta">{open.dayName ?? t('fs.free')}</p>
         <Button onPress={() => navigate(`/session/${open.id}`, { replace: true })}>{t('fs.resume')}</Button>
-        <Button variant="secondary" disabled={busy} onPress={() => { setBusy(true); void endAsIs(open).then(startNew).catch(() => setState({ status: 'error' })).finally(() => setBusy(false)); }}>{t('fs.startnew')}</Button>
+        <Button variant="secondary" disabled={busy} onPress={() => { setBusy(true); void endAsIs(open).then(() => { clearTimers(open.id); return startNew(); }).catch(() => setState({ status: 'error' })).finally(() => setBusy(false)); }}>{t('fs.startnew')}</Button>
         <Button variant="secondary" onPress={() => navigate('/train')}>{t('rb.cancel')}</Button>
       </div>
     ));
@@ -312,6 +324,12 @@ export default function SessionPage() {
   const main = sorted.map((it, idx) => ({ it, idx })).filter((x) => x.it.status !== 'later').sort((a, b) => rank(a.it.status) - rank(b.it.status) || a.idx - b.idx);
   const shelf = sorted.map((it, idx) => ({ it, idx })).filter((x) => x.it.status === 'later');
   const next = suggestedNext(sess);
+  const focusOn = sumOn && focusPref && !ended && main.length > 0;
+  // Phase 123-b: with nothing picked, stay on the exercise being logged (its last set is the newest), else the suggested next.
+  const lastSetAt = (it: SessionItem) => it.sets.reduce((m, x) => (x.doneAt > m ? x.doneAt : m), '');
+  const active = [...main].filter((x) => x.it.status === 'doing').sort((a, b) => lastSetAt(b.it).localeCompare(lastSetAt(a.it)))[0]?.idx;
+  const fVis = focusOn ? Math.max(0, main.findIndex((x) => x.idx === (focusAt ?? active ?? next))) : 0;
+  const fEntry = focusOn ? main[fVis] : undefined;
 
   const seen = new Map<string, number>();
   const dupOf = new Map<number, number>();
@@ -330,8 +348,11 @@ export default function SessionPage() {
     setBusy(true);
     try {
       await finishSession(sess, keep);
+      clearTimers(sess.id);
       showToast(t('fs.saved'));
-      navigate(`/session/${sess.id}/summary`);
+      const hasWork = sess.items.some((it) => it.sets.some((s) => s.tag !== 'warmup'));
+      if (atlasOn && recapAuto !== false && hasWork) navigate(`/atlas/recap/session/${encodeURIComponent(sess.id)}?from=finish`, { replace: true });
+      else navigate(`/session/${sess.id}/summary`);
     } catch {
       setSaveErr(true);
     } finally {
@@ -342,6 +363,7 @@ export default function SessionPage() {
     setConfirmDiscard(false);
     try {
       await deleteSession(sess.id);
+      clearTimers(sess.id);
       navigate('/train');
     } catch {
       setSaveErr(true);
@@ -382,7 +404,7 @@ export default function SessionPage() {
             <Thumb machine={info.get(refId(it.ref))?.machine ?? ''} name={name} />
             <span class="sf-fs__status"><span class={`sf-fs__dot sf-fs__dot--${it.status}`} aria-hidden="true" /><span class="sf-rt__meta">{t(`fs.status.${it.status}` as StringKey)}</span></span>
           </div>
-          {open && !ended && <SetLogger key={`${refId(it.ref)}-${idx}`} sess={sess} idx={idx} item={it} info={linfo.get(refId(it.ref)) ?? FALLBACK_INFO} hist={lhist.get(refId(it.ref))} prefs={lprefs} onPrefs={savePrefs} commit={commit} />}
+          {open && !ended && <SetLogger key={`${refId(it.ref)}-${idx}`} sess={sess} idx={idx} item={it} info={linfo.get(refId(it.ref)) ?? FALLBACK_INFO} hist={lhist.get(refId(it.ref))} prefs={lprefs} onPrefs={savePrefs} commit={commit} name={name} />}
           {open && <Button variant="secondary" aria-label={`${t('fs.markdone')}: ${name}`} onPress={() => change(idx, 'done')}>{t('fs.markdone')}</Button>}
           {it.status === 'done' && <Button variant="secondary" aria-label={`${t('fs.reopen')}: ${name}`} onPress={() => commit(reopen(sess, idx))}>{t('fs.reopen')}</Button>}
           {it.status === 'skipped' && <Button variant="secondary" aria-label={`${t('fs.unskip')}: ${name}`} onPress={() => commit(reopen(sess, idx))}>{t('fs.unskip')}</Button>}
@@ -399,6 +421,55 @@ export default function SessionPage() {
           </Collapsible>
         </Collapsible>
       </li>
+    );
+  };
+
+  /** Phase 123-a: the focus view of one exercise (Premium). Same SetLogger, same actions; the extras live in the "..." sheet. */
+  const focusBlock = (entry: { it: SessionItem; idx: number }, vis: number) => {
+    const { it, idx } = entry;
+    const name = nameOf(it);
+    const n = dupOf.get(idx);
+    const open = it.status === 'todo' || it.status === 'doing';
+    const slug = it.ref.kind === 'lib' ? it.ref.slug : '';
+    const exInfo = info.get(refId(it.ref));
+    const rows = exInfo?.muscles ?? [];
+    const ids = [...rows.filter((m) => m[1] === 'p'), ...rows.filter((m) => m[1] === 's')].map((m) => m[0]);
+    const muscles = [...new Set(ids)].slice(0, 3).map(muscleLabel).join(' · ');
+    const prev = main[vis - 1];
+    const nxt = main[vis + 1];
+    const doneNext = () => {
+      const after = setStatus(sess, idx, 'done');
+      change(idx, 'done');
+      const to = suggestedNext(after);
+      if (to !== undefined) setFocusAt(to);
+    };
+    const allButton = <Button variant="secondary" icon="list" class="sf-fxbar__all" onPress={() => setAllOpen(true)}>{t('fx.all')}</Button>;
+    return (
+      <div class="sf-fx" key={`${refId(it.ref)}-${idx}`}>
+        <FocusHead name={n ? `${name} #${n}` : name} n={vis + 1} total={main.length} {...(prev ? { onPrev: () => setFocusAt(prev.idx) } : {})} {...(nxt ? { onNext: () => setFocusAt(nxt.idx) } : {})} onMenu={() => setMenuOpen(true)} />
+        {open && <SetLogger key={`${refId(it.ref)}-${idx}`} sess={sess} idx={idx} item={it} info={linfo.get(refId(it.ref)) ?? FALLBACK_INFO} hist={lhist.get(refId(it.ref))} prefs={lprefs} onPrefs={savePrefs} commit={(n, u) => { setFocusAt(idx); commit(n, u); }} name={name} lead={<MachineThumb machine={exInfo?.machine ?? ''} name={name} />} muscles={muscles} bar={allButton} />}
+        {!open && <PinnedBar>{allButton}</PinnedBar>}
+        {!open && (
+          <div class="sf-fx__top">
+            <MachineThumb machine={exInfo?.machine ?? ''} name={name} />
+            <span class="sf-fx__status"><span class={`sf-fs__dot sf-fs__dot--${it.status}`} aria-hidden="true" /><span class="sf-rt__meta">{t(`fs.status.${it.status}` as StringKey)}</span></span>
+          </div>
+        )}
+        {open && <Button variant="secondary" aria-label={`${t('fs.markdone')}: ${name}`} onPress={doneNext}>{t('fs.markdone')}</Button>}
+        {it.status === 'done' && <Button variant="secondary" aria-label={`${t('fs.reopen')}: ${name}`} onPress={() => commit(reopen(sess, idx))}>{t('fs.reopen')}</Button>}
+        {it.status === 'skipped' && <Button variant="secondary" aria-label={`${t('fs.unskip')}: ${name}`} onPress={() => commit(reopen(sess, idx))}>{t('fs.unskip')}</Button>}
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
+          <div class="sf-rt__menu">
+            {open && prev && <Button variant="secondary" aria-label={t('fs.up', { name })} onPress={() => { setMenuOpen(false); commit(moveItem(sess, idx, prev.idx)); setFocusAt(prev.idx); }}>{t('fs.move.up')}</Button>}
+            {open && nxt && <Button variant="secondary" aria-label={t('fs.down', { name })} onPress={() => { setMenuOpen(false); commit(moveItem(sess, idx, nxt.idx)); setFocusAt(nxt.idx); }}>{t('fs.move.down')}</Button>}
+            {open && <Button variant="secondary" aria-label={`${t('fs.later')}: ${name}`} onPress={() => { setMenuOpen(false); change(idx, 'later'); setFocusAt(null); }}>{t('fs.later')}</Button>}
+            {open && <Button variant="secondary" aria-label={`${t('fs.swap')}: ${name}`} onPress={() => { setMenuOpen(false); openSkip(idx, true); }}>{t('fs.swap')}</Button>}
+            {open && <Button variant="secondary" aria-label={`${t('fs.skip')}: ${name}`} onPress={() => { setMenuOpen(false); openSkip(idx); }}>{t('fs.skip')}</Button>}
+            <Button variant="danger" aria-label={`${t('fs.remove')}: ${name}`} onPress={() => { setMenuOpen(false); askRemove(idx); }}>{t('fs.remove')}</Button>
+            {slug && <Row label={t('ux.openExercise')} href={`/exercise/${slug}`} />}
+          </div>
+        </Sheet>
+      </div>
     );
   };
 
@@ -454,8 +525,14 @@ export default function SessionPage() {
       ) : (
         <>
           {allSet(sess) && !ended && <p class="sf-rt__meta" role="status">{t('fs.allset')}</p>}
-          <CollapseAll page={sp} />
-          <ul class="sf-rt__list">{main.map((x, vis) => card(x.it, x.idx, vis))}</ul>
+          {fEntry ? (
+            focusBlock(fEntry, fVis)
+          ) : (
+            <>
+              <CollapseAll page={sp} />
+              <ul class="sf-rt__list">{main.map((x, vis) => card(x.it, x.idx, vis))}</ul>
+            </>
+          )}
         </>
       )}
 
@@ -475,6 +552,15 @@ export default function SessionPage() {
           </ul>
           {shelf.length >= 2 && <Button variant="secondary" onPress={() => commit(bringAllBack(sess))}>{t('fs.bringall')}</Button>}
         </Collapsible>
+      )}
+
+      {focusOn && (
+        <JumpSheet
+          open={allOpen}
+          onClose={() => setAllOpen(false)}
+          rows={main.map((x) => ({ idx: x.idx, name: nameOf(x.it), status: x.it.status, sets: x.it.sets.length, current: fEntry?.idx === x.idx }))}
+          onPick={(i) => { setFocusAt(i); setAllOpen(false); }}
+        />
       )}
 
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('fs.add')}>

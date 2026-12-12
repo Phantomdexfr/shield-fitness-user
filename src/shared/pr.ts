@@ -8,6 +8,7 @@
 import { istDayKey } from './dates';
 import { e1rm } from './engine/oneRm';
 import { setWeight, workingSets, type ExerciseResult } from './engine/sessionStats';
+import { rankedSets, type BodyReading } from './loadModel';
 import { refId, type Session } from './session';
 import { roundKg } from './units';
 
@@ -89,14 +90,16 @@ interface Entry {
 }
 
 /** Done work of finished sessions, oldest first. A session counts when it has an end time; skipped and empty items are dropped. */
-function entriesOf(sessions: readonly Session[], separateByGrip: boolean, customSlug: (id: string) => string | undefined): Entry[] {
+function entriesOf(sessions: readonly Session[], separateByGrip: boolean, customSlug: (id: string) => string | undefined, readings: readonly BodyReading[] = []): Entry[] {
   const out: Entry[] = [];
   const ordered = sessions.filter((s) => s.endedAt).sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
   for (const s of ordered) {
     for (const it of s.items) {
       if (it.status === 'skipped' || workingSets(it.sets).length === 0) continue;
       const slug = it.ref.kind === 'lib' ? it.ref.slug : customSlug(it.ref.id) ?? refId(it.ref);
-      out.push({ key: recordKey(slug, it.setup, separateByGrip), ref: refId(it.ref), result: { sets: it.sets }, dayKey: istDayKey(Date.parse(s.startedAt)) });
+      const dayKey = istDayKey(Date.parse(s.startedAt));
+      // Assisted lifts (Phase 118-b) are ranked by the load lifted (bodyweight of that day - assist), so less help = a record.
+      out.push({ key: recordKey(slug, it.setup, separateByGrip), ref: refId(it.ref), result: { sets: rankedSets(it.ref, it.sets, dayKey, readings) }, dayKey });
     }
   }
   return out;
@@ -115,9 +118,9 @@ export interface BoardCard {
 }
 
 /** One card per key, most recently trained first (ties by key). */
-export function buildBoard(sessions: readonly Session[], separateByGrip = false, customSlug: (id: string) => string | undefined = () => undefined): BoardCard[] {
+export function buildBoard(sessions: readonly Session[], separateByGrip = false, customSlug: (id: string) => string | undefined = () => undefined, readings: readonly BodyReading[] = []): BoardCard[] {
   const cards = new Map<string, BoardCard>();
-  for (const e of entriesOf(sessions, separateByGrip, customSlug)) {
+  for (const e of entriesOf(sessions, separateByGrip, customSlug, readings)) {
     let c = cards.get(e.key);
     if (!c) {
       const grip = e.key.includes('#grip:') ? e.key.split('#grip:')[1] : undefined;
@@ -149,11 +152,11 @@ export interface SessionPR {
  * PRs a session sets, judged against the finished sessions that started before it (the session itself is never part of its own
  * history). Used by the logger toast and the session summary. Several items on the same key are judged in order.
  */
-export function sessionPRs(session: Session, others: readonly Session[], separateByGrip = false, customSlug: (id: string) => string | undefined = () => undefined): SessionPR[] {
+export function sessionPRs(session: Session, others: readonly Session[], separateByGrip = false, customSlug: (id: string) => string | undefined = () => undefined, readings: readonly BodyReading[] = []): SessionPR[] {
   const startMs = Date.parse(session.startedAt);
   const earlier = others.filter((s) => s.id !== session.id && s.endedAt && Date.parse(s.startedAt) < startMs);
-  const history = entriesOf(earlier, separateByGrip, customSlug);
-  const mine = entriesOf([{ ...session, endedAt: session.endedAt ?? session.startedAt }], separateByGrip, customSlug);
+  const history = entriesOf(earlier, separateByGrip, customSlug, readings);
+  const mine = entriesOf([{ ...session, endedAt: session.endedAt ?? session.startedAt }], separateByGrip, customSlug, readings);
   const out: SessionPR[] = [];
   for (const e of mine) {
     const own = history.filter((h) => h.key === e.key).map((h) => h.result);

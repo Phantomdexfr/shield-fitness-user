@@ -309,7 +309,7 @@ function sessionText(s: Session, h: AiHistory, o: AiReviewOptions): string {
   }
   const tail: string[] = [];
   if (o.include.prs) {
-    const prs = sessionPRs(s, h.sessions, false, (id) => h.customSlugs?.[id]);
+    const prs = sessionPRs(s, h.sessions, false, (id) => h.customSlugs?.[id], h.bodyKg != null ? [{ day: '0000-00-00', kg: h.bodyKg }] : []);
     const bits = prs.flatMap((p) => p.hits.map((x) => `${oneLine(h.names[p.ref] ?? p.slug)}: ${metricLabel(x.metric)} ${valueText(x.metric, x.value, o.units)} (${x.previous == null ? 'first' : valueText(x.metric, x.previous, o.units)})`));
     tail.push(`PRS: ${bits.length ? bits.join('; ') : 'none'}`);
   }

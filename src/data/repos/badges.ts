@@ -11,8 +11,8 @@ import { dayOfSession } from '../../shared/history';
 import { istDayKey, type DayKey } from '../../shared/dates';
 import { roundKg } from '../../shared/units';
 import {
-  BADGE_CALIBRATION, computeBadges, groupsOf, parseBadgeData, withCore, sessionPromotions,
-  type BadgeData, type BadgeInput, type BadgeResult, type BadgeSession, type NeedsInput, type Promotion, type Sex,
+  BADGE_CALIBRATION, computeBadges, expWeights, trainedOf, experienceMp, experienceOf, groupsOf, parseBadgeData, withCore, sessionPromotions,
+  type BadgeData, type BadgeInput, type BadgeResult, type BadgeSession, type Experience, type NeedsInput, type Promotion, type Sex, type Trained,
 } from '../../shared/badges';
 import { parseSetupData, setupWeights } from '../../pages/exercise/setupModel';
 import type { Setup } from '../../shared/setup';
@@ -93,7 +93,9 @@ export async function latestBodyweight(): Promise<number | null> {
   return s.length ? s[s.length - 1]!.kg : null;
 }
 
-async function loadSessions(confirmed: ReadonlySet<string>): Promise<BadgeSession[]> {
+type LoadedSession = BadgeSession & { exercises: ReadonlyArray<BadgeSession['exercises'][number] & { touched?: string[] }> };
+
+async function loadSessions(confirmed: ReadonlySet<string>): Promise<LoadedSession[]> {
   const [sessions, custom, shiftAll, rawSetup] = await Promise.all([
     listSessions(),
     listCustomExercises().catch(() => []),
@@ -114,9 +116,9 @@ async function loadSessions(confirmed: ReadonlySet<string>): Promise<BadgeSessio
     cache.set(slug, v);
     return v;
   };
-  const out: BadgeSession[] = [];
+  const out: LoadedSession[] = [];
   for (const s of sessions) {
-    const exercises: BadgeSession['exercises'][number][] = [];
+    const exercises: Array<BadgeSession['exercises'][number] & { touched?: string[] }> = [];
     // Every item keeps its place (empty when it cannot count) so `exerciseIndex` in a confirm request stays the item's index.
     for (const it of s.items) {
       const slug = it.ref.kind === 'lib' ? it.ref.slug : custom.find((c) => c.id === (it.ref as { id: string }).id)?.slug;
@@ -129,9 +131,11 @@ async function loadSessions(confirmed: ReadonlySet<string>): Promise<BadgeSessio
         ? rowsToWeights(ex.rows)
         : setupWeights(ex.rows, it.variation, (shiftAll as Record<string, Record<string, Array<[string, string]>>>)[slug] ?? {}, setupData, slug, it.setup as Setup | undefined);
       const idx = exercises.length;
+      const touched = ex.rows.map((row) => row[0]);
       exercises.push({
         slug,
-        weights,
+        weights: expWeights(weights, touched),
+        touched,
         sets: it.sets.map((st, k) => ({ weightKg: st.weightKg, reps: st.reps, seconds: st.seconds ?? null, tag: st.tag, confirmed: confirmed.has(`${s.id}:${idx}:${k}`) })),
       });
     }
@@ -148,9 +152,15 @@ export interface BadgeState {
   result: BadgeResult | NeedsInput;
   /** Total logged sessions (zero = nothing to rank yet). */
   sessionCount: number;
+  /** Muscles worked, with or without a strength rank. Needs no sex or bodyweight. */
+  trained: Record<string, Trained>;
+  /** Experience per muscle, also available while sex or bodyweight is missing. */
+  experience: Record<string, Experience>;
+  /** Badge group id -> member muscle ids. */
+  groupsMap: BadgeInput['groups'];
 }
 
-async function buildInput(profile: BadgeProfile, asOf: DayKey): Promise<{ data: BadgeData; input: BadgeInput; bodyStats: BodyweightRow[]; sessionCount: number } | null> {
+async function buildInput(profile: BadgeProfile, asOf: DayKey): Promise<{ data: BadgeData; input: BadgeInput; bodyStats: BodyweightRow[]; sessionCount: number; sessions: LoadedSession[] } | null> {
   const [raw, { muscles }] = await Promise.all([getBadges().catch(() => null), getMuscles()]);
   const parsed = parseBadgeData(raw);
   if (!parsed) return null;
@@ -160,7 +170,7 @@ async function buildInput(profile: BadgeProfile, asOf: DayKey): Promise<{ data: 
   const groups = groupsOf(muscles.map((m) => ({ id: m.id, parentGroup: GROUP_OF_PARENT[m.parent] ?? m.parent })));
   // strict = calibration v2 rules (repeat from Gold, estimate cap, experience lead, soft high reps).
   const input: BadgeInput = { sessions, bodyStats, sex: profile.sex, asOf, peaks: profile.peaks, groups, strict: true };
-  return { data, input, bodyStats, sessionCount: sessions.length };
+  return { data, input, bodyStats, sessionCount: sessions.length, sessions };
 }
 
 /** Everything the badge screens need. Peaks that rose are written back. */
@@ -179,7 +189,10 @@ export async function loadBadgeState(asOf: DayKey = istDayKey(Date.now())): Prom
     if (JSON.stringify(result.peaks) !== before) await saveProfile({ ...profile, peaks: result.peaks }).catch(() => undefined);
   }
   const bw = built.bodyStats.length ? built.bodyStats[built.bodyStats.length - 1]!.kg : null;
-  return { data: built.data, profile, bodyweightKg: bw, result, sessionCount: built.sessionCount };
+  const trained = trainedOf(built.sessions, asOf);
+  const mp = experienceMp(built.sessions.filter((s) => s.day <= asOf));
+  const experience = Object.fromEntries(Object.entries(mp).map(([m, v]) => [m, experienceOf(v, built.data.tiers)]));
+  return { data: built.data, profile, bodyweightKg: bw, result, sessionCount: built.sessionCount, trained, experience, groupsMap: built.input.groups };
 }
 
 /** Tier raises a finished session produced (empty when badges are off, skipped or not set up). */

@@ -18,7 +18,7 @@ export { Skeleton, SkeletonText, EmptyState, ProgressRing, ProgressBar, SetCheck
 export { Avatar, initialsOf, type AvatarProps } from './Avatar';
 export { PhotoFrame, type PhotoFrameProps } from './PhotoFrame';
 export { SubPageHeader, type SubPageHeaderProps } from './SubPageHeader';
-export { prefersReducedMotion, dur, staggerDelay, DUR, MAX_STAGGERED_ITEMS } from './motion';
+export { prefersReducedMotion, dur, staggerDelay, DUR, MAX_STAGGERED_ITEMS, SWIPE, createSwipe, motionAllowed, swipeAxis, swipeOffset, swipeRelease, swipeVelocity, type SwipeFrame } from './motion';
 export { tick, logged, canVibrate, setHapticsEnabled, TICK_MS, LOGGED_MS } from './haptics';
 export { LABELS } from './labels';
 export { cx } from './util';

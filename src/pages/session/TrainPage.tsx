@@ -3,13 +3,12 @@ import { useLocation } from 'wouter-preact';
 import { t } from '../../i18n';
 import { useFeature } from '../../app/flags';
 import { relayAvailable } from '../../data/relay/client';
-import { Badge, Button, Card, Collapsible, EmptyState, HeroCard, Row, RowGroup, Segmented } from '../../ui/components';
-import { setUxSwitch } from '../../data/repos/ux';
+import { Badge, Button, Card, Collapsible, EmptyState, HeroCard, Row, RowGroup } from '../../ui/components';
 import { useUx } from '../../ui/useUx';
 import { activeRoutine, readState } from '../../data/repos/schedule';
 import { listSessions } from '../../data/repos/sessions';
 import { estimateMinutes } from '../../shared/routineEdit';
-import { istDayKey } from '../../shared/dates';
+import { friendlyDay, istDayKey } from '../../shared/dates';
 import { doneHoursAgo, lastFinished, openSession, type Session } from '../../shared/session';
 import type { Routine } from '../../shared/routine';
 
@@ -69,7 +68,7 @@ export default function TrainPage() {
 
   const lastRow = last ? (
     <RowGroup label={t('tr.last')}>
-      <Row label={last.dayName || t('fs.train.free')} value={istDayKey(Date.parse(last.startedAt))} href="/history" />
+      <Row label={last.dayName || t('fs.train.free')} value={premium ? friendlyDay(istDayKey(Date.parse(last.startedAt)), todayKey, { today: t('date.today'), yesterday: t('date.yesterday') }) : istDayKey(Date.parse(last.startedAt))} href="/history" />
     </RowGroup>
   ) : null;
 
@@ -125,8 +124,6 @@ export default function TrainPage() {
             {last && <Row label={t('fs.train.repeat')} onPress={() => navigate('/session/new?repeat=1')} />}
             {shareOn && <Row label={t('ps.recv.open')} onPress={() => navigate('/share')} />}
             <Row label={t('fs.train.routines')} href="/routines" />
-            <Row label={t('fs.train.history')} href="/history" />
-            <Row label={t('fs.train.progress')} href="/progress" />
           </RowGroup>
         </>
       ) : (
@@ -157,28 +154,6 @@ export default function TrainPage() {
           </RowGroup>
         </>
       )}
-      <LoggerChoice />
     </section>
-  );
-}
-
-/** Phase 114 (ux.tidy): pick the set logger right on the Train page: wheels or the + / - pair. Same switch as Settings -> Appearance -> Wheel pickers. */
-function LoggerChoice() {
-  const tidy = useUx('tidy') === 'premium';
-  const wheels = useUx('wheels') === 'premium';
-  if (!tidy) return null;
-  return (
-    <div class="sf-rt__logger">
-      <h2 class="sf-sec__label">{t('tr.logger')}</h2>
-      <Segmented
-        label={t('tr.logger')}
-        value={wheels ? 'wheel' : 'steps'}
-        options={[
-          { value: 'wheel', label: t('tr.logger.wheel') },
-          { value: 'steps', label: t('tr.logger.steps') },
-        ]}
-        onChange={(v) => void setUxSwitch('wheels', v === 'wheel')}
-      />
-    </div>
   );
 }

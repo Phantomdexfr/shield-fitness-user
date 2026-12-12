@@ -156,3 +156,127 @@ export function pullIsVertical(dx: number, dy: number): boolean {
 
 /** A skeleton shows only after this long (ms): a load faster than that never flashes grey blocks. CSS uses the same number as a delay. */
 export const SKELETON_DELAY_MS = 150;
+
+// Phase 126: ONE shared swipe behaviour (docs/MILESTONE_13_PLAN.md 4.8). Pure: the DOM side feeds in pointer numbers and time.
+// It follows the finger, rubber-bands past its limits, decides by distance or by a flick, and a vertical drag never becomes a swipe.
+export const SWIPE = {
+  /** Under this much sideways travel nothing follows yet. */
+  slackPx: 8,
+  /** Sideways must beat vertical by this factor to count as a swipe. */
+  ratio: 1.5,
+  /** Vertical travel past this, with vertical winning, hands the gesture to the scroll for good. */
+  scrollLockPx: 10,
+  /** A flick (px/ms) must also have travelled at least this far. */
+  flickMinPx: 24,
+  flickPxMs: 0.5,
+  /** How far past its limit the page may be pulled (rubber band ceiling, px). */
+  bandPx: 40,
+} as const;
+export type SwipeSide = 'left' | 'right';
+export type SwipeAxis = 'none' | 'x' | 'y';
+
+/** Which way is this drag going? `y` is final (a scroll); `none` is still undecided. Sideways needs the slack AND to beat vertical by the ratio. */
+export function swipeAxis(dx: number, dy: number): SwipeAxis {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ay > SWIPE.scrollLockPx && ay >= ax) return 'y';
+  if (ax >= SWIPE.slackPx && ax >= ay * SWIPE.ratio) return 'x';
+  return 'none';
+}
+
+/** Where the moving thing is drawn for a finger moved `dx`: 1:1 up to its limit on that side, then a rubber band (never past limit + `bandPx`).
+ *  A side with limit 0 only gives a small rubber nudge, so the page still feels like it hit a wall. */
+export function swipeOffset(dx: number, leftMax: number, rightMax: number): number {
+  if (!Number.isFinite(dx) || dx === 0) return 0;
+  const lim = dx > 0 ? rightMax : leftMax;
+  const a = Math.abs(dx);
+  const shown = a <= lim ? a : lim + rubberBand(a - lim, SWIPE.bandPx);
+  return dx > 0 ? shown : -shown;
+}
+
+/** Speed in px/ms sideways (positive = right) from the two newest samples; 0 when they are too close or too far apart in time, or the finger paused before lifting. */
+export function swipeVelocity(samples: ReadonlyArray<{ x: number; t: number }>, liftAt?: number): number {
+  const a = samples[samples.length - 2];
+  const b = samples[samples.length - 1];
+  if (!a || !b || b.t - a.t < 4 || b.t - a.t > 120) return 0;
+  if (liftAt !== undefined && liftAt - b.t > 100) return 0;
+  return (b.x - a.x) / (b.t - a.t);
+}
+
+/** What lifting the finger does. Far enough (`commitPx`), or a quick flick of at least `flickMinPx`, commits that side; anything else springs back.
+ *  `can` says which sides have an action at all (a side with none always springs back). */
+export function swipeRelease(dx: number, dy: number, velocity: number, commitPx: number, can: { left: boolean; right: boolean } = { left: true, right: true }): SwipeSide | 'cancel' {
+  if (swipeAxis(dx, dy) !== 'x') return 'cancel';
+  const side: SwipeSide = dx < 0 ? 'left' : 'right';
+  if (!can[side]) return 'cancel';
+  const far = Math.abs(dx) >= commitPx;
+  const flick = Math.abs(dx) >= SWIPE.flickMinPx && (dx < 0 ? velocity <= -SWIPE.flickPxMs : velocity >= SWIPE.flickPxMs);
+  return far || flick ? side : 'cancel';
+}
+
+export interface SwipeOpts {
+  commitPx: number;
+  /** Most the thing follows the finger to the left / right before the rubber band (px). */
+  leftMax: number;
+  rightMax: number;
+  can?: { left: boolean; right: boolean };
+}
+export interface SwipeFrame {
+  axis: SwipeAxis;
+  /** Draw the thing this far from rest (px). 0 until the swipe is decided, and always 0 for a scroll. */
+  offset: number;
+  /** Would letting go now commit this side? (Drives the label behind and the one haptic tick.) */
+  ready: SwipeSide | null;
+  /** True the moment `ready` first becomes set in this gesture (fire the haptic once). */
+  crossed: boolean;
+}
+export interface SwipeTracker {
+  start(x: number, y: number, t: number): void;
+  move(x: number, y: number, t: number): SwipeFrame;
+  /** The finger lifted at (x, y, t). Works with no `move` before it (a quick synthetic or mouse drag). */
+  end(x: number, y: number, t: number): { result: SwipeSide | 'cancel'; dx: number };
+  cancel(): void;
+  active(): boolean;
+}
+
+/** The one gesture state machine every swipe uses. `follow` false (reduced motion, Classic) means nothing is drawn (offset 0, no label) but a release still decides the same way. */
+export function createSwipe(opts: SwipeOpts, follow: () => boolean = () => true): SwipeTracker {
+  const can = opts.can ?? { left: true, right: true };
+  let s: { x0: number; y0: number; axis: SwipeAxis; samples: Array<{ x: number; t: number }>; ready: SwipeSide | null } | null = null;
+  const none: SwipeFrame = { axis: 'none', offset: 0, ready: null, crossed: false };
+  return {
+    start(x, y, t) {
+      s = { x0: x, y0: y, axis: 'none', samples: [{ x, t }], ready: null };
+    },
+    move(x, y, t) {
+      if (!s) return none;
+      const dx = x - s.x0;
+      const dy = y - s.y0;
+      if (s.axis === 'y') return { axis: 'y', offset: 0, ready: null, crossed: false };
+      if (s.axis === 'none') s.axis = swipeAxis(dx, dy);
+      if (s.axis !== 'x') return { axis: s.axis, offset: 0, ready: null, crossed: false };
+      const last = s.samples[s.samples.length - 1];
+      if (!last || t - last.t >= 4) s.samples.push({ x, t });
+      if (s.samples.length > 4) s.samples.shift();
+      const side: SwipeSide = dx < 0 ? 'left' : 'right';
+      const ready = can[side] && Math.abs(dx) >= opts.commitPx ? side : null;
+      const crossed = ready !== null && s.ready === null;
+      s.ready = ready;
+      if (!follow()) return { axis: 'x', offset: 0, ready: null, crossed };
+      return { axis: 'x', offset: swipeOffset(dx, can.left ? opts.leftMax : 0, can.right ? opts.rightMax : 0), ready, crossed };
+    },
+    end(x, y, t) {
+      const st = s;
+      s = null;
+      if (!st) return { result: 'cancel', dx: 0 };
+      const dx = x - st.x0;
+      const dy = y - st.y0;
+      if (st.axis === 'y') return { result: 'cancel', dx };
+      return { result: swipeRelease(dx, dy, swipeVelocity(st.samples, t), opts.commitPx, can), dx };
+    },
+    cancel() {
+      s = null;
+    },
+    active: () => s !== null && s.axis === 'x',
+  };
+}

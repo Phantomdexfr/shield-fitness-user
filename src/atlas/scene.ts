@@ -23,6 +23,12 @@ export interface SceneOptions {
 export interface AtlasScene {
   select: (unitId: string | null, fly?: boolean) => void;
   view: (v: ViewName | 'reset') => void;
+  /** Phase 130-a: shade units by load, unit id -> 0..1 (null clears it). Units not listed read as untouched. */
+  setHeat: (heat: Record<string, number> | null) => void;
+  /** Phase 130-a: light several units together and fly to them (the recap stops). */
+  focusUnits: (unitIds: string[]) => void;
+  /** Phase 130-a: back to the whole body, nothing lit; the shading stays. */
+  overview: () => void;
   setSettings: (s: SceneSettings) => void;
   dispose: () => void;
 }
@@ -184,20 +190,25 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
 
   /* selection styling: the chosen unit glows gold-hi, everything else dims */
   let selected: Set<string> = new Set();
+  /* recap shading (Phase 130-a): mesh key -> 0..1, null = off */
+  let heatByKey: Map<string, number> | null = null;
   const colHi = goldHi;
+  const tmpCol = new THREE.Color();
   function applyStyles(snap: boolean) {
     for (const [k, ms] of byKey) {
       const on = selected.has(k);
       const any = selected.size > 0;
-      const i = on ? 0.62 : any ? 0.045 : 0.2;
-      const r = on ? 2.1 : any ? 0.3 : 0.9;
+      // Heat mode: a trained muscle glows by its load, an untouched one stays faint; a lit stop is brighter than any shade.
+      const h = heatByKey ? heatByKey.get(k) ?? 0 : 0;
+      const i = on ? 0.62 : heatByKey ? (any ? 0.03 + 0.12 * h : 0.05 + 0.5 * h) : any ? 0.045 : 0.2;
+      const r = on ? 2.1 : heatByKey ? (any ? 0.25 : 0.35 + 0.9 * h) : any ? 0.3 : 0.9;
       for (const m of ms) {
         const u = (m.material as THREE.ShaderMaterial).uniforms;
         const e = snap ? 1 : 0.22;
         u.uI!.value += (i - u.uI!.value) * e;
         u.uRim!.value += (r - u.uRim!.value) * e;
         u.uPulse!.value = on ? 1 : 0;
-        (u.uC!.value as THREE.Color).copy(on ? colHi : gold);
+        (u.uC!.value as THREE.Color).copy(on ? colHi : heatByKey ? tmpCol.copy(gold).lerp(colHi, h) : gold);
         m.renderOrder = on ? 5 : 2;
         (m.material as THREE.ShaderMaterial).depthTest = !on;
       }
@@ -321,6 +332,26 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
       applyStyles(false);
     },
     view,
+    setHeat(heat) {
+      if (!heat) {
+        heatByKey = null;
+      } else {
+        heatByKey = new Map();
+        for (const [unitId, v] of Object.entries(heat)) for (const k of keysOf.get(unitId) ?? []) heatByKey.set(k, Math.max(heatByKey.get(k) ?? 0, v));
+      }
+      applyStyles(false);
+    },
+    focusUnits(unitIds) {
+      const keys = unitIds.flatMap((u) => keysOf.get(u) ?? []);
+      selected = new Set(keys);
+      if (keys.length) focus(keys);
+      applyStyles(false);
+    },
+    overview() {
+      selected = new Set();
+      view('front');
+      applyStyles(false);
+    },
     setSettings(s) { settings = s; applySettings(); },
     dispose() {
       dead = true;

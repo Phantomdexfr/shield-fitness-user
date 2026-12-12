@@ -13,6 +13,7 @@ import { goBack } from '../../app/navBack';
 import { istDayKey } from '../../shared/dates';
 import { yearOfDay } from '../../shared/calendar';
 import { InterfaceStyle } from './InterfaceStyle';
+import { setUxSwitch } from '../../data/repos/ux';
 
 const opt = (v: string) => ({ value: v, label: t(`st.v.${v}` as StringKey) });
 const opts = (...vs: string[]) => vs.map(opt);
@@ -47,6 +48,8 @@ export function rowsFor(slug: string): RowSpec[] {
         { kind: 'toggle', pref: 'flow.askWhySkip', label: t('st.flow.askWhySkip') },
         { kind: 'toggle', pref: 'flow.autoFill', label: t('st.flow.autoFill') },
         { kind: 'toggle', pref: 'flow.keepAwake', label: t('st.flow.keepAwake') },
+        { kind: 'toggle', pref: 'flow.focusView', label: t('st.flow.focusView'), hint: t('st.flow.focusView.hint') },
+        { kind: 'logger' },
         { kind: 'note', text: t('st.later') },
       ];
     case 'body':
@@ -65,6 +68,7 @@ export function rowsFor(slug: string): RowSpec[] {
         { kind: 'note', text: t('st.appearance.theme') },
         { kind: 'segmented', pref: 'appearance.motion', label: t('st.appearance.motion'), options: opts('full', 'reduced') },
         { kind: 'toggle', pref: 'appearance.haptics', label: t('st.appearance.haptics'), hint: t('st.appearance.haptics.hint') },
+        { kind: 'toggle', pref: 'appearance.recapAuto', label: t('st.appearance.recapAuto'), hint: t('st.appearance.recapAuto.hint') },
         { kind: 'segmented', pref: 'appearance.density', label: t('st.appearance.density'), options: opts('comfortable', 'compact') },
         { kind: 'tour' },
         { kind: 'tips' },
@@ -84,6 +88,25 @@ function Locked({ label, shown }: { label: string; shown: string }) {
       <span class="sf-st__label">{label}</span>
       <span class="sf-st__hint">{shown}</span>
       <span class="sf-st__lock">{t('st.locked')}</span>
+    </div>
+  );
+}
+
+/** Phase 124: wheels or + / - for the set logger (Premium). Moved from the Train page; the same `ux.wheels` switch as Appearance. Under Classic the switch is off, so it reads + / -. */
+function LoggerRow() {
+  const wheels = useUx('wheels') === 'premium';
+  return (
+    <div class="sf-st__row">
+      <span class="sf-st__name">{t('tr.logger')}</span>
+      <Segmented
+        label={t('tr.logger')}
+        value={wheels ? 'wheel' : 'steps'}
+        options={[
+          { value: 'wheel', label: t('tr.logger.wheel') },
+          { value: 'steps', label: t('tr.logger.steps') },
+        ]}
+        onChange={(v) => void setUxSwitch('wheels', v === 'wheel')}
+      />
     </div>
   );
 }
@@ -221,6 +244,8 @@ function Row({ spec }: { spec: RowSpec }) {
       return <DateRow spec={spec} />;
     case 'ux':
       return <InterfaceStyle />;
+    case 'logger':
+      return <LoggerRow />;
     case 'tour':
       return <TourRow />;
     case 'tips':

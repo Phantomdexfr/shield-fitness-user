@@ -88,7 +88,7 @@ export async function loadGoals(nowMs: number = Date.now()): Promise<GoalsData> 
   }
   const lifts: GoalsData['lifts'] = [];
   for (const slug of slugs) {
-    const best = exerciseSummary(exercisePoints(sessions, slug, customSlug)).bestE1rm;
+    const best = exerciseSummary(exercisePoints(sessions, slug, customSlug, entries)).bestE1rm;
     if (best === null) continue;
     const full = await exercisesRepo.get(slug).catch(() => undefined);
     lifts.push({ slug, name: full?.row.name ?? custom.find((c) => c.slug === slug)?.name ?? slug, bestE1rm: best });

@@ -250,8 +250,8 @@
   width: 36px;
   height: 36px;
   border-radius: var(--r-md);
-  background: var(--tile-tint);
-  color: var(--gold-300);
+  background: var(--bg-raised);
+  color: var(--text-muted);
 }
 :root[data-ux-layout='premium'] .sf-qtile__lbl {
   font-size: var(--text-sm);

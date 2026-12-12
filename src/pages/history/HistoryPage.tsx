@@ -12,6 +12,9 @@ import { useFeature } from '../../app/flags';
 import { RangeSheet } from '../aiReview/RangeSheet';
 import { AiReviewSheet } from '../aiReview/AiReviewSheet';
 import { goBack } from '../../app/navBack';
+import { activeRoutine } from '../../data/repos/schedule';
+import { planWeeks } from '../../shared/recapPlayer';
+import type { Routine } from '../../shared/routine';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; sessions: Session[] };
 
@@ -36,6 +39,9 @@ export default function HistoryPage() {
   const [month, setMonth] = useState(() => monthOfDay(istDayKey(Date.now())));
   const [picked, setPicked] = useState<DayKey | null>(null);
   const aiOn = useFeature('ai_review_export');
+  const atlasOn = useFeature('holo_atlas');
+  const [routine, setRoutine] = useState<Routine | null>(null);
+  useEffect(() => { void activeRoutine().then((r) => setRoutine(r ?? null), () => undefined); }, []);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [aiRange, setAiRange] = useState<{ from: DayKey; to: DayKey } | null>(null);
 
@@ -49,6 +55,8 @@ export default function HistoryPage() {
   const counts = useMemo(() => countByDay(sessions), [load]);
   const groups = useMemo(() => groupByDay(sessions), [load]);
   const grid = useMemo(() => monthGrid(month, counts), [month, counts]);
+  // Phase 131: a week gets a Play button only when it holds a finished workout and is finished itself (plan week closed, see planWeeks).
+  const weeks = useMemo(() => planWeeks(sessions, routine, Date.now()).filter((w) => w.finished && w.sessionIds.length > 0 && w.from.slice(0, 7) <= month && w.to.slice(0, 7) >= month), [load, routine, month]);
 
   const back = () => goBack(navigate, '/train');
   const head = <SubPageHeader title={t('page.history.title')} onBack={back} backLabel={t('sm.back')} />;
@@ -91,6 +99,12 @@ export default function HistoryPage() {
         <div class="sf-rt__row">
           <span class="sf-rt__meta" role="status">{t('hs.showing', { day: dayLabel(picked) })}</span>
           <Chip onPress={() => setPicked(null)}>{t('hs.clear')}</Chip>
+        </div>
+      )}
+      {atlasOn && picked && (counts.get(picked) ?? 0) > 0 && <Button variant="secondary" onPress={() => navigate(`/atlas/recap/day/${picked}`)}>{t('rp.playDay')}</Button>}
+      {atlasOn && weeks.length > 0 && (
+        <div class="sf-hs__weeks" role="group" aria-label={t('rp.weeks')}>
+          {weeks.map((w) => <Button key={w.from} variant="secondary" onPress={() => navigate(`/atlas/recap/week/${w.from}`)}>{t('rp.playWeek', { day: dayLabel(w.from) })}</Button>)}
         </div>
       )}
       {aiOn && <Button variant="secondary" onPress={() => setRangeOpen(true)}>{t('ai.btn.period')}</Button>}

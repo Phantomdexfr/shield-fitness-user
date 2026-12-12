@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { t, type StringKey } from '../i18n';
 import { Icon, PageIcon, type IconName } from '../ui/components';
 import { useUx } from '../ui/useUx';
 import { resolveFeature } from '../app/flags';
+import { Crest } from './badges/Crest';
+import { loadMeProfile, type MeProfile } from '../data/repos/meProfile';
+import { friendlyDay } from '../shared/dates';
 
 interface MeLink {
   to: string;
@@ -39,6 +43,44 @@ export function splitMeGroups<T extends { to: string }>(links: readonly T[]): T[
   return out;
 }
 
+/** Phase 124 (Premium): who you are and how you have trained lately. Reads what other screens already show: name, overall badge tier, weekly streak, last 3 workouts. */
+function ProfileHeader() {
+  const [p, setP] = useState<MeProfile | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadMeProfile().then((v) => live && setP(v), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!p) return null;
+  const words = { today: t('date.today'), yesterday: t('date.yesterday') };
+  return (
+    <section class="sf-meprof" aria-label={t('me.profile.fallback')} data-hook="me-profile">
+      <div class="sf-meprof__top">
+        <div class="sf-meprof__who">
+          <strong class="sf-meprof__name">{p.name || t('me.profile.fallback')}</strong>
+          <span class="sf-meprof__line">{p.streak > 0 ? t('me.profile.streak', { n: p.streak }) : t('me.profile.streak.none')}</span>
+        </div>
+        {p.tier !== null ? <Crest tier={p.tier} size="sm" /> : <span class="sf-meprof__line">{t('me.profile.rank.none')}</span>}
+      </div>
+      <h2 class="sf-sec__label">{t('me.profile.recent')}</h2>
+      {p.recent.length === 0 ? (
+        <p class="sf-meprof__line">{t('me.profile.none')}</p>
+      ) : (
+        <ul class="sf-meprof__chips">
+          {p.recent.map((r) => (
+            <li key={r.id} class="sf-meprof__chip">
+              <span class="sf-meprof__cname">{r.name || t('fs.train.free')}</span>
+              <span class="sf-meprof__cday">{friendlyDay(r.day, p.today, words)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function MePage() {
   const premium = useUx('layout') === 'premium';
   const shown = ME_LINKS.filter((l) => (l.anyOf ? l.anyOf.some((k) => resolveFeature(k)) : l.feature === null || resolveFeature(l.feature)));
@@ -54,6 +96,7 @@ export default function MePage() {
   return (
     <section class="sf-page-body sf-st">
       <h1 class="sf-st__title">{t('page.me.title')}</h1>
+      {premium && <ProfileHeader />}
       {premium ? (
         <div class="sf-groups">
           {splitMeGroups(shown).map((g) => (

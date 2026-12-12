@@ -3,9 +3,11 @@
 
 import { roundKg } from './units';
 import { DEFAULT_BAR, DEFAULT_PLATES } from './pocket';
-import { stepOf, type OverloadResult } from './engine/overload';
+import { stepOf } from './engine/overload';
 import { topWeight, workingSets, type EngineSet, type ExerciseResult } from './engine/sessionStats';
 import { logSet, refId, type ItemRef, type Session, type SetLog } from './session';
+import { leastAssist, type DatedResult } from './loadModel';
+import { istDayKey } from './dates';
 
 export type SetTag = SetLog['tag'];
 export const TAGS: readonly SetTag[] = ['normal', 'warmup', 'drop', 'superset'];
@@ -71,12 +73,28 @@ export function resultsFor(sessions: readonly Session[], ref: ItemRef, excludeId
     .flatMap((s) => s.items.filter((it) => refId(it.ref) === id && it.status !== 'skipped' && it.sets.length > 0).map((it) => ({ sets: it.sets as readonly EngineSet[] })));
 }
 
+/** Same as `resultsFor`, each result carrying the IST day it was logged (assisted lifts use the bodyweight of that day, Phase 118). */
+export function datedResultsFor(sessions: readonly Session[], ref: ItemRef, excludeId?: string): DatedResult[] {
+  const id = refId(ref);
+  return sessions
+    .filter((s) => s.endedAt !== undefined && s.id !== excludeId)
+    .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt))
+    .flatMap((s) => s.items.filter((it) => refId(it.ref) === id && it.status !== 'skipped' && it.sets.length > 0).map((it) => ({ sets: it.sets as readonly EngineSet[], day: istDayKey(Date.parse(s.startedAt)) })));
+}
+
 /** Actual rests (seconds) logged for one exercise, oldest first, over all sessions including the open one. */
 export function restHistory(sessions: readonly Session[], ref: ItemRef): number[] {
   const id = refId(ref);
   return [...sessions]
     .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt))
     .flatMap((s) => s.items.filter((it) => refId(it.ref) === id).flatMap((it) => it.sets.map((x) => x.restSec).filter((x): x is number => typeof x === 'number')));
+}
+
+/** What `overload()` or the assisted suggestion hands the logger (Phase 118: the note can also be `go_unassisted`). */
+export interface SuggestionLike {
+  weightKg: number | null;
+  reps: number[];
+  note: string;
 }
 
 export interface LastTime {
@@ -88,12 +106,14 @@ export interface LastTime {
 }
 
 /** "Last: 60 kg x 10, 10, 9" data from the newest result with a working set. */
-export function lastTime(results: readonly ExerciseResult[], suggestion?: OverloadResult | null): LastTime | null {
+export function lastTime(results: readonly ExerciseResult[], suggestion?: SuggestionLike | null, assisted = false): LastTime | null {
   for (let i = results.length - 1; i >= 0; i--) {
     const w = workingSets((results[i] as ExerciseResult).sets);
     if (w.length === 0) continue;
-    const trend: LastTime['trend'] = !suggestion || suggestion.weightKg == null ? null : suggestion.note === 'add_weight' || suggestion.note === 'add_weight_2' ? 'up' : suggestion.note === 'deload' ? 'down' : 'hold';
-    return { weightKg: topWeight(w), reps: w.map((s) => s.reps as number), trend };
+    // `up` always means "ready to progress" (heavier, or for an assisted lift less assist); `down` means deload (more assist).
+    const trend: LastTime['trend'] = !suggestion || suggestion.weightKg == null ? null : suggestion.note === 'add_weight' || suggestion.note === 'add_weight_2' || suggestion.note === 'go_unassisted' ? 'up' : suggestion.note === 'deload' ? 'down' : 'hold';
+    // Phase 118: for an assisted lift the number is the assist and the best set is the LEAST assist, not the most.
+    return { weightKg: assisted ? (leastAssist(w) ?? 0) : topWeight(w), reps: w.map((s) => s.reps as number), trend };
   }
   return null;
 }
@@ -104,7 +124,7 @@ export interface FillInput {
   /** Sets already logged in THIS session for the item. */
   logged: readonly SetLog[];
   last: LastTime | null;
-  suggestion?: OverloadResult | null;
+  suggestion?: SuggestionLike | null;
   repMin: number;
   repMax: number;
   /** Plan from the routine day, when there is one. */

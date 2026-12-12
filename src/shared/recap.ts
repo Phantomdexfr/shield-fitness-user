@@ -6,6 +6,7 @@ import { addDays, daysBetween, isDayKey, weekdayOfKey, type DayKey } from './dat
 import { setWeight, workingSets, type EngineSet } from './engine/sessionStats';
 import { dayOfSession, finishedSessions, type MapRowLike } from './history';
 import { sessionPRs, type PRMetric } from './pr';
+import { rankedSets, type BodyReading } from './loadModel';
 import { refId, type Session } from './session';
 import { roundKg } from './units';
 
@@ -35,6 +36,8 @@ export interface RecapDeps {
   musclesOf: (slug: string) => readonly MapRowLike[];
   /** Slug of a custom exercise id (for judging PRs); omit when there are none. */
   customSlug?: (id: string) => string | undefined;
+  /** Bodyweight readings, so assisted lifts are ranked by the load lifted (Phase 118-b); omit and 70 kg is used. */
+  readings?: readonly BodyReading[];
 }
 
 export interface RecapStats {
@@ -84,7 +87,8 @@ export function computeRecap(all: readonly Session[], range: RecapRange, deps: R
     const seen = new Set<string>();
     for (const it of s.items) {
       if (it.status === 'skipped') continue;
-      const ws = workingSets(it.sets as EngineSet[]);
+      // Assisted lifts count the load lifted (bodyweight of the day - assist), the same rule as session volume (Phase 118-b).
+      const ws = workingSets(rankedSets(it.ref, it.sets as EngineSet[], day, deps.readings ?? []));
       if (ws.length === 0) continue;
       const slug = deps.slugOf(it.ref);
       sets += ws.length;
@@ -112,7 +116,7 @@ export function computeRecap(all: readonly Session[], range: RecapRange, deps: R
   let biggest: RecapStats['biggestPr'] = null;
   let gain = 0;
   for (const s of [...mine].reverse()) {
-    for (const pr of sessionPRs(s, all, separateByGrip, deps.customSlug ?? (() => undefined))) {
+    for (const pr of sessionPRs(s, all, separateByGrip, deps.customSlug ?? (() => undefined), deps.readings ?? [])) {
       for (const h of pr.hits) {
         if (h.metric !== 'weight' || h.previous == null) continue;
         const g = h.value - h.previous;

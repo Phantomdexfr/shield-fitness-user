@@ -8,7 +8,7 @@ import {
 import {
   experienceMp, experienceOf, lastTrained, medianExperienceTier, rustOf, type ExpExercise, type Experience, type Rust,
 } from './experience';
-import { maxRepsOf, repsFor } from './core';
+import { repCap, repsFor } from './core';
 import { benchmarkE1RM, isImplausible, ladderThresholds, loadFor } from './thresholds';
 import {
   groupBadge, muscleBadge, overallBadge,
@@ -20,6 +20,7 @@ export * from './thresholds';
 export * from './tiers';
 export * from './experience';
 export * from './calibration';
+export * from './states';
 
 /** Strength only looks at the last 365 days (the asOf day and the 364 before it). Peak and experience are never windowed. */
 export const WINDOW_DAYS = 365;
@@ -67,7 +68,8 @@ export interface BadgeInput {
   muscles?: readonly string[];
   /**
    * Calibration v2 rules (calibration.ts): from Gold up a lift must repeat in a second session, estimated ladders stop at
-   * Diamond, strength leads experience by 3 tiers at most, reps above 12 count a third. The app turns this on; the
+   * Diamond, strength leads experience by 3 tiers at most, reps up to 30 count on every ladder and those above 12 count a
+   * third. The app turns this on; the
    * contract tests leave it off.
    */
   strict?: boolean;
@@ -174,7 +176,7 @@ export function computeBadges(data: BadgeData, input: BadgeInput): BadgeResult |
         const load = loadFor(map.loadMode, ladder.bwFraction, sessionBw, set.weightKg);
         if (load == null) return;
         const reps = repsFor(ladder.ladderId, set.reps, set.seconds);
-        const b = benchmarkE1RM(load, reps, map.factor, maxRepsOf(ladder.ladderId), strict);
+        const b = benchmarkE1RM(load, reps, map.factor, repCap(ladder.ladderId, strict), strict);
         if (b == null) return;
         if (isImplausible(b, sessionBw) && !set.confirmed) {
           needsConfirm.push({ sessionId: s.id, slug: ex.slug, exerciseIndex, setIndex, ladderId: ladder.ladderId, benchmarkE1rm: b, bodyweightKg: sessionBw });

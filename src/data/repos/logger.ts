@@ -4,7 +4,11 @@
 
 import { prefsRepo } from '../local';
 import { classOf, type ExerciseClass } from '../../shared/pocket';
-import { DEFAULT_LOGGER_PREFS, resultsFor, restHistory, sanitizePrefs, type LoggerPrefs } from '../../shared/logger';
+import { DEFAULT_LOGGER_PREFS, restHistory, sanitizePrefs, type LoggerPrefs } from '../../shared/logger';
+import { focusOf, pickReference, type DayReference } from '../../shared/dayRef';
+import { DEFAULT_BODY_KG, bodyKgOn, isAssistedRef, suggestAssisted, type AssistedSuggestion } from '../../shared/loadModel';
+import { istDayKey } from '../../shared/dates';
+import { loadEntries } from './body';
 import { overload, type Intensity, type OverloadMode, type OverloadResult } from '../../shared/engine/overload';
 import type { ExerciseResult } from '../../shared/engine/sessionStats';
 import { isTimedSlug } from '../../shared/timed';
@@ -23,6 +27,10 @@ export interface LoggerInfo {
   stepKg: number | null;
   /** Machine marked out of order is not tracked yet; always false. */
   outOfOrder: boolean;
+  /** Assisted pull-up / chin-up / dip: the logged number is the ASSIST, less is harder (Phase 118). */
+  assisted?: boolean;
+  /** Two-handed dumbbell lift: the logged weight is ONE dumbbell (per hand). Label only; no numbers change. */
+  perHand?: boolean;
 }
 
 const FALLBACK: LoggerInfo = { cls: 'isolation', cardio: false, timed: false, repMin: 8, repMax: 12, stepKg: null, outOfOrder: false };
@@ -62,6 +70,8 @@ export async function loadLoggerInfo(refs: readonly ItemRef[]): Promise<Map<stri
           repMax: full.detail.repMax ?? FALLBACK.repMax,
           stepKg: machine?.stepKg ?? null,
           outOfOrder: false,
+          ...(isAssistedRef(ref) ? { assisted: true } : {}),
+          ...(ref.slug.startsWith('dumbbell-') && !full.row.unilateral && !ref.slug.includes('goblet') ? { perHand: true } : {}),
         });
       } catch {
         out.set(key, FALLBACK);
@@ -105,23 +115,54 @@ export async function getOverloadSettings(): Promise<{ mode: OverloadMode; inten
 export interface ItemHistory {
   results: ExerciseResult[];
   rests: number[];
-  suggestion: OverloadResult | null;
+  suggestion: OverloadResult | AssistedSuggestion | null;
+  /** Assisted lifts only: the bodyweight used today and whether any bodyweight was ever logged (Phase 118). */
+  assist?: { bodyKg: number; known: boolean };
+  /** Phase 121: which day this reference came from (label, info-only line, other days). `results` already follow it. */
+  ref: Pick<DayReference, 'kind' | 'source' | 'info' | 'others'>;
+}
+
+/** Primary muscles of one exercise (library or custom); [] when unknown. Never throws. */
+async function primariesFor(ref: ItemRef, custom: readonly { id: string; muscles?: { id: string; role: string }[] }[]): Promise<string[]> {
+  try {
+    if (ref.kind === 'custom') return (custom.find((x) => x.id === ref.id)?.muscles ?? []).filter((m) => m.role === 'primary').map((m) => m.id);
+    return (await exercisesRepo.get(ref.slug))?.row.primary ?? [];
+  } catch {
+    return [];
+  }
 }
 
 /** For each exercise of the session: finished results (oldest first), real rests so far, and the overload suggestion. */
 export async function loadHistory(session: Session, infos: ReadonlyMap<string, LoggerInfo>): Promise<Map<string, ItemHistory>> {
-  const [all, settings] = await Promise.all([listSessions().catch(() => [] as Session[]), getOverloadSettings()]);
+  const [all, settings, readings, custom] = await Promise.all([listSessions().catch(() => [] as Session[]), getOverloadSettings(), loadEntries().catch(() => []), listCustomExercises().catch(() => [])]);
+  // Phase 121: muscles of every exercise in the open session and in the finished sessions that share an exercise with it (for the muscle-focus tier).
+  const mine = new Set(session.items.map((i) => refId(i.ref)));
+  const related = all.filter((s) => s.endedAt !== undefined && s.id !== session.id && s.items.some((i) => mine.has(refId(i.ref))));
+  const prim = new Map<string, string[]>();
+  const refs = new Map<string, ItemRef>();
+  for (const s of [session, ...related]) for (const i of s.items) refs.set(refId(i.ref), i.ref);
+  await Promise.all([...refs].map(async ([k, r]) => void prim.set(k, await primariesFor(r, custom as never))));
+  const primariesOf = (r: ItemRef): string[] => prim.get(refId(r)) ?? [];
+  const ctx = { ...(session.routineId ? { routineId: session.routineId } : {}), ...(session.dayId ? { dayId: session.dayId } : {}), ...(session.dayName ? { dayName: session.dayName } : {}), focus: focusOf(session.items, primariesOf) };
+  const focusCache = new Map<string, string[]>();
+  const focusOfSession = (s: Session): string[] => {
+    let f = focusCache.get(s.id);
+    if (!f) focusCache.set(s.id, (f = focusOf(s.items.filter((i) => i.sets.length > 0), primariesOf)));
+    return f;
+  };
   const out = new Map<string, ItemHistory>();
   for (const it of session.items) {
     const key = refId(it.ref);
     if (out.has(key)) continue;
     const info = infos.get(key) ?? FALLBACK;
-    const results = resultsFor(all, it.ref, session.id);
-    const rests = restHistory(all, it.ref);
-    const suggestion = info.cardio
-      ? null
-      : overload(results, { mode: settings.mode, intensity: settings.intensity, repMin: it.plan?.repMin ?? info.repMin, repMax: it.plan?.repMax ?? info.repMax, stepKg: info.stepKg, outOfOrder: info.outOfOrder });
-    out.set(key, { results, rests, suggestion: suggestion && suggestion.note !== 'off' && suggestion.note !== 'no_history' && suggestion.note !== 'out_of_order' ? suggestion : null });
+    const picked = pickReference(all, it, ctx, session.id, focusOfSession);
+    const results = picked.results;
+    const rests = restHistory([...picked.sessions, session], it.ref);
+    const opts = { mode: settings.mode, intensity: settings.intensity, repMin: it.plan?.repMin ?? info.repMin, repMax: it.plan?.repMax ?? info.repMax, stepKg: info.stepKg, outOfOrder: info.outOfOrder };
+    const assisted = info.assisted === true;
+    const suggestion = info.cardio ? null : assisted ? suggestAssisted(picked.dated, opts, readings) : overload(results, opts);
+    const assist = assisted ? { bodyKg: bodyKgOn(readings, istDayKey(Date.now())) ?? DEFAULT_BODY_KG, known: bodyKgOn(readings, istDayKey(Date.now())) != null } : undefined;
+    out.set(key, { results, rests, suggestion: suggestion && suggestion.note !== 'off' && suggestion.note !== 'no_history' && suggestion.note !== 'out_of_order' ? suggestion : null, ...(assist ? { assist } : {}), ref: { kind: picked.kind, source: picked.source, info: picked.info, others: picked.others } });
   }
   return out;
 }
