@@ -818,5 +818,86 @@ One session of fixes from the owner's device reports (no keys/passwords). Only l
 **Owner check:** run `docs/OWNER_CHECKLIST_1.5.0.md` on an iPhone and an Android phone.
 
 ---
+## MILESTONE 15 — Fit and finish II (142-148)
+**Full frozen spec, findings, the card kit, the checker rules and owner answers: `docs/MILESTONE_15_PLAN.md`. Read it (the sections the phase names) before any phase of this milestone.** Planned 2026-12-13 after the owner's real-phone screenshots of 1.4.0 / 1.5.0; docs only, nothing started. Member app only; `contract/` untouched; no new feature key. **Versions:** 1.6.0 at Phase 148 (stays 1.5.0 until then). **Rules for every phase:** same as Milestones 13-14 (pure `src/shared/*`, tokens only, no truncation and no mid-word or mid-number breaks, strings in `en.ts`, IST days, never rewrite a file, one phase per session, 360 and 390 px seeded screenshots outside the project, Classic never removed or restyled, **all UI and visual changes Premium only**, behaviour fixes both styles, the vitest failure set unchanged). **The owner said NO new animations or gestures in this milestone: add none.** **Standing gaps every phase records (never claimed):** real phone, iPhone Safari, vibration, lb mode, gym mode. **Order reason:** quick fixes (142-144), card kit (145), checker (146), fixes from its report (147), gate (148). **Pre-split if a session runs long:** 145, 147.
+
+## Phase 142 — Logger: live wheels, label slot, Add exercise down [E]
+**Goal:** the wheels are level and always live (with a setting to lock them again), and Add exercise sits at the bottom (items 1, 2, 5). **Depends:** 141.
+**In:** spec 3.1. (1) Remove the "armed" lock in Premium (`WheelPicker.tsx`, `premium/tidy.css` ~line 136); new device-only pref and a Settings -> Workout switch "Tap a wheel to unlock it" (default OFF; ON = the old behaviour). (2) The two wheel labels in one fixed one-line slot using the Phase 136 `fitText` helper (shorter label such as "Per hand (kg)" when needed), both wheels at the same y and height, no gap above. (3) Add exercise moves below the set list and above Logger options, as a secondary button; an empty session keeps it primary at the top; the tour step `add-exercise` and its `data-tour` anchor keep working; page tip updated if it names the position. Verify first that a page scroll still works from the gutters and labels with live wheels.
+**Out:** any animation or gesture; logger logic; Classic.
+**Key files:** `src/ui/components/WheelPicker.tsx`, `src/ui/styles/premium/tidy.css`, `src/pages/session/SessionPage.tsx`, `SetLogger.tsx`, `src/pages/settings/SettingsGroupPage.tsx`, `src/shared/fitText.ts`, prefs repo, `src/i18n/en.ts`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; tests (setting default and ON path, label slot same height for kg and per-hand, Add exercise order, empty-session case, tour anchor present); seeded screenshots at 360 and 390 of a barbell and a dumbbell exercise; one browser check that the page scrolls from a gutter.
+**Standing gaps to record:** the M15 list; how a live wheel feels next to page scroll under a real thumb.
+**Owner check:** open a dumbbell exercise: both wheels level; spin a wheel with one touch; Add exercise is above Logger options; turn the new setting on and see the old lock return.
+
+## Phase 143 — Body stats and food to Me [E]
+**Goal:** Body stats and Protein and water live on Me, not on Progress (item 4). **Depends:** 141.
+**In:** spec 3.2. Remove the two rows from `ProgressHub.tsx`; add the Body stats row to `ME_LINKS` (Protein and water is already there) in the Premium grouping; feature-off rows stay hidden; Progress and Me page tips and tests updated; Settings links untouched.
+**Out:** any other change to Progress or Me; the symmetry work.
+**Key files:** `src/pages/progress/ProgressHub.tsx`, `src/pages/MePage.tsx`, `src/i18n/en.ts`, page tips, `tests/pages/`.
+**Version:** none.
+**Verify:** typecheck once; tests (Progress has neither row; Me shows both; features off hide them; `splitMeGroups` still groups right); screenshots of Me and Progress at 360.
+**Standing gaps to record:** the M15 list.
+**Owner check:** Progress no longer lists Body stats or Protein and water; Me does, and both open.
+
+## Phase 144 — AI review in performed order [E]
+**Goal:** the AI review lists exercises in the order they were done (item 6). **Depends:** 141.
+**In:** spec 3.3. A pure helper sorts by the time of each item's first logged set (`doneAt`), ties by list order, items without sets after; whole-session fallback to list order if any item with sets lacks `doneAt`. Use it in the single-session text and the range review. No stored-data change; the History session view is unchanged.
+**Out:** the session view order; what the review includes.
+**Key files:** `src/shared/aiReview.ts` (~lines 295 and 392), `src/shared/session.ts`, `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; named tests: done in a different order than the list, tie, no-set items, missing `doneAt` fallback, superset interleave, numbering, range review lines; an existing aiReview test set stays green.
+**Standing gaps to record:** the M15 list.
+**Owner check:** do exercise 5 first, finish, open the AI review: it appears first.
+
+## Phase 145 — Card kit: Progress and Body stats [E] (pre-split: 145-a, 145-b)
+**Goal:** every stat card is defined, equal and never breaks (item 3). **Depends:** 136-a (kit and `fitText`).
+**In:** spec 3.4. **145-a:** `StatTile` (Premium): fixed heights, one-line label and number that shrink in steps, compact form below the floor ([A] record the form), equal pairs; applies to Progress hero tiles, Body stats and Exercise progress. **145-b:** the Progress week card (no card in a card, ring and stat aligned) and the Weekly target control (full-width "From my routine" + equal 1-7 grid, no horizontal scroll).
+**Out:** Classic; chart drawing; new stats.
+**Key files:** `src/ui/charts/StatTile.tsx`, `src/pages/progress/ProgressHub.tsx`, `BodyPage.tsx`, `ExerciseProgress.tsx`, `src/ui/styles/premium/*`, `src/shared/fitText.ts`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; tests with 15, 1,58,870, 12,34,56,789, 0, a decimal and the longest labels (no wrap, no break, equal heights); before and after seeded screenshots at 360 and 390 of Progress and Body stats.
+**Standing gaps to record:** the M15 list; the compact number form is the owner's to judge.
+**Owner check:** open Progress and Body stats: all cards line up and no number breaks.
+
+## Phase 146 — Symmetry checker [E]
+**Goal:** a tool finds uneven sizes, broken text and clipped content on every screen, so fixing is not by eye (item 7). **Depends:** 145.
+**In:** spec 3.5. `scripts/symmetry-check.mjs` (Playwright, dev server, app repos seed the data per `docs/BROWSER_CHECK.md`) over every route and the button-opened sheets at 360 and 390 px, Premium; the pure comparison module `src/shared/symmetry.ts` + tests; the allow-list `scripts/symmetry-allow.json`; the first full report saved OUTSIDE the project and its counts recorded in `PHASE_STATUS.md`.
+**Out:** fixing the findings (Phase 147); any app code change beyond the pure module.
+**Key files:** `scripts/symmetry-check.mjs` (new), `scripts/symmetry-allow.json` (new), `src/shared/symmetry.ts` (new), `docs/BROWSER_CHECK.md` (add a short section), `tests/shared/`.
+**Version:** none.
+**Verify:** typecheck once; the pure tests (sibling height and width, broken token, ellipsis, clip, tap size, state change); one run of the script producing the report; the checker FLAGS the known Progress and dumbbell cases when run against a copy of the 1.5.0 look if easy to do, otherwise say it was not proven on them.
+**Standing gaps to record:** the M15 list; routes the sandbox cannot reach (gym mode) are listed as not checked.
+**Owner check:** none (tool only); the owner may read the report.
+
+## Phase 147 — Symmetry fixes [E] (pre-split: 147-a, 147-b)
+**Goal:** the report has zero open items (item 7). **Depends:** 146.
+**In:** spec 3.6. Fix each finding with the size kit and card kit, or allow-list it with a written reason; re-run the checker until clean. **147-a:** Workout, Today, Train, Me, Body, Library. **147-b:** everything else (Settings, Routines and days, History, Progress sub-pages, Exercise, Machine and Muscle pages, Badges, Goals, Records, sheets). Premium only; Classic untouched.
+**Out:** new features; animations or gestures.
+**Key files:** the screens named in the report, `src/ui/styles/premium/*`, `scripts/symmetry-allow.json`, `tests/`.
+**Version:** none.
+**Verify:** typecheck once; the checker re-run shows zero open items for the phase's area (report saved outside the project, counts in `PHASE_STATUS.md`); before and after screenshots of the five worst screens at 360 and 390.
+**Standing gaps to record:** the M15 list; every allow-listed exception with its reason.
+**Owner check:** walk Me, Train, Library, Body, Progress and Settings: rows and cards line up.
+
+## Phase 148 — GATE: release 1.6.0 [G]
+**Goal:** ship Milestone 15. **Depends:** 142-147.
+**In:** typecheck once; the guard tests; the failing-test set compared with the baseline; the symmetry checker run over everything (zero open items); overflow and tap-target audit at 320/360/390/414/430 in Premium and Classic (Classic must look unchanged); `docs/OWNER_CHECKLIST_1.6.0.md` for iPhone and Android (dumbbell wheels level, live wheels and the unlock setting, Add exercise position, Body stats and food on Me, Progress cards, AI review order, nothing breaks mid-number); bump version to 1.6.0 (`package.json` and the two spots in `package-lock.json`).
+**Out:** new work.
+**Key files:** `package.json`, `package-lock.json`, `docs/OWNER_CHECKLIST_1.6.0.md` (new), `tests/guard/`, `PHASE_STATUS.md`.
+**Version:** 1.6.0.
+**Verify:** the checklist exists; version 1.6.0; standing gaps listed honestly.
+**Standing gaps to record:** every M15 gap still open after the owner checklist.
+**Owner check:** run `docs/OWNER_CHECKLIST_1.6.0.md` on an iPhone and an Android phone.
+
+---
+## Phase 149 — Opening animations [E] (pre-split: 149-a, 149-b, 149-c) — added 2026-12-13, outside Milestone 15
+**Source:** the owner's splash pack (`shields-splash-pack`: `CLAUDE_ADD_SPLASH.md`, `source/`, `layers/`). **Owner decisions:** all 17 animations; each fresh app open shows the next one (1..17, then 1); text SHIELDS FITNESS / JUST LIFT WEIGHTS BRO (in `en.ts`); remove the static intro first so there is never a second intro. **This overrides the Milestone 15 line "no new animations" for this one feature (the owner asked for it).** Classic gets no animation; `contract/` untouched; no new dependency; version stays 1.6.0.
+- **149-a (DONE 2026-12-13):** remove the old intro (`index.html` logo image and its rules, `launch108` test), the player (`src/ui/splash/`), the rotation rule (`src/shared/splash.ts`), layers in `public/icons/splash/`, animations 1-4. **Verify:** `splash149` + `launch108` + guard tests; headless browser frames of 1-4, Classic, reduced motion, overlay gone.
+- **149-b (DONE 2026-12-13):** animations 5-12 (`source/05` to `12`; 12 and 2 use `@property`, 8 has an SVG `id="c"` to rename). **149-c (DONE 2026-12-13):** animations 13-17 (whole pages with inline SVG: scope the generic classes, prefix keyframes, move SVG hex fills to tokens, rename clipPath `jc`).
+- **Adding one:** one entry in `SPLASH_ANIMS` (`src/ui/splash/anims.ts`) + its rules in `splash.css` under `#splash[data-n='N']`; the rotation wraps at the registry length, so nothing else changes.
+
+---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

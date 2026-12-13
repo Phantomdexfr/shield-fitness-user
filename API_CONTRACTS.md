@@ -343,6 +343,8 @@ type PatternParamKey = 'bench_deg'|'torso_lean'|'grip_width'|'stance_width'|'sea
 - Limits: hard cap 12,000 characters (`AI_MAX_CHARS`); detail is dropped oldest first and the line `NOTE: detail trimmed to fit` is added. A range of more than 30 sessions drops the per-session lines and keeps the weekly lines.
 - `rangeFor(preset, today, custom?)` -> `{from, to}` or `null` for a bad custom range. `copyWithFallback(text, env)` -> `'copied' | 'selected'` (`src/pages/aiReview/copyText.ts`).
 - Repo: `loadAiHistory(labelOf)`, `getAiPrefs()`, `setAiPrefs(prefs)` (saved: intro, units and the five on/off options; never name, bodyweight or body stats).
+- StatTile (Phase 145-a): optional `shortLabel` (used only when the label does not fit one line, Premium); Premium sizes label (14/13/12 px) and number (28 px down to 18 px, 40 px down to 18 px for `large`) to the slot and falls back to `compactIndian` ("1.59 lakh", "12.35 crore") only when the full number does not fit at the smallest size. Props otherwise unchanged.
+- Order (Phase 144): `performedOrder(items)` (`src/shared/session.ts`, pure) lists session items by the time of each item's first logged set (`SetLog.doneAt`, warm-ups count), ties by list `order`, items with no sets after; any missing or unreadable `doneAt` on an item with sets keeps list `order` for the whole session. The session text and each range line use it; numbering follows it. Stored data and the History view are unchanged.
 - Routes: none new. Feature `ai_review_export` gates the three buttons.
 
 ## Phase 41: plan share, pure side (contract/plan-share.md sections 2, 3, 7; no spec change)

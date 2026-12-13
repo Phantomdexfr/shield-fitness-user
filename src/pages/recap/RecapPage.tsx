@@ -142,7 +142,7 @@ export default function RecapPage() {
   return (
     <section class="sf-page-body sf-rt sf-rcp">
       {head}
-      <div class="sf-rt__chips" role="group" aria-label={t('yr.range')}>
+      <div data-scroll-row class="sf-rt__chips" role="group" aria-label={t('yr.range')}>
         {PRESETS.map((p) => (
           <Chip key={p} selected={preset === p} onPress={() => setPreset(p)}>{t(`yr.range.${p}` as StringKey)}</Chip>
         ))}
@@ -160,7 +160,7 @@ export default function RecapPage() {
       {!bad && load.status === 'ready' && cards.length > 0 && (
         <>
           <p class="sf-rt__meta">{range.from} → {range.to}</p>
-          <div class="sf-rcp__track" ref={track} onScroll={onScroll} role="region" aria-roledescription="carousel" aria-label={t('page.recap.title')} tabIndex={0}>
+          <div data-scroll-row class="sf-rcp__track" ref={track} onScroll={onScroll} role="region" aria-roledescription="carousel" aria-label={t('page.recap.title')} tabIndex={0}>
             {cards.map((k, i) => (
               <Card as="article" key={k} class="sf-rcp__card" aria-label={t('yr.card.of', { n: i + 1, total: cards.length })}>
                 <CardBody kind={k} data={load.data} />

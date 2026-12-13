@@ -132,7 +132,7 @@
 
 /* Week strip: 7 equal cells, today outlined in gold, a done day shows a gold dot (the tick text stays for screen readers via the button label). */
 :root[data-ux-layout='premium'] .sf-wk__strip {
-  gap: var(--sp-2);
+  gap: 3px; /* Phase 147-a: 7 cells of at least 44 px fit the 328 px strip at 360 px wide */
 }
 :root[data-ux-layout='premium'] .sf-wk__cell {
   background: var(--bg-card);

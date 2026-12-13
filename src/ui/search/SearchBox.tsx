@@ -60,7 +60,7 @@ export function SearchBox(p: SearchBoxProps) {
       )}
 
       {p.setupChip && (
-        <div class="sf-lib__chipgroup" role="group" aria-label={t('lib.setup.group')}>
+        <div class="sf-lib__chipgroup" data-scroll-row role="group" aria-label={t('lib.setup.group')}>
           <Chip onPress={p.setupChip.onPress}>{p.setupChip.label}</Chip>
         </div>
       )}

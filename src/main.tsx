@@ -29,6 +29,8 @@ void import('./pwa/update').then((m) => m.registerServiceWorker(import.meta.env.
 const state = bypass ? 'installed' : detectInstallState(readInstallEnv());
 
 if (state === 'installed') {
+  // Phase 149: the opening animation plays over the empty #splash overlay while the app loads behind it (Classic: the player just removes the overlay).
+  void import('./ui/splash/player').then((m) => m.startSplash()).catch(() => document.getElementById('splash')?.remove());
   // The router, dataset and any gym client load only after this point.
   void import('./app/appearance').then((m) => m.loadAppearance());
   // The cached gym policy (none in standalone). Reads the device only; no network.
@@ -40,5 +42,6 @@ if (state === 'installed') {
     render(<Shell base={import.meta.env.BASE_URL} isDev={import.meta.env.DEV} />, root);
   });
 } else {
+  document.getElementById('splash')?.remove(); // the install gate is not an installed app: no opening animation
   void import('./pwa/InstallGate').then(({ InstallGate }) => render(<InstallGate state={state} />, root));
 }

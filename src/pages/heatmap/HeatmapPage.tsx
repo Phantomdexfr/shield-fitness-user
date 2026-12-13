@@ -149,7 +149,7 @@ export default function HeatmapPage() {
   return (
     <div class="sf-hm">
       {head}
-      <div class="sf-hm__chips" role="group" aria-label={t('hm.period.aria')}>
+      <div data-scroll-row class="sf-hm__chips" role="group" aria-label={t('hm.period.aria')}>
         {PERIOD_KINDS.map((k) => (
           <Chip key={k} selected={kind === k} onPress={() => pickKind(k)}>{t(`hm.period.${k}` as StringKey)}</Chip>
         ))}
@@ -159,7 +159,7 @@ export default function HeatmapPage() {
         <h2 class="sf-hm__label" role="status">{periodText(period)}</h2>
         <Button variant="secondary" aria-label={t('hm.next')} disabled={!canNext(period, today)} onPress={() => setShift(anchorShift + 1)}>{'>'}</Button>
       </div>
-      <div class="sf-hm__chips">
+      <div data-scroll-row class="sf-hm__chips">
         <Chip selected={compare} disabled={period.kind === 'all'} onPress={() => setCompare(!compare)}>{t('hm.compare')}</Chip>
       </div>
       {period.kind === 'all' && compare && <p class="sf-hm__note">{t('hm.compare.none')}</p>}

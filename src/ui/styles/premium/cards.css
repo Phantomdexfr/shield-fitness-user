@@ -1,0 +1,121 @@
+/* Phase 145-a: stat tiles are defined cards (docs/MILESTONE_15_PLAN.md 3.4). Premium layout only; Classic keeps the plain rules in
+   charts.css. The label and the number each sit in a slot of FIXED height on ONE line; their font size is set by the component
+   (fitLabel / fitNumber in src/shared/statFit.ts) and, for a huge number, the compact form. Nothing wraps, nothing breaks, nothing is cut.
+   Tiles in one row are equal width (the grids use equal columns) and equal height (grid stretch plus the same fixed slots). */
+:root[data-ux-layout='premium'] .sf-ch-stat {
+  min-width: 0;
+  min-height: 84px;
+  gap: var(--sp-1);
+}
+:root[data-ux-layout='premium'] .sf-ch-stat:has(.sf-ch-stat-large) {
+  min-height: 96px;
+}
+:root[data-ux-layout='premium'] .sf-ch-stat-label {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+:root[data-ux-layout='premium'] .sf-ch-stat-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  height: 34px;
+}
+:root[data-ux-layout='premium'] .sf-ch-stat-row.sf-ch-stat-large {
+  height: 46px;
+}
+:root[data-ux-layout='premium'] .sf-ch-stat-num {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+:root[data-ux-layout='premium'] .sf-ch-stat-unit {
+  flex: none;
+  white-space: nowrap;
+}
+/* Rows of tiles: equal columns whatever the text (the old auto-fit grid let a wide number widen its own column). */
+:root[data-ux-layout='premium'] .sf-pg__tiles {
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+}
+:root[data-ux-layout='premium'] .sf-pg__tiles > .sf-ch-stat {
+  align-self: stretch;
+}
+/* The label and the number sit at the same height in every tile of a row (the older tidy rule pushed them to the bottom, so a tile with a
+   change line looked different from one without). Extra lines, such as the change text, go below them. */
+:root[data-ux-layout='premium'] .sf-pg__tiles > .sf-ch-stat,
+:root[data-ux-layout='premium'] .sf-pg__hero > .sf-ch-stat {
+  justify-content: flex-start;
+}
+
+/* Phase 145-b: the Progress week card and the Weekly target control (docs/MILESTONE_15_PLAN.md 3.4). Premium layout only.
+   The week row is the ring on the left and a PLAIN stat block (label + number, no box) on the right, centred on the ring's middle;
+   the text lines below it start at the same left edge as the ring. Doubled class names beat the older `.sf-pg__week` grid rule. */
+:root[data-ux-layout='premium'] .sf-pg__week.sf-pg__week--plain {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: var(--sp-5);
+}
+:root[data-ux-layout='premium'] .sf-pg__week--plain > :first-child {
+  justify-self: start;
+}
+:root[data-ux-layout='premium'] .sf-pg__wkstat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-pg__wkstat-label {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+:root[data-ux-layout='premium'] .sf-pg__wkstat-num {
+  display: block;
+  height: 46px;
+  line-height: 46px;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+/* Weekly target: "From my routine" full width, then 1-7 as an equal grid (4 + 3). Nothing scrolls sideways. */
+:root[data-ux-layout='premium'] .sf-pg__target {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-pg__target-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-pg__target .sf-chip {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  justify-content: center;
+  padding-inline: var(--sp-2);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+:root[data-ux-layout='premium'] .sf-pg__target .sf-chip__label {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}

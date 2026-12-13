@@ -47,7 +47,7 @@ export default function RemindersPage() {
       </div>
       <div class="sf-st__row">
         <span class="sf-st__label">{t('rm.days')}</span>
-        <div class="sf-st__chips">
+        <div data-scroll-row class="sf-st__chips">
           {[0, 1, 2, 3, 4, 5, 6].map((d) => (
             <Chip
               key={d}

@@ -61,6 +61,13 @@ const restProgress = (timer: RestTimer, now: number): number => {
 const kg = (n: number | null | undefined): string => `${n ?? 0} kg`;
 
 /** One set row as text: "60 kg x 10", "12 reps" (bodyweight) or the cardio parts. */
+/** Phase 142: one wheel label in ONE fixed one-line slot. It shrinks (15 -> 14 px) to fit; if it still does not fit, the shorter label is shown. Never wraps, never cut. */
+function WheelLabel({ text, short }: { text: string; short?: string }) {
+  const fit = useFitText<HTMLSpanElement>({ parts: [text], lines: 1, steps: LINE_STEPS });
+  const shown = !fit.fits && short ? short : fit.text || text;
+  return <span ref={fit.ref} class="sf-rt__meta sf-lg__wlabel" style={{ fontSize: `${fit.px}px` }}>{shown}</span>;
+}
+
 export function setLine(s: SetLog, assisted = false): string {
   if (s.seconds !== undefined && s.reps == null && !s.distanceM && !s.incline && !s.calories && s.seconds < 600) {
     const time = s.seconds < 60 ? t('lg.c.clock', { n: clockSeconds(s.seconds) }) : t('lg.c.clockm', { n: clockSeconds(s.seconds) });
@@ -332,7 +339,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
         <div class="sf-lg__entry" data-tour="logger-entry">
           <div class={`sf-lg__pair${wheels ? ' sf-lg__pair--wheels' : ''}`}>
             <div class="sf-lg__field">
-              <span class="sf-rt__meta">{wLabel}</span>
+              {wheels ? <WheelLabel text={wLabel} {...(info.perHand && !assisted ? { short: t('lg.weight.hand.short') } : {})} /> : <span class="sf-rt__meta">{wLabel}</span>}
               {wheels ? (
                 <WheelPicker class="sf-lg__wheel" {...(focusMode ? { rows: 3 } : {})} label={wLabel} {...loggerWheel(draft.weightKg, step, MAX_KG, 'weight')} format={(v) => (v === 0 && bw ? zeroText : String(v))} onChange={(v) => edit({ weightKg: v })} />
               ) : (
@@ -340,7 +347,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
               )}
             </div>
             <div class="sf-lg__field">
-              <span class="sf-rt__meta">{t('lg.reps')}</span>
+              {wheels ? <WheelLabel text={t('lg.reps')} /> : <span class="sf-rt__meta">{t('lg.reps')}</span>}
               {wheels ? (
                 <WheelPicker class="sf-lg__wheel" {...(focusMode ? { rows: 3 } : {})} label={t('lg.reps')} {...loggerWheel(draft.reps, 1, MAX_REPS, 'reps')} onChange={(v) => edit({ reps: v })} />
               ) : (
@@ -367,7 +374,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
             </>
           )}
           {pin(<Button icon="plus" onPress={log}>{t('lg.log')}</Button>)}
-          <div class="sf-rt__row">
+          <div class="sf-rt__row sf-lg__tools">
             {ramp.length > 0 && item.sets.length === 0 && <Button variant="secondary" onPress={doRamp}>{t('lg.ramp')}</Button>}
             {plateOn && <Button variant="secondary" onPress={() => setPlates(true)}>{t('lg.plates')}</Button>}
           </div>

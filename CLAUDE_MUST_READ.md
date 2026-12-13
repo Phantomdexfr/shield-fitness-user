@@ -1,4 +1,8 @@
+> **DONE (2026-12-13): Phase 149 "Opening animations" (all 17, from the owner's splash pack).** 149-a (1-4, player, rotation), 149-b (5-12) and 149-c (13-17) are done; no next phase. Read `PHASES.md` Phase 149 and the Log entry before touching `src/ui/splash/`. Adding an 18th = one entry in `src/ui/splash/anims.ts` + its rules in `splash.css` (the rotation wraps at the registry length).
+
 > **LIVE SINCE NOV 2026: read `LAUNCH_STATUS.md` (repo root) before anything else.** It lists what is deployed, what was tested on real devices, the launch bugs and fixes, and how to ship changes. It overrides older notes below.
+
+> **PLANNED (2026-12-13): Milestone 15 "Fit and finish II", User app Phases 142-148 (docs only so far, nothing built).** Read `docs/MILESTONE_15_PLAN.md` (the frozen spec) before any phase of this milestone; entries are in `PHASES.md` Milestone 15. Start at Phase 142. All UI changes are Premium only; Classic is never removed or restyled. The owner said: NO new animations or gestures.
 
 > **PLANNED (2026-12-12): Milestone 14 "Fit and finish", User app Phases 133-141 (docs only so far, nothing built).** Read `docs/MILESTONE_14_PLAN.md` (the frozen spec) before any phase of this milestone; entries are in `PHASES.md` Milestone 14. Start at Phase 133. All UI changes are Premium only; Classic is never removed or restyled.
 

@@ -5,7 +5,7 @@ import { Collapsible, Card, Chip, EmptyState, PullToRefresh, SubPageHeader, Row 
 import { useUx } from '../../ui/useUx';
 import { BarChart, HeatGrid, LineChart, Ring, StatTile, type BarDatum } from '../../ui/charts';
 import { useFeature } from '../../app/flags';
-import { dayLabel } from '../../shared/chartMath';
+import { dayLabel, fmtNum } from '../../shared/chartMath';
 import { loadHub, writeOwnTarget, type HubData } from '../../data/repos/progress';
 import { goBack } from '../../app/navBack';
 import { syncNow } from '../../data/repos/gymLink';
@@ -14,13 +14,14 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; dat
 
 const TARGETS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-function WeekCard({ data, onTarget }: { data: HubData; onTarget: (n: number | null) => void }) {
+export function WeekCard({ data, onTarget }: { data: HubData; onTarget: (n: number | null) => void }) {
+  const premium = useUx('layout') === 'premium';
   const c = data.consistency;
   const left = Math.max(0, c.target - c.thisWeek);
   return (
     <Card as="section" class="sf-pg__card" aria-label={t('prog.week.title')}>
       <h2 class="sf-pg__h">{t('prog.week.title')}</h2>
-      <div class="sf-pg__week">
+      <div class={premium ? 'sf-pg__week sf-pg__week--plain' : 'sf-pg__week'}>
         <Ring
           title={t('prog.week.of', { n: c.thisWeek, target: c.target })}
           value={c.thisWeek}
@@ -30,18 +31,38 @@ function WeekCard({ data, onTarget }: { data: HubData; onTarget: (n: number | nu
           summary={t('prog.week.of', { n: c.thisWeek, target: c.target })}
           centre={<span class="sf-ch-ringnum">{t('prog.week.centre', { n: c.thisWeek, target: c.target })}</span>}
         />
-        <StatTile label={t('prog.streak.label')} value={c.streak} />
+        {premium ? (
+          // Phase 145-b: a plain stat block (label + number), not a card inside the card; centred on the ring.
+          <div class="sf-pg__wkstat" role="group" aria-label={`${t('prog.streak.label')}: ${fmtNum(c.streak)}`}>
+            <span class="sf-pg__wkstat-label">{t('prog.streak.label')}</span>
+            <span class="sf-pg__wkstat-num" aria-hidden="true">{fmtNum(c.streak)}</span>
+          </div>
+        ) : (
+          <StatTile label={t('prog.streak.label')} shortLabel={t('prog.streak.short')} value={c.streak} />
+        )}
       </div>
       <p class="sf-rt__meta">{c.keptNow ? t('prog.week.kept') : t('prog.week.left', { n: left })}</p>
       {c.graceUsed && <p class="sf-rt__meta">{t('prog.streak.grace')}</p>}
       <p class="sf-lib__note">{t('prog.streak.note')}</p>
       <h3 class="sf-pg__h3">{t('prog.target.title')}</h3>
-      <div class="sf-rt__chips" role="group" aria-label={t('prog.target.title')}>
-        <Chip selected={data.ownTarget === null} onPress={() => onTarget(null)}>{t('prog.target.auto')}</Chip>
-        {TARGETS.map((n) => (
-          <Chip key={n} selected={data.ownTarget === n} onPress={() => onTarget(n)}>{t('prog.target.n', { n })}</Chip>
-        ))}
-      </div>
+      {premium ? (
+        // Phase 145-b: an equal-width control, no sideways scroll: "From my routine" on its own full-width row, then 1-7 in an equal grid.
+        <div class="sf-pg__target" role="group" aria-label={t('prog.target.title')}>
+          <Chip class="sf-pg__target-auto" selected={data.ownTarget === null} onPress={() => onTarget(null)}>{t('prog.target.auto')}</Chip>
+          <div class="sf-pg__target-grid">
+            {TARGETS.map((n) => (
+              <Chip key={n} class="sf-pg__target-n" aria-label={t('prog.target.n', { n })} selected={data.ownTarget === n} onPress={() => onTarget(n)}>{String(n)}</Chip>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div class="sf-rt__chips" role="group" aria-label={t('prog.target.title')}>
+          <Chip selected={data.ownTarget === null} onPress={() => onTarget(null)}>{t('prog.target.auto')}</Chip>
+          {TARGETS.map((n) => (
+            <Chip key={n} selected={data.ownTarget === n} onPress={() => onTarget(n)}>{t('prog.target.n', { n })}</Chip>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }
@@ -79,8 +100,8 @@ export default function ProgressHub() {
       {head}
       {premium && d.hasSessions && (
         <div class="sf-pg__hero" data-hook="pg-hero">
-          <StatTile label={t('prog.hero.workouts')} value={totalSessions} large />
-          <StatTile label={t('prog.hero.volume')} value={Math.round(totalVolume)} unit="kg" large />
+          <StatTile label={t('prog.hero.workouts')} shortLabel={t('prog.hero.workouts.short')} value={totalSessions} large />
+          <StatTile label={t('prog.hero.volume')} shortLabel={t('prog.hero.volume.short')} value={Math.round(totalVolume)} unit="kg" large />
         </div>
       )}
       {!d.hasSessions && (tidy ? <div class="sf-pg__empty"><EmptyState icon="barbell" title={t('prog.empty.title')} hint={t('prog.empty.body')} /></div> : <EmptyState icon="barbell" title={t('prog.empty.title')} hint={t('prog.empty.body')} />)}
@@ -126,9 +147,7 @@ export default function ProgressHub() {
         </>
       )}
       <div class="sf-pg__links">
-        <Row href="/progress/body">{t('prog.links.body')}</Row>
         <Row href="/goals">{t('prog.links.goals')}</Row>
-        <Row href="/intake">{t('prog.links.intake')}</Row>
         <Row href="/progress/photos">{t('prog.links.photos')}</Row>
         <Row href="/progress/records">{t('prog.links.records')}</Row>
         <Row href="/history">{t('prog.links.history')}</Row>

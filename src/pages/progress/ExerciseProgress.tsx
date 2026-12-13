@@ -54,8 +54,8 @@ export default function ExerciseProgress() {
       />
       <LineChart title={t(CHART[metric])} series={series} unit={metric === 'reps' ? undefined : 'kg'} emptyText={t('prog.ex.empty.chart')} />
       <div class="sf-pg__tiles">
-        <StatTile label={t('prog.ex.best.weight')} value={s.bestWeight ?? '–'} {...(s.bestWeight != null ? { unit: 'kg' } : {})} />
-        <StatTile label={t('prog.ex.best.e1rm')} value={s.bestE1rm ?? '–'} {...(s.bestE1rm != null ? { unit: 'kg' } : {})} />
+        <StatTile label={t('prog.ex.best.weight')} shortLabel={t('prog.ex.best.weight.short')} value={s.bestWeight ?? '–'} {...(s.bestWeight != null ? { unit: 'kg' } : {})} />
+        <StatTile label={t('prog.ex.best.e1rm')} shortLabel={t('prog.ex.best.e1rm.short')} value={s.bestE1rm ?? '–'} {...(s.bestE1rm != null ? { unit: 'kg' } : {})} />
         <StatTile label={t('prog.ex.sessions')} value={s.sessions} />
       </div>
       {d.plateau && <Card as="section" class="sf-pg__card"><p class="sf-lib__note">{t('prog.ex.plateau')}</p></Card>}

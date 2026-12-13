@@ -46,3 +46,12 @@ const { chromium } = require('playwright');
 ```
 Handy selectors: Segmented = `[role=radio]`, Toggle/Switch = `[role=switch]` (`aria-checked`), collapsible bar = `button.sf-sec__bar[aria-expanded]`. The style switches are root attributes `data-ux-<key>` (Phase 96); to test Classic click Settings -> Appearance -> Classic or set `localStorage['sf.ux']='000000000'` before load.
 Only claim what the script printed. A dev-server check is NOT a phone: keep the standing gaps.
+
+## The symmetry checker (Phase 146): `scripts/symmetry-check.mjs`
+A repeatable sweep over EVERY route (from `src/app/routes.ts`, params filled from seeded data) at 360 and 390 px, Premium, plus the sheets that open from a button (up to 4 safe buttons per route; labels like delete, reset, finish, sign out are never pressed). It seeds through the app's own repos (finished and open sessions, body readings, a goal, a routine), collects rectangles and runs the pure rules of `src/shared/symmetry.ts` (loaded through the dev server): (a) equal sibling size in a row, (b) a word or number broken across lines (hyphens and slashes are allowed break points), (c) ellipsis or clamp, (d) content clipped sideways outside a `data-scroll-row`, (e) tap target under 44 px, (f) one screen in three states keeping one height (workout header over 3 exercise names, Log set button over 3 weights).
+```bash
+cd <project> && (npx vite --port 5199 --host 127.0.0.1 > ../vite.log 2>&1 &) ; sleep 6     # dev server only, never a build
+nohup node scripts/symmetry-check.mjs --out /tmp/somewhere/outside/the/project > /tmp/somewhere/run.log 2>&1 &   # about 15 minutes: run in the background, poll the log
+pkill -f "vite --port"
+```
+Output in `--out`: `symmetry-report.md` (table: route, width, rule, element, expected, found) and `symmetry-report.json` (open, allowed, not checked). Options: `--only /progress` (one route prefix), `--widths 360`, `--no-sheets`, `--buttons 2`. Intentional exceptions go in `scripts/symmetry-allow.json`, each with a written reason (an entry without one is ignored). An intended sideways row carries `data-scroll-row`. Playwright is read from the global node_modules (not a project dependency). Full-page loads show the tour, so the script skips it and moves between routes inside the app (pushState).

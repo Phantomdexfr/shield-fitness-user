@@ -95,7 +95,7 @@ export default function QuickWorkoutPage() {
       {header}
       <div class="sf-rt__block">
         <h2 class="sf-rt__h">{t('db.q.minutes')}</h2>
-        <div class="sf-rt__chips">
+        <div data-scroll-row class="sf-rt__chips">
           {QUICK_MINUTES.map((m) => <Chip key={m} selected={minutes === m} onPress={() => setMinutes(m)}>{t('db.time.min', { n: m })}</Chip>)}
         </div>
       </div>

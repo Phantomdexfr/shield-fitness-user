@@ -11,6 +11,7 @@ export const PREMIUM_ICON: Readonly<Record<string, IconName>> = {
   'me.photos': 'camera',
   'me.goals': 'target',
   'me.intake': 'drop',
+  'me.body': 'scales',
   'me.badges': 'medal',
   'me.gym': 'buildings',
   'me.settings': 'gear',

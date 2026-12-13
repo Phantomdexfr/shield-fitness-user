@@ -1,0 +1,98 @@
+{
+  "_help": "Intentional exceptions to the symmetry checker (scripts/symmetry-check.mjs). Each entry needs a written reason or it is ignored. rule: sibling-size | broken-token | ellipsis | clipped | tap-size | state-change (omit for any). route: part of the route text (omit for any). element: part of the element locator in the report (omit for any).",
+  "entries": [
+    {
+      "rule": "tap-size",
+      "element": "sf-pagetip",
+      "reason": "Phase 124 header 'i' button: drawn 32 px so it fits the header band, tap area is 44 px through ::after (inset -6 px). Owner-approved layout; the checker measures the box, not the ::after."
+    },
+    {
+      "rule": "sibling-size",
+      "element": "\"Log set\"",
+      "reason": "Phase 136-b pinned bar: 'All exercises' is as wide as its fixed label and 'Log set' takes the rest, so neither follows the weight or reps. Heights are equal (56 px). Owner-approved mockup A1 (Phase 135)."
+    },
+    {
+      "rule": "tap-size",
+      "element": "\"Try ",
+      "reason": "Phase 136-b suggestion chip: kit chip height 36 px (--size-chip) with a 44 px tap area through ::after (inset calc((36px - 44px) / 2)). Owner-approved (Phase 135)."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/session/seedo1 [sheet: Plates]",
+      "element": "sf-chip",
+      "reason": "Plate chips are label-sized ('1.25 kg' to '25 kg') in a sideways-scrolling row (data-scroll-row, Phase 114). Equal widths would make the short labels wide for nothing."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/library",
+      "element": "sf-chip",
+      "reason": "Library filter and equipment chips are label-sized in sideways-scrolling rows (data-scroll-row, Phase 114): 'Bodyweight' and 'Full gym' differ by design; heights are equal (36 px)."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/anatomy",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/atlas",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/heatmap",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/progress/recap",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/routine/new",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/schedule",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/settings/reminders",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/progress/records",
+      "element": "sf-chip",
+      "reason": "Label-sized chips in a sideways-scrolling row (data-scroll-row): short and long labels differ by design; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/anatomy",
+      "element": "sf-btn--secondary",
+      "reason": "Anatomy view-mode buttons sit in a sideways-scrolling row (data-scroll-row) and are label-sized; heights are equal."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/exercise/",
+      "element": "sf-btn--primary",
+      "reason": "Primary action plus the 44 px \"...\" icon button (Phase 106 action menu): different widths by design; heights are now equal."
+    },
+    {
+      "rule": "broken-token",
+      "route": "/settings/credits",
+      "element": "sf-st__link",
+      "reason": "A long source URL cannot fit one line at 360 px; breaking it is the only alternative to sideways overflow."
+    }
+  ]
+}

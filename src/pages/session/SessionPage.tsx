@@ -481,6 +481,7 @@ export default function SessionPage() {
     setKeep('drop');
     setFinishOpen(true);
   };
+  const openAdd = () => { setQ(''); setPickMuscle([]); setAddOpen(true); };
   const removeIdx = confirmRemove;
   const removing = removeIdx !== null ? sorted[removeIdx] : undefined;
 
@@ -513,7 +514,8 @@ export default function SessionPage() {
         </Card>
       )}
 
-      {!ended && <Button icon="plus" data-tour="session-add" onPress={() => { setQ(''); setPickMuscle([]); setAddOpen(true); }}>{t('fs.add')}</Button>}
+      {/* Phase 142 (Premium): with exercises on the page, Add exercise sits in the bottom block (secondary). With none it stays here, primary. */}
+      {!ended && (!sumOn || sess.items.length === 0) && <Button icon="plus" data-tour="session-add" onPress={openAdd}>{t('fs.add')}</Button>}
 
       {undo && (
         <div class="sf-rt__undo" role="status">
@@ -555,6 +557,8 @@ export default function SessionPage() {
           {shelf.length >= 2 && <Button variant="secondary" onPress={() => commit(bringAllBack(sess))}>{t('fs.bringall')}</Button>}
         </Collapsible>
       )}
+
+      {!ended && sumOn && sess.items.length > 0 && <Button variant="secondary" icon="plus" data-tour="session-add" onPress={openAdd}>{t('fs.add')}</Button>}
 
       {/* Phase 136-b (Premium): Logger options is the last thing on the page. */}
       {sumOn && options}

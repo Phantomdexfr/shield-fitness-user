@@ -131,6 +131,22 @@
   /* Overlays and soft washes (translucent fills, used by sheets, chips, badges) */
   --scrim: rgba(0, 0, 0, 0.62);
   --gold-wash: rgba(212, 175, 55, 0.12);
+  /* Phase 149: opening animation (src/ui/splash). Colours the splash needs that no other token holds. */
+  --splash-flash: radial-gradient(circle at 50% 45%, #fff6d0, rgba(212, 175, 55, 0.53) 20%, transparent 55%);
+  --splash-shine: linear-gradient(110deg, transparent 42%, rgba(255, 251, 232, 0.8) 50%, transparent 58%);
+  --splash-glow: rgba(212, 175, 55, 0.67);
+  /* Phase 149-b: animations 5-12 */
+  --splash-black: #000000;
+  --splash-door: repeating-linear-gradient(var(--bg-card) 0 26px, var(--line) 26px 29px);
+  --splash-halo: repeating-conic-gradient(from 0deg at 50% 43%, rgba(212, 175, 55, 0.15) 0 7deg, transparent 7deg 20deg);
+  /* Phase 149-c: animations 13-17 (the SVG ones): spears, sparks, the roaring lion's mouth and eyes */
+  --splash-spear-head: #c9a14e;
+  --splash-spear-shaft: #b8924a;
+  --splash-spark: #fff0b8;
+  --splash-mouth: #240b05;
+  --splash-tongue: #a4402a;
+  --splash-eye: #fff3b0;
+  --splash-eye-glow: #ffcc33;
   --ok-wash: rgba(127, 176, 105, 0.14);
   --warn-wash: rgba(224, 160, 58, 0.14);
   --danger-wash: rgba(200, 68, 47, 0.16);

@@ -211,7 +211,7 @@ export default function AnatomyPage() {
         {gs.length > 0 && (
           <>
             <p class="sf-anat__meta">{t('an.info.groups')}</p>
-            <div class="sf-anat__chips">
+            <div data-scroll-row class="sf-anat__chips">
               {gs.map((g) => (
                 <Chip key={g.gi} onPress={() => { setGroup(g.gi); setPart(-1); setFocused(true); }}>{info.g[g.gi]![0]} · {g.count}</Chip>
               ))}
@@ -303,13 +303,13 @@ export default function AnatomyPage() {
             {tab === 'layers' && (
               <>
                 <h3 class="sf-anat__h">{t('an.layers.presets')}</h3>
-                <div class="sf-anat__chips">
+                <div data-scroll-row class="sf-anat__chips">
                   {PRESET_IDS.map((id: PresetId) => (
                     <Button key={id} variant="secondary" onPress={() => setVis(presetVisible(id))}>{t(`an.preset.${id}` as StringKey)}</Button>
                   ))}
                 </div>
                 <h3 class="sf-anat__h">{t('an.layers.systems')}</h3>
-                <div class="sf-anat__chips">
+                <div data-scroll-row class="sf-anat__chips">
                   {SYSTEMS.map((s, i) =>
                     counts[i] ? (
                       <Chip key={s.id} selected={!!visible[i]} onPress={() => toggleSystem(i)}>

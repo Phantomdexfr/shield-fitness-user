@@ -19,7 +19,7 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
 
 function WeekdayChips({ value, onChange, weekStart }: { value: number[]; onChange: (v: number[]) => void; weekStart: WeekStart }) {
   return (
-    <div class="sf-rt__chips">
+    <div data-scroll-row class="sf-rt__chips">
       {weekdayOrder(weekStart).map((d) => (
         <Chip key={d} selected={value.includes(d)} aria-label={`${t('rb.wd.label')} ${t(`rb.wd.${d}` as StringKey)}`} onPress={() => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => a - b))}>
           {t(`rb.wd.${d}` as StringKey)}
@@ -43,7 +43,7 @@ function CycleEditor({ pattern, start, onPattern, onStart }: { pattern: CycleTil
         ))}
       </div>
       <p class="sf-lib__note">{t('sc.cycle.presets')}</p>
-      <div class="sf-rt__chips">
+      <div data-scroll-row class="sf-rt__chips">
         {Object.entries(CYCLE_PRESETS).map(([name, p]) => (
           <Chip key={name} selected={p.join('') === pattern.join('')} onPress={() => onPattern([...p])}>{name}</Chip>
         ))}
@@ -57,7 +57,7 @@ function SubCard({ title, value, onChange, weekStart }: { title: string; value: 
   return (
     <Card tone="raised" class="sf-sc__card">
       <h3 class="sf-rt__h">{title}</h3>
-      <div class="sf-rt__chips">
+      <div data-scroll-row class="sf-rt__chips">
         <Chip selected={value.kind === 'weekdays'} onPress={() => onChange({ ...value, kind: 'weekdays' })}>{t('sc.mode.weekdays')}</Chip>
         <Chip selected={value.kind === 'cycle'} onPress={() => onChange({ ...value, kind: 'cycle' })}>{t('sc.mode.cycle')}</Chip>
       </div>
@@ -142,7 +142,7 @@ export default function ScheduleEditPage() {
     <section class="sf-page-body sf-rt">
       <SubPageHeader title={t('sc.title')} onBack={leave} />
       <h2 class="sf-ex__h">{t('sc.q')}</h2>
-      <div class="sf-rt__chips" role="radiogroup" aria-label={t('sc.q')}>
+      <div data-scroll-row class="sf-rt__chips" role="radiogroup" aria-label={t('sc.q')}>
         {MODES.map((m) => (
           <Chip key={m} role="radio" selected={draft.mode === m} onPress={() => set({ mode: m })}>{t(`sc.mode.${m}` as StringKey)}</Chip>
         ))}

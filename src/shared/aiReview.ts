@@ -6,7 +6,7 @@ import { e1rm, e1rmDisplay } from './engine/oneRm';
 import { effectiveSets } from './history';
 import { isWorking, sessionStats, type EngineSet } from './engine/sessionStats';
 import { sessionPRs } from './pr';
-import { refId, type Session, type SessionItem, type SetLog, type SkipReason } from './session';
+import { performedOrder, refId, type Session, type SessionItem, type SetLog, type SkipReason } from './session';
 import { kgToLb, roundKg } from './units';
 
 export const AI_MAX_CHARS = 12_000;
@@ -292,7 +292,7 @@ const metricLabel = (metric: string): string => (metric === 'e1rm' ? 'e1RM' : me
 
 function sessionText(s: Session, h: AiHistory, o: AiReviewOptions): string {
   const st = sessionStatsOf(s, h.bodyKg);
-  const items = [...s.items].sort((a, b) => a.order - b.order);
+  const items = performedOrder(s.items);
   const day = dayOfSession(s);
   const head = [
     ...headerLines(o),
@@ -388,8 +388,7 @@ function rangeText(from: DayKey, to: DayKey, h: AiHistory, o: AiReviewOptions): 
   const detail: string[] = [];
   if (!tooMany) {
     for (const s of inRange) {
-      const bits = [...s.items]
-        .sort((a, b) => a.order - b.order)
+      const bits = performedOrder(s.items)
         .filter((it) => workingOf(it).length > 0)
         .map((it) => {
           const top = topSet(it);

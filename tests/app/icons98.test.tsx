@@ -16,7 +16,7 @@ const firstD = (svg: string) => /\sd="([^"]+)"/.exec(svg)?.[1];
 // The classic mapping exactly as it was before Phase 98 (frozen copy). Changing a classic icon fails this test on purpose.
 const CLASSIC_ME = {
   'me.history': 'check', 'me.progress': 'barbell', 'me.records': 'plus-square', 'me.recap': 'image', 'me.photos': 'image',
-  'me.goals': 'check', 'me.intake': 'plus', 'me.badges': 'user-circle', 'me.gym': 'user-circle', 'me.settings': 'info',
+  'me.goals': 'check', 'me.body': 'person-simple', 'me.intake': 'plus', 'me.badges': 'user-circle', 'me.gym': 'user-circle', 'me.settings': 'info',
 };
 const CLASSIC_SETTINGS = {
   account: 'user-circle', training: 'barbell', 'workout-flow': 'check', body: 'info', appearance: 'image', mode: 'magnifying-glass',

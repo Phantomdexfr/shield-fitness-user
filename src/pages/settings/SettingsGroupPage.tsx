@@ -50,6 +50,7 @@ export function rowsFor(slug: string): RowSpec[] {
         { kind: 'toggle', pref: 'flow.keepAwake', label: t('st.flow.keepAwake') },
         { kind: 'toggle', pref: 'flow.focusView', label: t('st.flow.focusView'), hint: t('st.flow.focusView.hint') },
         { kind: 'logger' },
+        { kind: 'toggle', pref: 'flow.wheelLock', label: t('st.flow.wheelLock'), hint: t('st.flow.wheelLock.hint') },
         { kind: 'note', text: t('st.later') },
       ];
     case 'body':

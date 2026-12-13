@@ -197,7 +197,7 @@ export default function AtlasPage() {
 
       <section class="sf-atlas__list" aria-label={t('atlas.listTitle')}>
         <Input label={t('atlas.search')} hint={t('atlas.search.ph')} {...{ type: 'search', value: query, autoComplete: 'off' }} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
-        <div class="sf-atlas__chips" role="group" aria-label={t('atlas.regions')}>
+        <div data-scroll-row class="sf-atlas__chips" role="group" aria-label={t('atlas.regions')}>
           {(['all', ...REGIONS] as const).map((r) => (
             <Chip key={r} selected={region === r} onPress={() => setRegion(r)}>{regionLabel(r)}</Chip>
           ))}
@@ -238,13 +238,13 @@ export default function AtlasPage() {
             {same.length > 0 && (
               <>
                 <h3 class="sf-atlas__h">{t('atlas.sameArea')}</h3>
-                <div class="sf-atlas__chips">{same.map((r) => <Chip key={r.muscleId} onPress={() => pickUnit(r.muscleId)}>{r.name}</Chip>)}</div>
+                <div data-scroll-row class="sf-atlas__chips">{same.map((r) => <Chip key={r.muscleId} onPress={() => pickUnit(r.muscleId)}>{r.name}</Chip>)}</div>
               </>
             )}
             {row.seeAlso.length > 0 && (
               <>
                 <h3 class="sf-atlas__h">{t('atlas.see')}</h3>
-                <div class="sf-atlas__chips">
+                <div data-scroll-row class="sf-atlas__chips">
                   {row.seeAlso.map((id) => { const o = rowById(id); return o ? <Chip key={id} onPress={() => pickUnit(id)}>{o.name}</Chip> : null; })}
                 </div>
               </>

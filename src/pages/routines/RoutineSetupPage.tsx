@@ -100,7 +100,7 @@ export default function RoutineSetupPage() {
 
       <section class="sf-rt__block" aria-label={t('rb.split')}>
         <h2 class="sf-ex__h">{t('rb.split')}</h2>
-        <div class="sf-rt__chips">
+        <div data-scroll-row class="sf-rt__chips">
           {SPLIT_STYLES.map((s) => (
             <Chip key={s} selected={split === s} onPress={() => pickSplit(s)}>{t(`rb.split.${s}` as StringKey)}</Chip>
           ))}

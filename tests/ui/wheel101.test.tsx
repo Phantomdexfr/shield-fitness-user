@@ -7,6 +7,7 @@ import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, test } from 'vitest';
 import { NumberRow, WheelPicker } from '../../src/ui/components';
 import { applyUx } from '../../src/app/appearance';
+import { writePref } from '../../src/data/repos/prefs';
 import { DEFAULT_SWITCHES, allSwitches } from '../../src/shared/ux';
 
 const host = document.createElement('div');
@@ -110,11 +111,13 @@ describe('wheel CSS', () => {
   });
 });
 
-// Phase 114: with Tidy layout ON a wheel is idle (the page scrolls through it) until a tap arms it; OFF = as before.
-describe('WheelPicker arming (ux.tidy)', () => {
+// Phase 114 + 142: with Tidy layout ON and the lock setting ON (flow.wheelLock) a wheel is idle until a tap arms it; the lock is OFF by default.
+describe('WheelPicker arming (ux.tidy + flow.wheelLock)', () => {
   test('idle at first, a tap arms it, Tidy off has no idle state', async () => {
     applyUx(DEFAULT_SWITCHES);
+    await writePref('flow.wheelLock', true);
     await mount(<WheelPicker label="Rest" value={10} min={0} max={20} onChange={() => {}} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(q('.sf-wheel').className).toContain('sf-wheel--idle');
     await act(async () => { (host.querySelectorAll('.sf-wheel__item')[12] as HTMLElement).click(); });
     expect(q('.sf-wheel').className).toContain('sf-wheel--armed');

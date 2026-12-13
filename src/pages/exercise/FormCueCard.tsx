@@ -15,7 +15,7 @@ export function FormCueCard({ card, onDismiss }: FormCueCardProps) {
   return (
     <section class="sf-cue" aria-label={t('ex.cue.title')}>
       <h2 class="sf-ex__h">{t('ex.cue.title')}</h2>
-      <ul class="sf-cue__track" tabIndex={0} role="group" aria-label={t('ex.cue.region')}>
+      <ul data-scroll-row class="sf-cue__track" tabIndex={0} role="group" aria-label={t('ex.cue.region')}>
         {card.slides.map((s, i) => {
           if (s.kind === 'cue') cueN += 1;
           return (

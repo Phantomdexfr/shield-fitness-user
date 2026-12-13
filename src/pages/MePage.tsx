@@ -28,6 +28,7 @@ export const ME_LINKS: readonly MeLink[] = [
   { to: '/progress/recap', key: 'me.recap', icon: 'image', feature: 'year_review' },
   { to: '/progress/photos', key: 'me.photos', icon: 'image', feature: 'progress_photos' },
   { to: '/goals', key: 'me.goals', icon: 'check', feature: 'goals' },
+  { to: '/progress/body', key: 'me.body', icon: 'person-simple', feature: 'body_stats' },
   { to: '/intake', key: 'me.intake', icon: 'plus', feature: 'intake' },
   { to: '/profile/muscles', key: 'me.badges', icon: 'user-circle', feature: 'muscle_badges' },
   { to: '/gym', key: 'me.gym', icon: 'user-circle', feature: null, anyOf: ['membership', 'attendance_qr', 'inbox', 'requests'] },

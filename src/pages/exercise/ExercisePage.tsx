@@ -179,7 +179,7 @@ export default function ExercisePage() {
   return (
     <section class="sf-page-body sf-ex">
       <SubPageHeader title={row.name} onBack={back} backLabel={t('ex.back')} />
-      <div class="sf-ex__chips">
+      <div data-scroll-row class="sf-ex__chips">
         {row.custom ? <Badge tone="gold">{t('ex.custom')}</Badge> : <Badge>{nice(row.category)}</Badge>}
         {row.subCategory && <Badge>{nice(row.subCategory)}</Badge>}
         <Badge>{nice(row.kind)}</Badge>

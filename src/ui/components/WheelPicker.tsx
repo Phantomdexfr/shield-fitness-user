@@ -5,9 +5,11 @@ import { WHEEL_ITEM_PX, WHEEL_ROWS, indexAtScroll, nearestIndex, scrollForIndex,
 import { tick } from './haptics';
 import { cx } from './util';
 import { useUx } from '../useUx';
+import { usePref } from '../../data/usePref';
 
 // Phase 114 (ux.tidy): a swipe that starts on a wheel used to be swallowed by it, so the page could not be scrolled from there.
-// With Tidy layout on, a wheel only spins after a tap (it is "armed", gold ring) and lets go again after a few idle seconds.
+// Phase 142: wheels are live by default. Only when the device pref `flow.wheelLock` is ON (Settings -> Workout flow) does a wheel
+// wait for a tap (it is "armed", gold ring) and let go again after a few idle seconds.
 const ARM_MS = 3500;
 
 export interface WheelPickerProps {
@@ -31,7 +33,9 @@ export function WheelPicker({ value, onChange, min, max, step = 1, format = Stri
   const ref = useRef<HTMLDivElement>(null);
   const last = useRef(idx);
   const fromScroll = useRef(false);
-  const tidy = useUx('tidy') === 'premium';
+  const tidyStyle = useUx('tidy') === 'premium';
+  const [lockPref] = usePref<boolean>('flow.wheelLock');
+  const tidy = tidyStyle && lockPref === true;
   const [armed, setArmed] = useState(false);
   const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arm = () => {

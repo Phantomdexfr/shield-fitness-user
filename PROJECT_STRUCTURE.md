@@ -356,6 +356,8 @@ shield-fitness-user/
 - `src/pages/aiReview/AiReviewSheet.tsx` (preview sheet: editable text, include options, units, intro, Copy, Share), `RangeSheet.tsx` (period picker), `copyText.ts` (Clipboard API, select-all fallback, share check) (Phase 40)
 - Buttons added in place: `SessionViewPage.tsx` (Copy for AI review: summary and every history entry), `HistoryPage.tsx` (Review a period), `ExercisePage.tsx` (Copy this lift's progress); all gated by `ai_review_export` (Phase 40)
 - `tests/shared/aiReview.test.ts` (38 tests) (Phase 40)
+- `tests/shared/aiReviewOrder144.test.ts`: `performedOrder` and the AI review in performed order (Phase 144)
+- `src/shared/statFit.ts` (pure): `compactIndian`, `fitNumber`, `fitLabel` and the size steps for one-line stat tile text (Phase 145-a); `src/ui/styles/premium/cards.css`: Premium stat tile slots and equal columns (Phase 145-a); `tests/ui/statTile145.test.tsx` (Phase 145-a)
 - `contract/fixtures/aireview_session.json`, `aireview_range.json`, `aireview_exercise.json`, `aireview_trim.json`, `aireview_privacy.json` (Phase 40)
 
 ## Phase 41 notes: plan envelope + encryption (pure; contract: two new fixture files)
@@ -565,6 +567,8 @@ shield-fitness-user/
 - `tests/shared/tabMotion140.test.ts` (Phase 140-a): the pure tab-bar look decision and probe helpers.
 - `tests/ui/audit139b.test.ts` (Phase 139-b): weekday grid and Atlas cell CSS.
 - `tests/pages/me139.test.ts` (Phase 139-a): display name casing, Me equal cells, fixed rank slot, equal link rows.
+- `tests/pages/logger142.test.tsx` (Phase 142): wheel lock pref (default OFF, ON path), one label slot for kg and per-hand, Add exercise order and the empty-session case, tour anchor.
+- `tests/pages/meLinks143.test.tsx` (Phase 143): Progress has neither the Body stats nor the Protein and water row, Me has both, features off hide their own row, `splitMeGroups` still groups right, page tips.
 - `tests/pages/me124.test.ts` (Phase 124): friendly dates, recent chips, the Settings logger row, source rules for Train, the 32 px tip and neutral Quick tiles.
 - `tests/app/tabSwipe127.test.ts` (Phase 127): the tab-swipe exclusion list (one test per excluded target), screen edges, neighbour tabs at both ends and on a sub-page, and the gesture rules. No new source file; `useTabSwipe`, `tabSwipeBlocked`, `neighbourTab` and `tabSwipeStartX` were added to `src/app/pageMotion.ts` and used by `Pages` in `src/app/Shell.tsx`.
 - `tests/ui/swipe126.test.ts` (Phase 126): the shared swipe in `src/ui/components/motion.ts` (`createSwipe`, `swipeAxis`, `swipeOffset`, `swipeRelease`, `swipeVelocity`): follow, rubber band, flick, cancel, vertical scroll, reduced motion. No new source file; the swipe code was added to `motion.ts` and used by `SetLogger.tsx`, `BodyPicker.tsx`, `PartnerSheet.tsx`, `pageMotion.ts`, `RecapPage.tsx`.
@@ -582,3 +586,11 @@ shield-fitness-user/
 ## Phase 141
 - `docs/OWNER_CHECKLIST_1.5.0.md`: owner device checklist for release 1.5.0.
 - `tests/guard/release150.test.ts`: pins version 1.5.0 and the checklist contents.
+- `tests/ui/weekCard145b.test.tsx` (Phase 145-b): week card and Weekly target tests. `src/ui/styles/premium/cards.css` also holds the Premium week-card stat block and the Weekly target grid (Phase 145-b).
+- `src/shared/symmetry.ts` (pure, dev-tool rules only, not imported by the app): sibling size, broken token, ellipsis, clipped, tap size, state change, allow-list, dedupe, markdown report (Phase 146); `scripts/symmetry-check.mjs`: the Playwright sweep over every route and sheet (Phase 146, see `docs/BROWSER_CHECK.md`); `scripts/symmetry-allow.json`: intentional exceptions with reasons (Phase 146, empty); `tests/shared/symmetry146.test.ts` (Phase 146)
+- `src/shared/splash.ts` (Phase 149, pure): `SPLASH_STORE_KEY` (`sf.splash`) and `nextSplash(last, count)` (1..count, wraps, junk gives 1).
+- `src/ui/splash/player.ts` (Phase 149): `startSplash()`, called from `src/main.tsx` only when the app is installed. Fills the empty `#splash` overlay of `index.html`, removes it when the animation has ended AND the app has rendered; tap skips; 6 s hard timeout and any error remove it; Classic removes it at once; reduced motion or Motion setting off = still logo.
+- `src/ui/splash/anims.ts` (Phase 149): `SPLASH_ANIMS` registry (all 17 animations; 13-17 are inline-SVG builders `lionRoars`, `spearThrow`, `shieldBlock`, `shootingStars`, `spearTwirl` with `starPath`, `sparkRing`, `TWINKLE_AT`, `COMETS`, `BLOCK_HITS`; optional `layers` per entry; spec helpers `sparkSpecs`, `plateSpecs`, `sliceSpecs`, `bitSpecs`), `LAYERS`, the gold-dust canvas run (cancels its frame on exit), `sparkSpecs`.
+- `src/ui/splash/splash.css` (Phase 149): all rules under `#splash`, keyframes prefixed `spx-` (shared) or `spN-`; colours from tokens only (`--splash-flash`, `--splash-shine`, `--splash-glow`, then 149-b `--splash-black/-door/-halo` and 149-c `--splash-spear-head/-spear-shaft/-spark/-mouth/-tongue/-eye/-eye-glow` added to `tokens.css`).
+- `public/icons/splash/*.png` (Phase 149): the owner's logo cut into layers (L, R, ring, lion, crown, s1-s3, full), 582x492, precached by the service worker.
+- `tests/app/splash149.test.ts` (Phase 149): rotation rule, scoping and keyframe prefixes, no colour literals, the player (build, wait for animation AND app, tap, hard timeout, Classic, reduced motion, throwing storage, canvas cleanup).

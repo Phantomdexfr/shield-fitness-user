@@ -162,7 +162,7 @@ export default function LibraryPage() {
   // Phase 113: the same category chips, shown inline (Tidy off, inside the Category row) or inside the Filters sheet (Tidy on).
   const catGroups = (
     <>
-    <div class="sf-lib__chipgroup" role="group" aria-label={t('lib.category')}>
+    <div class="sf-lib__chipgroup" data-scroll-row role="group" aria-label={t('lib.category')}>
       <Chip selected={!state.category} onPress={() => patch({ category: undefined, sub: undefined })}>
         {t('lib.category.all')}
       </Chip>
@@ -173,7 +173,7 @@ export default function LibraryPage() {
       ))}
     </div>
     {subs.length > 1 && (
-    <div class="sf-lib__chipgroup" role="group" aria-label={t('lib.sub')}>
+    <div class="sf-lib__chipgroup" data-scroll-row role="group" aria-label={t('lib.sub')}>
       {subs.map((c) => (
         <Chip key={c.value} selected={state.sub === c.value} onPress={() => patch({ sub: state.sub === c.value ? undefined : c.value })}>
           {nice(c.value)} {c.n}
@@ -195,7 +195,7 @@ export default function LibraryPage() {
       />
 
       {equipmentOn && (
-        <div class="sf-lib__equip" role="group" aria-label={t('lib.equipment')}>
+        <div class="sf-lib__equip" data-scroll-row role="group" aria-label={t('lib.equipment')}>
           {EQUIPMENT_PRESETS.map((p) => (
             <Chip key={p} selected={preset === p} onPress={() => pickPreset(p)}>
               {t(`lib.equipment.${p}` as StringKey)}
@@ -251,7 +251,7 @@ export default function LibraryPage() {
         </Row>
       )}
       {state.tab === 'machines' && mcats.length > 1 && (
-        <div class="sf-lib__chipgroup" role="group" aria-label={t('lib.category')}>
+        <div class="sf-lib__chipgroup" data-scroll-row role="group" aria-label={t('lib.category')}>
           <Chip selected={!state.mcat} onPress={() => patch({ mcat: undefined })}>
             {t('lib.category.all')}
           </Chip>
@@ -301,7 +301,7 @@ export default function LibraryPage() {
             <EmptyState icon="magnifying-glass" title={t('lib.empty.title')} hint={t('lib.empty.hint')} actionLabel={filtered ? t('lib.empty.clear') : undefined} onAction={clearFilters} />
           ) : state.tab === 'exercises' && grouped ? (
             <>
-              <div class="sf-lib__mrow" role="group" aria-label={t('lib.muscles.aria')}>
+              <div class="sf-lib__mrow" data-scroll-row role="group" aria-label={t('lib.muscles.aria')}>
                 {groups.filter((g) => g.muscle !== OTHER_GROUP && !isSystem(g.muscle)).map((g) => (
                   <MuscleThumb key={g.muscle} muscle={g.muscle} n={g.rows.length} sex={figureSex} onPress={() => openMuscle(g.muscle)} />
                 ))}

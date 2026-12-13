@@ -70,6 +70,31 @@ export function renumber(items: readonly SessionItem[]): SessionItem[] {
 
 const sorted = (items: readonly SessionItem[]): SessionItem[] => [...items].sort((a, b) => a.order - b.order);
 
+/**
+ * Items in the order they were PERFORMED (Phase 144, used by the AI review only). Sorted by the time of each item's
+ * FIRST logged set (warm-ups count); ties keep list order; items with no sets go after, in list order. If any item that
+ * has sets holds a set with a missing or unreadable `doneAt` (old or edited history) the whole session stays in list
+ * order, so the result never mixes two rules. Pure: no clock, input is not changed.
+ */
+export function performedOrder(items: readonly SessionItem[]): SessionItem[] {
+  const list = sorted(items);
+  const first = new Map<SessionItem, number>();
+  for (const it of list) {
+    if (it.sets.length === 0) continue;
+    let t0 = Infinity;
+    for (const set of it.sets) {
+      const t = typeof set.doneAt === 'string' ? Date.parse(set.doneAt) : NaN;
+      if (!Number.isFinite(t)) return list;
+      if (t < t0) t0 = t;
+    }
+    first.set(it, t0);
+  }
+  const performed = list.filter((it) => first.has(it));
+  const untouched = list.filter((it) => !first.has(it));
+  performed.sort((a, b) => (first.get(a) as number) - (first.get(b) as number));
+  return [...performed, ...untouched];
+}
+
 function fromRoutineItem(it: RoutineItem, order: number): SessionItem {
   const out: SessionItem = {
     ref: it.ref,

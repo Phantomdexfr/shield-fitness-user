@@ -4,7 +4,7 @@ import { estimateMeasure, fitParts, type Measure } from '../shared/fitText';
 /** Phase 136-a: thin hook over the pure `fitText` sizing. Attach `ref` to the slot element; it measures the slot width (and again on resize)
  *  and returns the font size and the text to show. Before it has a width it returns the largest step, so nothing flashes small. */
 let canvas: CanvasRenderingContext2D | null | undefined;
-function realMeasure(el: HTMLElement): Measure {
+export function realMeasure(el: HTMLElement): Measure {
   if (canvas === undefined) {
     try {
       canvas = document.createElement('canvas').getContext('2d');

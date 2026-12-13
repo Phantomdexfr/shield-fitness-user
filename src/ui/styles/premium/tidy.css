@@ -243,3 +243,91 @@
 :root[data-ux-tidy='premium'] .sf-ex__chips::-webkit-scrollbar {
   display: none;
 }
+
+/* Phase 147-a: symmetry fixes from the Phase 146 report (Workout, Today, Train, Me, Body, Library). Premium only; sizes come from the kit.
+   Every button, icon button and week cell is a real 44 px target (before, 40 to 42 px with a padded ::after, which the checker does not count). */
+:root[data-ux-controls='premium'] .sf-btn--secondary,
+:root[data-ux-controls='premium'] .sf-btn--danger {
+  min-height: var(--touch-min); /* primary and large buttons are already 48 px or more and keep their size */
+}
+:root[data-ux-controls='premium'] .sf-iconbtn {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  min-width: var(--size-icon);
+  min-height: var(--size-icon);
+}
+/* The Plates / Add warm-up ramp pair under Log set: two equal halves, or the one button full width. */
+:root[data-ux-layout='premium'] .sf-lg__tools > .sf-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Library muscle tiles: one width for all, whatever the label. */
+:root[data-ux-layout='premium'] .sf-lib__mt {
+  width: 80px;
+  min-width: 80px;
+}
+/* New exercise: Save and Cancel are two equal halves. */
+:root[data-ux-layout='premium'] .sf-cx__actions > .sf-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Phase 147-b: symmetry fixes from the Phase 146 report (everything outside 147-a). Premium only; Classic untouched. */
+/* New routine, "which days": seven 44 px cells fit a 328 px box with a 2 px gap. */
+:root[data-ux-layout='premium'] .sf-rt__chips.sf-rt__chips--week {
+  gap: 2px;
+}
+/* "..." menu next to the primary button: same height as the primary. */
+:root[data-ux-controls='premium'] .sf-actionmenu > .sf-iconbtn {
+  align-self: stretch;
+  height: auto;
+}
+/* Button pairs and trios that share a row are equal widths: Move a day / Ignore, Up / Down / Remove, Previous / Next. */
+:root[data-ux-layout='premium'] .sf-rt__row > .sf-btn,
+:root[data-ux-layout='premium'] .sf-rcp__nav > .sf-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-rcp__nav > .sf-rt__meta {
+  flex: 0 0 auto;
+}
+/* Recap player controls: a three-column grid, every cell the same width (5 buttons = 3 + 2). */
+:root[data-ux-layout='premium'] .sf-rp__controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:root[data-ux-layout='premium'] .sf-rp__controls > * {
+  flex: none;
+}
+/* Year-in-review cards: one row height, so a taller card stretches the rest. */
+:root[data-ux-layout='premium'] .sf-rcp__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  align-items: stretch;
+}
+/* Goal marks (25 %, 50 %, ...): two equal columns. */
+:root[data-ux-layout='premium'] .sf-pg__marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Badge rows: the muscle name keeps its whole words (wraps only at a space); the value takes the rest. */
+:root[data-ux-layout='premium'] .sf-bd__grow {
+  flex: 0 1 auto;
+  min-width: min-content;
+  overflow-wrap: normal;
+}
+:root[data-ux-layout='premium'] .sf-bd__val {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: normal;
+}
+/* Routine day item controls (Move up / Move down / grip / Remove): a 2 x 2 grid of equal cells, labels stay whole words. */
+:root[data-ux-layout='premium'] .sf-rt__ctl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root[data-ux-layout='premium'] .sf-rt__ctl > * {
+  min-width: 0;
+}

@@ -1,6 +1,9 @@
 // English strings. Every user-visible string goes through t('key'); a missing key returns the key itself.
 export const en = {
   'app.name': 'Shields',
+  'splash.title': 'SHIELDS FITNESS',
+  'splash.tagline': 'JUST LIFT WEIGHTS BRO',
+  'splash.unit': 'KG',
   'tab.nav': 'Main navigation',
   'tab.today': 'Today',
   'tab.body': 'Body',
@@ -933,6 +936,7 @@ export const en = {
   // Set logger (Phase 38)
   'lg.weight': 'Weight (kg)',
   'lg.weight.hand': 'Weight per hand (kg)',
+  'lg.weight.hand.short': 'Per hand (kg)',
   'lg.reps': 'Reps',
   'lg.bw': 'Bodyweight',
   'lg.log': 'Log set',
@@ -1862,6 +1866,7 @@ export const en = {
   'me.photos': 'Progress photos',
   'me.goals': 'Goals',
   'me.intake': 'Food and water',
+  'me.body': 'Body stats',
   'me.badges': 'Muscle badges',
   'me.settings': 'Settings',
   'st.title': 'Settings',
@@ -1926,6 +1931,8 @@ export const en = {
   'st.flow.autoFill': 'Fill sets from last time',
   'st.flow.keepAwake': 'Keep the screen awake while I log',
   'st.flow.focusView': 'One exercise at a time',
+  'st.flow.wheelLock': 'Tap a wheel to unlock it',
+  'st.flow.wheelLock.hint': 'Premium wheels only. Off: a wheel spins as soon as you touch it. On: a wheel waits for a tap first, so the page scrolls over it.',
   'st.flow.focusView.hint': 'Premium look only. On: the workout shows one exercise with a button for the full list. Off: every exercise is in one list.',
   // Phase 123-a: the focus view of the workout screen
   'fx.prev': 'Previous exercise',
@@ -2586,6 +2593,14 @@ export const en = {
   'body.layout.list': 'List first',
   'prog.hero.workouts': 'Workouts, 12 weeks',
   'prog.hero.volume': 'Volume, 12 weeks',
+  // Phase 145-a: shorter tile labels, used only when the full label does not fit on one line
+  'prog.hero.workouts.short': 'Workouts',
+  'prog.hero.volume.short': 'Volume',
+  'prog.streak.short': 'Streak',
+  'body.weight.short': 'Weight',
+  'body.fat.short': 'Body fat',
+  'prog.ex.best.weight.short': 'Best',
+  'prog.ex.best.e1rm.short': 'e1RM',
   'ux.view.title': 'View',
   'ux.view.note': 'Changes show at once. Switch off to get the classic look back for this page.',
   // Phase 110: Today (Premium layout)
@@ -2837,9 +2852,9 @@ export const en = {
   'tips.muscle.title': 'Muscle',
   'tips.muscle.body': 'One muscle: what trains it and how recovered it is.',
   'tips.me.title': 'Me',
-  'tips.me.body': 'Your profile and Settings. Settings is also where you start the walkthrough.',
+  'tips.me.body': 'Your profile, body stats, food and water, and Settings. Settings is also where you start the walkthrough.',
   'tips.progress.title': 'Progress',
-  'tips.progress.body': 'See how your lifts and body numbers change over time.',
+  'tips.progress.body': 'See how your lifts change over time. Body stats and food are on the Me tab.',
   'tips.progressex.title': 'Exercise progress',
   'tips.progressex.body': 'Your numbers for this one exercise over time.',
   'tips.progressbody.title': 'Body stats',

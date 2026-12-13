@@ -41,6 +41,8 @@ export const PREF_DEFS: readonly PrefDef[] = [
   { key: 'flow.autoFill', kind: { type: 'bool', def: true }, store: null },
   { key: 'flow.keepAwake', kind: { type: 'bool', def: true }, store: null },
   { key: 'flow.focusView', kind: { type: 'bool', def: true }, store: null },
+  // Phase 142: device-only. ON = a wheel only spins after a tap (the Phase 114 lock). Default OFF: wheels are always live.
+  { key: 'flow.wheelLock', kind: { type: 'bool', def: false }, store: null },
   { key: 'body.heatPeriod', kind: { type: 'choice', def: 'week', options: ['week', 'month', 'all'] }, store: null, feature: 'heatmap' },
   { key: 'body.recovery', kind: { type: 'bool', def: true }, store: null, feature: 'recovery_clock' },
   { key: 'appearance.motion', kind: { type: 'choice', def: 'full', options: ['full', 'reduced'] }, store: null },

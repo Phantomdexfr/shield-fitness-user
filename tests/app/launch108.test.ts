@@ -7,16 +7,18 @@ const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');
 
 describe('Phase 108 launch polish (static)', () => {
   const html = read('index.html');
-  test('theme colour and dark scheme match the manifest; the splash is the owner logo and is hidden in Classic and once the app renders', () => {
+  test('theme colour and dark scheme match the manifest; the splash overlay is empty (Phase 149: the opening-animation player fills it) and is hidden in Classic', () => {
     const manifest = read('vite.config.ts');
     expect(html).toContain('<meta name="theme-color" content="#0d0c0a" />');
     expect(manifest).toContain("theme_color: '#0d0c0a'");
     expect(html).toContain('<meta name="color-scheme" content="dark" />');
     expect(html).toContain('apple-mobile-web-app-status-bar-style" content="black-translucent"');
     expect(html).toContain('id="splash"');
-    expect(html).toContain('icons/logo.png');
+    // Phase 149: no logo image in the page any more, and no rule that cuts the animation off when the app renders.
+    expect(html).toContain('<div id="splash" aria-hidden="true"></div>');
+    expect(html).not.toContain('icons/logo.png');
+    expect(html).not.toContain('#app:not(:empty) ~ #splash');
     expect(existsSync(join(ROOT, 'public/icons/logo.png'))).toBe(true);
-    expect(html).toContain("#app:not(:empty) ~ #splash { display: none; }");
     expect(html).toContain("[data-ux-surfaces='classic'] #splash { display: none; }");
     expect(html.indexOf('id="app"')).toBeLessThan(html.indexOf('id="splash"'));
   });

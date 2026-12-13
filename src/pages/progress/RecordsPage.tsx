@@ -59,7 +59,7 @@ export default function RecordsPage() {
       ) : (
         <>
           {wallOn && (
-            <div class="sf-rt__chips" role="group">
+            <div data-scroll-row class="sf-rt__chips" role="group">
               <Chip selected={!wall} onPress={() => setWall(false)}>{t('pr.view.board')}</Chip>
               <Chip selected={wall} onPress={() => setWall(true)}>{t('pr.view.wall')}</Chip>
             </div>

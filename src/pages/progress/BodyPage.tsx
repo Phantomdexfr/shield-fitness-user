@@ -90,9 +90,9 @@ export default function BodyPage() {
     <section class="sf-page-body sf-rt">
       {head}
       <div class="sf-pg__tiles">
-        <StatTile label={t('body.weight')} value={latestKg ?? '–'} {...(latestKg !== null ? { unit: 'kg' } : {})} {...(latestKg !== null && prevKg !== null ? { delta: { value: Math.round((latestKg - prevKg) * 10) / 10, goodWhen: 'any' as const, unit: ' kg', label: t('body.vs.prev') } } : {})} />
+        <StatTile label={t('body.weight')} shortLabel={t('body.weight.short')} value={latestKg ?? '–'} {...(latestKg !== null ? { unit: 'kg' } : {})} {...(latestKg !== null && prevKg !== null ? { delta: { value: Math.round((latestKg - prevKg) * 10) / 10, goodWhen: 'any' as const, unit: ' kg', label: t('body.vs.prev') } } : {})} />
         <StatTile label={t('body.bmi')} value={b ?? '–'} />
-        <StatTile label={t('body.fat')} value={latestFat ?? '–'} {...(latestFat !== null ? { unit: '%' } : {})} />
+        <StatTile label={t('body.fat')} shortLabel={t('body.fat.short')} value={latestFat ?? '–'} {...(latestFat !== null ? { unit: '%' } : {})} />
       </div>
       {b !== null && <p class="sf-rt__meta">{t(BAND_KEY[bmiBand(b)])} {t('body.bmi.note')}</p>}
       {b === null && <p class="sf-rt__meta">{t('body.bmi.need')}</p>}

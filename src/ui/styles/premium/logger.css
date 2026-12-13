@@ -10,6 +10,15 @@
 :root[data-ux-wheels='premium'] .sf-lg__wheel {
   min-width: 0;
 }
+/* Phase 142: both wheel labels sit in one fixed one-line slot, so the two wheels start at the same y and have the same height. */
+:root[data-ux-wheels='premium'] .sf-lg__wlabel {
+  display: block;
+  box-sizing: border-box;
+  height: var(--sp-5);
+  line-height: var(--sp-5);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 
 /* The exercise bar of an OPEN exercise stays at the top while its sets scroll (it sticks inside its own section, so the next exercise pushes it away). */
 /* Phase 119: it sits directly under whatever is above it and nothing paints over it. `--bar-top` is the bottom of the status area (or of the timer bar when it
@@ -244,10 +253,10 @@
 }
 :root[data-ux-layout='premium'] .sf-fx__head .sf-iconbtn {
   flex: none;
-  width: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  height: 40px;
+  width: var(--size-icon);
+  min-width: var(--size-icon);
+  min-height: var(--size-icon);
+  height: var(--size-icon);
 }
 :root[data-ux-layout='premium'] .sf-fx__title {
   flex: 1 1 auto;
@@ -425,7 +434,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Logged sets: 40 px one-liners with hairline dividers, no card per row. */
+/* Logged sets: 44 px one-liners with hairline dividers, no card per row. */
 :root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__sets {
   gap: 0;
   border-top: 1px solid var(--line);
@@ -436,7 +445,7 @@
 }
 :root[data-ux-layout='premium'] .sf-lg--focus .sf-lg__set {
   flex-wrap: nowrap;
-  min-height: 40px;
+  min-height: var(--touch-min);
   padding: var(--sp-1) var(--sp-1);
   border: 0;
   border-radius: 0;

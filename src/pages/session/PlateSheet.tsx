@@ -53,7 +53,7 @@ export function PlateSheet({ open, onClose, target, prefs, onPrefs, onUse }: Pro
         </div>
         <Button onPress={() => { onUse(res.total); onClose(); }}>{t('lg.pl.use', { total: res.total })}</Button>
         <span class="sf-rt__meta">{t('lg.pl.rack')}</span>
-        <div class="sf-rt__chips">
+        <div class="sf-rt__chips" data-scroll-row>
           {all.map((p) => (
             <Chip key={p} selected={prefs.plates.includes(p)} onPress={() => toggle(p)}>{`${p} kg`}</Chip>
           ))}
