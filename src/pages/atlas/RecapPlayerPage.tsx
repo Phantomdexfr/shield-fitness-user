@@ -9,9 +9,10 @@ import { goBack } from '../../app/navBack';
 import { ATLAS, FIRST_FRAME_MS, isLowPower, sceneSettings, shouldAskBeforeDownload } from '../../atlas/logic';
 import { MODEL_MB_TEXT, modelUrl, readPowerEnv, readPowerEnvSync, reducedMotion, rendererEnv } from '../../atlas/env';
 import { buildSequence, stepAt, type SeqStep } from '../../atlas/recapSequence';
-import { clampMs, nextMs, playerMode, prevMs, skipMs, type FlatReason } from '../../atlas/recapControls';
+import { advanceMs, clampMs, nextMs, playerMode, prevMs, reachedEnd, recapSpeed, skipMs, type FlatReason } from '../../atlas/recapControls';
 import type { AtlasScene } from '../../atlas/scene';
 import { loadRecapPlayer, type RecapPlayerData } from '../../data/repos/recapPlayer';
+import { usePref } from '../../data/usePref';
 import type { Recap, RecapScope } from '../../shared/recapPlayer';
 import type { DayKey } from '../../shared/dates';
 import { RecapCaption } from './RecapCaption';
@@ -61,12 +62,19 @@ export default function RecapPlayerPage() {
   const [stage, setStage] = useState<Stage>({ kind: 'boot' });
   const [ms, setMs] = useState(0);
   const [playing, setPlaying] = useState(true);
+  // Phase 150: the speed comes from Settings only (read through a ref so a change never restarts the clock); `autoEnd` = the clock itself ran the replay to its end.
+  const [speedPref] = usePref<string>('appearance.recapSpeed');
+  const speedRef = useRef(recapSpeed(speedPref));
+  speedRef.current = recapSpeed(speedPref);
+  const msRef = useRef(0);
+  const [autoEnd, setAutoEnd] = useState(false);
   const [view, setView] = useState<View>('front');
   const host = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<AtlasScene | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const reduced = reducedMotion() || document.documentElement.dataset.motion === 'reduced';
   const seq = useMemo(() => (data && data !== 'error' ? buildSequence(data.recap) : null), [data]);
+  msRef.current = ms;
 
   useEffect(() => {
     let live = true;
@@ -149,11 +157,19 @@ export default function RecapPlayerPage() {
       const now = Date.now();
       const delta = now - last;
       last = now;
-      setMs((v) => clampMs(seq, v + delta));
+      const before = msRef.current;
+      const after = advanceMs(seq, before, delta, speedRef.current);
+      msRef.current = after;
+      setMs(after);
+      if (reachedEnd(seq, before, after)) setAutoEnd(true);
     }, TICK_MS);
     return () => window.clearInterval(h);
   }, [running, seq]);
   useEffect(() => { if (seq && ms >= seq.totalMs) setPlaying(false); }, [ms, seq]);
+  // Phase 150: opened by Finish and it ended on its own (not skipped, not scrubbed to the end): go on to the workout's summary page.
+  useEffect(() => {
+    if (autoEnd && fromFinish) navigate(`/session/${encodeURIComponent(ref)}/summary`, { replace: true });
+  }, [autoEnd, fromFinish, ref]);
 
   // Backgrounded app: pause.
   useEffect(() => {
@@ -185,7 +201,7 @@ export default function RecapPlayerPage() {
   const ended = ms >= seq.totalMs;
   const jump = (to: number) => setMs(clampMs(seq, to));
   const playPause = () => {
-    if (ended) { setMs(0); setPlaying(true); }
+    if (ended) { setMs(0); setAutoEnd(false); setPlaying(true); }
     else setPlaying(!playing);
   };
   const ask3d = () => (shouldAskBeforeDownload(readPowerEnvSync()) ? setStage({ kind: 'ask' }) : start3d());

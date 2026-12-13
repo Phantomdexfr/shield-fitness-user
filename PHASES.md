@@ -898,6 +898,11 @@ One session of fixes from the owner's device reports (no keys/passwords). Only l
 - **149-b (DONE 2026-12-13):** animations 5-12 (`source/05` to `12`; 12 and 2 use `@property`, 8 has an SVG `id="c"` to rename). **149-c (DONE 2026-12-13):** animations 13-17 (whole pages with inline SVG: scope the generic classes, prefix keyframes, move SVG hex fills to tokens, rename clipPath `jc`).
 - **Adding one:** one entry in `SPLASH_ANIMS` (`src/ui/splash/anims.ts`) + its rules in `splash.css` under `#splash[data-n='N']`; the rotation wraps at the registry length, so nothing else changes.
 
+## Phase 150 — Replay speed and auto-summary [E] — added 2026-12-13, outside Milestone 15
+> **150 DONE 2026-12-13.**
+**Source:** the owner's request after 149. **In:** (1) the replay runs 1.5x faster than before by default; (2) a Settings choice 1x / 1.5x / 2x (`appearance.recapSpeed`, Settings > Appearance, right under "Replay after a workout"), Settings page ONLY, no speed control inside the player; (3) a replay opened by Finish (`?from=finish`) goes on to `/session/<id>/summary` by itself when the clock carries it to its end; Skip, a scrub to the end, or a replay started from History never auto-navigates. **Out:** reduced-motion step-through (no clock, unchanged), the 3D camera (its 0.7 s fly is shorter than any step even at 2x). `contract/` untouched; no dependency; version stays 1.6.0.
+**Key files:** `src/atlas/recapControls.ts` (`RECAP_SPEEDS`, `recapSpeed`, `advanceMs`, `reachedEnd`), `src/pages/atlas/RecapPlayerPage.tsx`, `src/shared/settings.ts`, `src/pages/settings/SettingsGroupPage.tsx`, `src/i18n/en.ts`, `tests/pages/recapSpeed150.test.tsx`.
+
 ---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

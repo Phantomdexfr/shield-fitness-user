@@ -1,3 +1,5 @@
+> **DONE (2026-12-13): Phase 150 "Replay speed and auto-summary"** (replay 1.5x by default, Settings choice 1x/1.5x/2x, a replay opened by Finish goes to the summary by itself when it ends; see `PHASES.md` Phase 150). No next phase is planned.
+
 > **DONE (2026-12-13): Phase 149 "Opening animations" (all 17, from the owner's splash pack).** 149-a (1-4, player, rotation), 149-b (5-12) and 149-c (13-17) are done; no next phase. Read `PHASES.md` Phase 149 and the Log entry before touching `src/ui/splash/`. Adding an 18th = one entry in `src/ui/splash/anims.ts` + its rules in `splash.css` (the rotation wraps at the registry length).
 
 > **LIVE SINCE NOV 2026: read `LAUNCH_STATUS.md` (repo root) before anything else.** It lists what is deployed, what was tested on real devices, the launch bugs and fixes, and how to ship changes. It overrides older notes below.

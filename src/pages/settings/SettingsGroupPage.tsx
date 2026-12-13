@@ -70,6 +70,8 @@ export function rowsFor(slug: string): RowSpec[] {
         { kind: 'segmented', pref: 'appearance.motion', label: t('st.appearance.motion'), options: opts('full', 'reduced') },
         { kind: 'toggle', pref: 'appearance.haptics', label: t('st.appearance.haptics'), hint: t('st.appearance.haptics.hint') },
         { kind: 'toggle', pref: 'appearance.recapAuto', label: t('st.appearance.recapAuto'), hint: t('st.appearance.recapAuto.hint') },
+        { kind: 'segmented', pref: 'appearance.recapSpeed', label: t('st.appearance.recapSpeed'), options: opts('1', '1.5', '2') },
+        { kind: 'note', text: t('st.appearance.recapSpeed.hint') },
         { kind: 'segmented', pref: 'appearance.tabMotion', label: t('st.appearance.tabMotion'), options: opts('auto', 'liquid', 'light', 'off') },
         { kind: 'note', text: t('st.appearance.tabMotion.hint') },
         { kind: 'segmented', pref: 'appearance.density', label: t('st.appearance.density'), options: opts('comfortable', 'compact') },

@@ -48,6 +48,8 @@ export const PREF_DEFS: readonly PrefDef[] = [
   { key: 'appearance.motion', kind: { type: 'choice', def: 'full', options: ['full', 'reduced'] }, store: null },
   { key: 'appearance.haptics', kind: { type: 'bool', def: true }, store: null },
   { key: 'appearance.recapAuto', kind: { type: 'bool', def: true }, store: null },
+  // Phase 150: how fast the replay plays (1x = the old speed). Settings page only, no control inside the player. Values pinned to RECAP_SPEEDS in src/atlas/recapControls.ts.
+  { key: 'appearance.recapSpeed', kind: { type: 'choice', def: '1.5', options: ['1', '1.5', '2'] }, store: null },
   { key: 'appearance.tabMotion', kind: { type: 'choice', def: 'auto', options: ['auto', 'liquid', 'light', 'off'] }, store: null },
   { key: 'appearance.density', kind: { type: 'choice', def: 'comfortable', options: ['comfortable', 'compact'] }, store: null },
   { key: 'mode.level', kind: { type: 'choice', def: 'simple', options: ['simple', 'advanced'] }, store: { id: LOGGER, field: 'mode' } },

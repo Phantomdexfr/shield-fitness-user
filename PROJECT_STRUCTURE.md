@@ -577,6 +577,7 @@ shield-fitness-user/
 ## Phase 130 b-a
 - `src/pages/atlas/RecapPlayerPage.tsx` — recap player page (3D or 2D, controls).
 - `tests/pages/recapEntries131.test.ts` — Phase 131: replay-after-workout switch, Play week rule, strings.
+- `tests/pages/recapSpeed150.test.tsx` — Phase 150: replay speed setting and pure clock helpers (`recapSpeed`, `advanceMs`, `reachedEnd`), the player at 1x / 1.5x / 2x, auto-advance to the summary after Finish, no auto-advance after Skip or from History. Edited in place: `src/atlas/recapControls.ts`, `src/pages/atlas/RecapPlayerPage.tsx`, `src/shared/settings.ts`, `SettingsGroupPage.tsx`, `en.ts`.
 - `src/pages/atlas/RecapCaption.tsx` — captions per recap step.
 - `src/atlas/recapControls.ts` — pure controls and 3D/2D decision.
 - `src/data/repos/recapPlayer.ts` — gathers device data for `buildRecap`.

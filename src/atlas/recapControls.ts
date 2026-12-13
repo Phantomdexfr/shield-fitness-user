@@ -5,6 +5,18 @@ type Seq = Pick<RecapSequence, 'steps' | 'totalMs'>;
 
 export const clampMs = (seq: Seq, ms: number): number => Math.max(0, Math.min(seq.totalMs, Number.isFinite(ms) ? ms : 0));
 
+/** Phase 150: replay speed choices (the setting `appearance.recapSpeed` holds one of these as text). 1 = the old speed; the default is 1.5. */
+export const RECAP_SPEEDS = ['1', '1.5', '2'] as const;
+export const DEFAULT_RECAP_SPEED = 1.5;
+/** The stored choice as a number; anything else gives the default. */
+export function recapSpeed(raw: unknown): number {
+  return typeof raw === 'string' && (RECAP_SPEEDS as readonly string[]).includes(raw) ? Number(raw) : DEFAULT_RECAP_SPEED;
+}
+/** One clock tick: `deltaMs` of real time moves the replay `speed` times as far; never leaves 0..total. */
+export const advanceMs = (seq: Seq, ms: number, deltaMs: number, speed: number): number => clampMs(seq, ms + (Number.isFinite(deltaMs) && deltaMs > 0 ? deltaMs : 0) * speed);
+/** True only when the running clock carries the replay onto its end (not a scrub or Skip, which jump the position and do not call this). */
+export const reachedEnd = (seq: Seq, before: number, after: number): boolean => seq.totalMs > 0 && before < seq.totalMs && after >= seq.totalMs;
+
 /** Start of the next step; on the last step, the end. */
 export function nextMs(seq: Seq, ms: number): number {
   const next = seq.steps[stepAt(seq, ms) + 1];
