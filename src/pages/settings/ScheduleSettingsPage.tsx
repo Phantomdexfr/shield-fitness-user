@@ -6,6 +6,7 @@ import { Button, Segmented, Stepper, SubPageHeader, Toggle, showToast } from '..
 import { DEFAULT_LOAD_PCT, DEFAULT_SETS_PCT, DEFAULT_SETTINGS, deloadIsDefault, type ScheduleSettings } from '../../shared/schedule';
 import { readSettings, writeSettings } from '../../data/repos/schedule';
 import { goBack } from '../../app/navBack';
+import { CardioRow } from '../routines/CardioSheet';
 
 /** `/settings/schedule`: SC5. Each control saves at once; a failed write puts the control back and says so. */
 export default function ScheduleSettingsPage() {
@@ -13,6 +14,7 @@ export default function ScheduleSettingsPage() {
   const [s, setS] = useState<ScheduleSettings>(DEFAULT_SETTINGS);
   const [err, setErr] = useState(false);
   const hintsAllowed = useFeature('rest_suggestions');
+  const cardioAllowed = useFeature('rest_scheduler');
 
   useEffect(() => {
     void readSettings().then(setS);
@@ -73,6 +75,8 @@ export default function ScheduleSettingsPage() {
         <Stepper label={t('sc.settings.loads')} value={s.loadPct} min={70} max={100} step={5} format={(v) => t('sc.pct', { n: v })} onChange={(loadPct) => void change({ loadPct })} />
         <Button variant="secondary" disabled={deloadIsDefault(s)} onPress={() => void change({ setsPct: DEFAULT_SETS_PCT, loadPct: DEFAULT_LOAD_PCT })}>{t('sc.settings.reset')}</Button>
       </div>
+
+      {cardioAllowed && <CardioRow />}
     </section>
   );
 }

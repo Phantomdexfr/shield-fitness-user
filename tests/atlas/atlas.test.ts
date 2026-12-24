@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-ignore plain .mjs script, no types
 import * as v from '../../scripts/validate-atlas.mjs';
+import { DEEP_UNITS } from '../../src/atlas/logic';
 
 type Row = Record<string, unknown> & { muscleId: string; inDailyLife: string[]; whenWeak: string[]; quickFacts: string[]; seeAlso: string[]; meshKeys: string[] };
 const validate = v.validateAtlas as (a: unknown, r: unknown) => { errors: string[]; counts: Record<string, number> };
@@ -15,7 +16,7 @@ describe('atlas.json (real file)', () => {
   it('has no validator errors', () => { expect(res.errors).toEqual([]); });
   it('matches the frozen counts and prints them', () => {
     console.log('atlas counts:', JSON.stringify(res.counts));
-    expect(res.counts).toMatchObject({ rows: 39, model: 34, fitted: 5, meshKeysOwned: 74, meshKeysBodyparts3d: 69, meshKeysFitted: 5, taxonomyIds: 34, taxonomyDetailed: 28, taxonomyParent: 4, taxonomyNoContent: 2, unreviewed: 39 });
+    expect(res.counts).toMatchObject({ rows: 39, model: 35, fitted: 4, meshKeysOwned: 74, meshKeysBodyparts3d: 69, meshKeysFitted: 4, taxonomyIds: 34, taxonomyDetailed: 28, taxonomyParent: 4, taxonomyNoContent: 2, unreviewed: 39 });
   });
   it('is not reviewed yet (owner or physio signs off)', () => { expect(atlas.every((a) => a.reviewed === false)).toBe(true); });
 });
@@ -57,5 +58,13 @@ describe('validator catches broken files', () => {
   });
   it('taxonomy ownership: a detailed id with no row', () => {
     expect(errs((a) => { a[0]!.taxonomyIds = []; })).toMatch(/taxonomy id "neck" has no owner row/);
+  });
+});
+
+describe('deep muscles (Phase 156-b)', () => {
+  it('every deep id is a unit, and the surface show muscles are not deep', () => {
+    const ids = new Set(atlas.map((a) => a.muscleId));
+    for (const id of DEEP_UNITS) expect(ids.has(id), id).toBe(true);
+    for (const id of ['pectoralis_major', 'deltoid', 'biceps_brachii', 'latissimus_dorsi']) expect(DEEP_UNITS.has(id), id).toBe(false);
   });
 });

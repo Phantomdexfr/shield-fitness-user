@@ -4,6 +4,8 @@ import { t, type StringKey } from '../../i18n';
 import { Button, Chip, EmptyState, ProgressBar, Sheet, SubPageHeader, Row } from '../../ui/components';
 import { BodyPicker, type Sex as FigureSex, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
+import { StatTile } from '../../ui/charts';
+import { useUx } from '../../ui/useUx';
 import { confirmSets, getProfile, loadBadgeState, saveProfile, type BadgeState } from '../../data/repos/badges';
 import { BADGE_GROUPS, type BadgeResult, type MuscleBadge, type Trained } from '../../shared/badges';
 import { dayLabel } from '../history/dayText';
@@ -58,6 +60,78 @@ function MuscleSheet({ state, result, id, onClose, onWeak, layer }: { state: Bad
   const expTier = exp && exp.mp > 0 ? exp.tier : null;
   const shownTier = layer === 'experience' ? expTier : (m?.tier ?? null);
   const state_ = shownTier != null ? tierName(shownTier) : worked ? t('badge.state.trained') : tierName(null);
+  // Phase 154 (Premium only): one even sheet. Same facts as the Classic sheet below, in a fixed order, with the button pinned.
+  const premium = useUx('layout') === 'premium';
+  if (premium) {
+    const ranked = m?.tier != null;
+    const next = ranked ? m.next : null;
+    const best = ranked ? m.best : null;
+    const notes: string[] = [];
+    if (m && !ranked) {
+      notes.push(t('badge.sheet.unranked'));
+      if (m.suggest.length > 0) notes.push(t('badge.sheet.suggest', { lifts: m.suggest.map(ladderName).join(', ') }));
+    }
+    if (id && !m) notes.push(t('badge.sheet.no_test'));
+    if (next) notes.push(t('badge.sheet.need', { tier: tierName(next.tier), bw: round1(result.bodyweightKg), x: round2(next.ratio), kg: Math.round(next.thresholdKg), lift: ladderName(next.ladderId) }));
+    if (ranked && !next) notes.push(t('badge.sheet.top'));
+    if (ranked && m.held) notes.push(t(`badge.held.${m.held}`));
+    if (best?.best) notes.push(t('badge.sheet.best', { lift: ladderName(best.ladderId), e1rm: Math.round(best.best.e1rm), day: dayLabel(best.best.day) }));
+    if (ranked && m.peak != null && m.peak > (m.tier ?? 0)) notes.push(t('badge.sheet.peak', { tier: tierName(m.peak) }));
+    if (worked) notes.push(t('badge.sheet.trained', { what: trainedText(worked) }));
+    if (result.estimated && ranked) notes.push(t('badge.estimated.short'));
+    const rusty = rust?.rusty && rust.daysSince != null ? t('badge.sheet.rusty', { n: rust.daysSince }) : null;
+    return (
+      <Sheet open={id !== null} onClose={onClose} title={id ? muscleName(id) : ''} footer={id ? <Button variant="secondary" fullWidth onPress={onWeak}>{t('badge.sheet.train')}</Button> : undefined}>
+        {id && (
+          <div class="sf-bd sf-bd--sheet">
+            <div class="sf-bd__head">
+              <Crest tier={shownTier} size="lg" hideName family={layer} trained={shownTier == null && !!worked} />
+              <p class="sf-bd__line">{t('badge.sheet.line', { muscle: muscleName(id), tier: state_ })}</p>
+            </div>
+            <div class="sf-bd__tiles">
+              <StatTile countUp={false} label={t('badge.tile.next')} value={next ? tierName(next.tier) : ranked ? t('badge.tile.top') : '–'} />
+              <StatTile countUp={false} label={t('badge.tile.best')} value={best?.best ? Math.round(best.best.e1rm) : '–'} {...(best?.best ? { unit: 'kg' } : {})} />
+              <StatTile countUp={false} label={t('badge.exp.title')} value={exp ? tierName(exp.tier) : '–'} />
+            </div>
+            {next && (
+              <section class="sf-bd__sec" aria-label={t('badge.layer.strength')}>
+                <h3 class="sf-bd__h">{t('badge.layer.strength')}</h3>
+                <ProgressBar value={m!.progress ?? 0} label={t('badge.sheet.progress_aria', { muscle: muscleName(id) })} />
+                <p class="sf-bd__note">{t('badge.sheet.to_next', { pct: pct(m!.progress), tier: tierName(next.tier) })}</p>
+              </section>
+            )}
+            {exp && (
+              <section class="sf-bd__sec" aria-label={t('badge.exp.title')}>
+                <h3 class="sf-bd__h">{t('badge.exp.title')}</h3>
+                <ProgressBar value={exp.progress} label={t('badge.exp.aria', { muscle: muscleName(id) })} />
+                <p class="sf-bd__note">{exp.toNext > 0 ? t(Math.ceil(exp.toNext) === 1 ? 'badge.exp.line_one' : 'badge.exp.line', { tier: tierName(exp.tier), n: Math.ceil(exp.toNext), next: tierName(exp.tier + 1) }) : t('badge.exp.top', { tier: tierName(exp.tier) })}</p>
+              </section>
+            )}
+            {m && m.candidates.length > 0 && (
+              <section class="sf-bd__sec" aria-label={t('badge.sheet.lifts')}>
+                <h3 class="sf-bd__h">{t('badge.sheet.lifts')}</h3>
+                <ul class="sf-bd__rows">
+                  {m.candidates.slice(0, 4).map((c) => (
+                    <li key={c.ladderId} class="sf-bd__row sf-bd__lift">
+                      <span class="sf-bd__grow">{c.name}</span>
+                      <span class="sf-bd__val">{c.best ? t('badge.sheet.e1rm', { kg: Math.round(c.best.e1rm) }) : t('badge.sheet.notlogged')}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(rusty || notes.length > 0) && (
+              <section class="sf-bd__sec" aria-label={t('badge.sheet.notes')}>
+                <h3 class="sf-bd__h">{t('badge.sheet.notes')}</h3>
+                {rusty && <p class="sf-bd__rust" role="status">{rusty}</p>}
+                {notes.map((n) => <p key={n} class="sf-bd__note">{n}</p>)}
+              </section>
+            )}
+          </div>
+        )}
+      </Sheet>
+    );
+  }
   return (
     <Sheet open={id !== null} onClose={onClose} title={id ? muscleName(id) : ''}>
       {id && (

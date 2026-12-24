@@ -3,7 +3,8 @@
 export const ATLAS_CREDITS: readonly string[] = [
   'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. License: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html. Terms: https://creativecommons.org/licenses/by/4.0/',
   'Source geometry: BodyParts3D 4.0 (isa_BP3D_4.0_obj_99), adult male reference anatomy. Citation: Mitsuhashi et al. (2009), BodyParts3D: 3D structure database for anatomical concepts. https://doi.org/10.1093/nar/gkn613',
-  'Fitted models: Latissimus dorsi, Rectus abdominis, Internal oblique, Transversus abdominis and Multifidus are not in BodyParts3D. They were generated procedurally and fitted to the BodyParts3D trunk surfaces. They are approximations, not BodyParts3D data.',
+  'Fitted models: Rectus abdominis, Internal oblique, Transversus abdominis and Multifidus are not in BodyParts3D. They were generated procedurally and fitted to the BodyParts3D trunk surfaces. They are approximations, not BodyParts3D data.',
+  'Latissimus dorsi: adapted from Z-Anatomy (https://github.com/LluisV/Z-Anatomy), licensed under CC Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/). Modified: registered to this body, moved back slightly where a neighbouring muscle showed through, and compressed. The adapted lat meshes are shared under the same licence.',
   'Adaptations: only skeletal-muscle meshes and the skin surface were selected from the human-atlas conversion, simplified and compressed.',
   'human-atlas, MIT License, Copyright (c) 2026 ashemag (https://github.com/ashemag/human-atlas).',
   'threejs-vanilla-holographic-material, MIT License, Copyright (c) 2023 Anderson Mancini (https://github.com/ektogamat/threejs-vanilla-holographic-material). The shader here is an original adaptation of its ideas (fresnel, scanlines, flicker, additive blend).',

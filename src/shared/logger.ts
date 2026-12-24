@@ -111,7 +111,7 @@ export function lastTime(results: readonly ExerciseResult[], suggestion?: Sugges
     const w = workingSets((results[i] as ExerciseResult).sets);
     if (w.length === 0) continue;
     // `up` always means "ready to progress" (heavier, or for an assisted lift less assist); `down` means deload (more assist).
-    const trend: LastTime['trend'] = !suggestion || suggestion.weightKg == null ? null : suggestion.note === 'add_weight' || suggestion.note === 'add_weight_2' || suggestion.note === 'go_unassisted' ? 'up' : suggestion.note === 'deload' ? 'down' : 'hold';
+    const trend: LastTime['trend'] = !suggestion || suggestion.weightKg == null || suggestion.note === 'phase' ? null : suggestion.note === 'add_weight' || suggestion.note === 'add_weight_2' || suggestion.note === 'go_unassisted' ? 'up' : suggestion.note === 'deload' ? 'down' : 'hold';
     // Phase 118: for an assisted lift the number is the assist and the best set is the LEAST assist, not the most.
     return { weightKg: assisted ? (leastAssist(w) ?? 0) : topWeight(w), reps: w.map((s) => s.reps as number), trend };
   }

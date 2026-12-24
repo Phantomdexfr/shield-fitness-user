@@ -51,6 +51,18 @@ describe('figure data', () => {
     expect(csv.length).toBe(124);
   });
 
+  test('Phase 152: each neck is its own shape, not the outline in a box, and is drawn under the other muscles', async () => {
+    for (const s of SEXES) for (const v of VIEWS) {
+      const f = await loadFigure(s, v);
+      const neck = f.units[0]!;
+      expect(neck.id).toBe(`${s}_${v}:neck:1`);
+      expect(neck.d).not.toBe(f.outline);
+      expect(neck.clip).toBeUndefined();
+      expect(neck.box[2]).toBeLessThan(160);
+      expect(neck.box[3]).toBeLessThan(110);
+    }
+  });
+
   test('every region has a real name (no missing i18n key)', async () => {
     for (const s of SEXES) for (const v of VIEWS) for (const u of (await loadFigure(s, v)).units) {
       const key = `muscle.${u.muscle}`;

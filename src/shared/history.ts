@@ -123,15 +123,15 @@ export interface CalendarCell {
 }
 
 /**
- * A Monday-first month grid (weeks of 7). `counts` maps day -> sessions. Always whole weeks; 4 to 6 rows.
+ * A month grid, Monday first unless `weekStart` is 'sun' (weeks of 7). `counts` maps day -> sessions. Always whole weeks; 4 to 6 rows.
  * Blank cells keep the columns aligned with the weekday header.
  */
-export function monthGrid(ym: string, counts: ReadonlyMap<DayKey, number>): CalendarCell[][] {
+export function monthGrid(ym: string, counts: ReadonlyMap<DayKey, number>, weekStart: 'mon' | 'sun' = 'mon'): CalendarCell[][] {
   const first = `${ym}-01`;
   const next = `${shiftMonth(ym, 1)}-01`;
   const length = Math.round((dayKeyStart(next) - dayKeyStart(first)) / 86_400_000);
   const cells: CalendarCell[] = [];
-  for (let i = 0; i < weekdayOfKey(first); i++) cells.push({ day: null, n: 0, count: 0 });
+  for (let i = 0; i < (weekdayOfKey(first) + (weekStart === 'sun' ? 1 : 0)) % 7; i++) cells.push({ day: null, n: 0, count: 0 });
   for (let d = 0; d < length; d++) {
     const day = addDays(first, d);
     cells.push({ day, n: d + 1, count: counts.get(day) ?? 0 });
@@ -147,6 +147,134 @@ export function countByDay(list: readonly Session[]): Map<DayKey, number> {
   const m = new Map<DayKey, number>();
   for (const s of finishedSessions(list)) m.set(dayOfSession(s), (m.get(dayOfSession(s)) ?? 0) + 1);
   return m;
+}
+
+// ---------- calendar intensity (Phase 161, plan 3.1 and 9.2) ----------
+
+export type GradeBy = 'volume' | 'sets' | 'duration';
+/** 1 light .. 4 very hard; 'trained' = not enough to compare with. */
+export type Grade = 1 | 2 | 3 | 4 | 'trained';
+export interface DayStat {
+  volume: number;
+  sets: number;
+  minutes: number;
+}
+export interface GradeOptions {
+  by: GradeBy;
+  /** Own limits for `by`, rising: at or below the first = 1. Undefined = automatic. */
+  limits?: readonly [number, number, number];
+}
+
+export const GRADE_WINDOW_DAYS = 56;
+export const GRADE_MIN_DAYS = 4;
+
+/** Totals per IST day, sessions added together. Sets that carry cardio fields are not counted as sets. */
+export function dayStats(sessions: readonly Session[], bodyKgFor: (day: DayKey) => number): Map<DayKey, DayStat> {
+  const out = new Map<DayKey, DayStat>();
+  for (const s of finishedSessions(sessions)) {
+    const day = dayOfSession(s);
+    const st = summaryOf(s, bodyKgFor(day));
+    const sets = summaryOf({ ...s, items: s.items.map((it) => ({ ...it, sets: it.sets.filter((x) => x.distanceM == null && x.calories == null && x.incline == null) })) }).workingSets;
+    const a = out.get(day) ?? { volume: 0, sets: 0, minutes: 0 };
+    out.set(day, { volume: a.volume + st.volume, sets: a.sets + sets, minutes: a.minutes + st.minutes });
+  }
+  return out;
+}
+
+const measureOf = (s: DayStat, by: GradeBy): number => (by === 'volume' ? s.volume : by === 'sets' ? s.sets : s.minutes);
+const FALLBACKS: Record<GradeBy, GradeBy[]> = { volume: ['volume', 'sets', 'duration'], sets: ['sets', 'duration'], duration: ['duration'] };
+
+export function gradeDays(stats: ReadonlyMap<DayKey, DayStat>, opts: GradeOptions): Map<DayKey, Grade> {
+  const out = new Map<DayKey, Grade>();
+  for (const [day, stat] of stats) {
+    const by = FALLBACKS[opts.by].find((m) => measureOf(stat, m) > 0);
+    if (!by) {
+      out.set(day, 'trained');
+      continue;
+    }
+    const value = measureOf(stat, by);
+    if (opts.limits && by === opts.by) {
+      out.set(day, (1 + opts.limits.filter((l) => value > l).length) as Grade);
+      continue;
+    }
+    const from = addDays(day, -GRADE_WINDOW_DAYS);
+    let n = 0;
+    let rank = 0;
+    for (const [d, other] of stats) {
+      const v = measureOf(other, by);
+      if (d < from || d >= day || v <= 0) continue;
+      n++;
+      rank += v < value ? 1 : v === value ? 0.5 : 0;
+    }
+    out.set(day, n < GRADE_MIN_DAYS ? 'trained' : (Math.min(4, Math.max(1, Math.ceil((rank / n) * 4))) as Grade));
+  }
+  return out;
+}
+
+// ---------- all workouts: search, filter, pages (Phase 162, plan 3.1) ----------
+
+export const WORKOUTS_PER_PAGE = 50;
+
+export interface WorkoutFilter {
+  q: string;
+  routineId?: string;
+  /** Only read together with `routineId`. */
+  dayId?: string;
+}
+
+/**
+ * Keeps the order given. `namesOf` returns the names a session can be found by (workout and exercises).
+ * Every typed word must be in the SAME name, so "leg curl" does not match "Leg Press" + "Biceps Curl".
+ */
+export function filterWorkouts(list: readonly Session[], f: WorkoutFilter, namesOf: (s: Session) => readonly string[]): Session[] {
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter((s) => {
+    if (f.routineId && (s.routineId !== f.routineId || (f.dayId && s.dayId !== f.dayId))) return false;
+    if (words.length === 0) return true;
+    return namesOf(s).some((name) => {
+      const n = name.toLowerCase();
+      return words.every((w) => n.includes(w));
+    });
+  });
+}
+
+/** One page, 0 based. A page past either end is clamped. */
+export function pageOf<T>(list: readonly T[], page: number, size: number = WORKOUTS_PER_PAGE): { items: T[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const at = Math.min(pages - 1, Math.max(0, Math.trunc(page) || 0));
+  return { items: list.slice(at * size, (at + 1) * size), page: at, pages };
+}
+
+export interface RoutineChoice {
+  id: string;
+  /** Undefined = the routine no longer exists. */
+  name?: string;
+  /** Only days that have a workout, in routine order; days since removed from the routine come last. */
+  days: { id: string; name: string }[];
+}
+
+type NamedRoutine = { id: string; name: string; days: readonly { id: string; name: string }[] };
+
+/** The routines and days that can be filtered on. `sessions` newest first: a removed day keeps its latest name. */
+export function routineChoices(sessions: readonly Session[], routines: readonly NamedRoutine[]): RoutineChoice[] {
+  const used = new Map<string, Map<string, string>>();
+  for (const s of sessions) {
+    if (!s.routineId) continue;
+    const days = used.get(s.routineId) ?? new Map<string, string>();
+    used.set(s.routineId, days);
+    if (s.dayId && !days.has(s.dayId)) days.set(s.dayId, s.dayName ?? '');
+  }
+  const known = routines.filter((r) => used.has(r.id));
+  const gone = [...used.keys()].filter((id) => !known.some((r) => r.id === id));
+  return [
+    ...known.map((r) => {
+      const days = used.get(r.id)!;
+      const current = r.days.filter((d) => days.has(d.id)).map((d) => ({ id: d.id, name: d.name }));
+      const removed = [...days].filter(([id]) => !r.days.some((d) => d.id === id)).map(([id, name]) => ({ id, name }));
+      return { id: r.id, name: r.name, days: [...current, ...removed] };
+    }),
+    ...gone.map((id) => ({ id, days: [...used.get(id)!].map(([dayId, name]) => ({ id: dayId, name })) })),
+  ];
 }
 
 // ---------- PR wall ----------

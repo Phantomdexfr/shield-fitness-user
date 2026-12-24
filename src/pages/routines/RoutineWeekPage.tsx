@@ -16,6 +16,8 @@ import { useFeature } from '../../app/flags';
 import { relayAvailable } from '../../data/relay/client';
 import { SharePlanSheet } from '../share/SharePlanSheet';
 import { RoutineImageSheet } from './RoutineImageSheet';
+import { PhaseTag } from './PhaseTag';
+import { PhaseSheet } from './PhaseSheet';
 import { goBack } from '../../app/navBack';
 
 const UNDO_MS = 6000;
@@ -29,6 +31,7 @@ export default function RoutineWeekPage() {
   const { load, info, lookup, save, saveError, refresh } = useRoutine(id);
   const imageOn = useFeature('routine_image');
   const [imageOpen, setImageOpen] = useState(false);
+  const [phaseOpen, setPhaseOpen] = useState(false);
   const schedOn = useFeature('rest_scheduler');
   const shareOn = useFeature('plan_share') && relayAvailable();
   const [shareOpen, setShareOpen] = useState(false);
@@ -99,6 +102,7 @@ export default function RoutineWeekPage() {
       <SubPageHeader title={r.name} onBack={back} right={<IconButton icon="dots-three-vertical" label={t('rb.menu')} onPress={() => setMenu(true)} />} />
       {saveError && <p class="sf-rt__err" role="alert">{t('rb.err.save')}</p>}
       {r.followed && <p class="sf-lib__note" role="status">{t('gp.readonly')}</p>}
+      {schedOn && <PhaseTag routineId={r.id} version={r.scheduleMeta} onChanged={() => void refresh()} />}
       <Toggle checked={r.active} label={t('rb.w.active')} onChange={(on) => { if (on) void setActiveRoutine(r.id).then(refresh); }} disabled={r.active} />
 
       {undo && (
@@ -136,6 +140,8 @@ export default function RoutineWeekPage() {
           );
         })}
       </ul>
+      <Button variant="secondary" onPress={() => navigate(`/routine/${r.id}/tracker`)}>{t('tk.title')}</Button>
+      {schedOn && <Button variant="secondary" onPress={() => setPhaseOpen(true)}>{t('ph.title')}</Button>}
       <div class="sf-qgrid">
         <Button variant="secondary" onPress={() => setDaysOpen(true)}>{t('rb.w.days')}</Button>
         {shareOn && <Button variant="secondary" onPress={() => setShareOpen(true)}>{t('ps.share.title')}</Button>}
@@ -173,6 +179,7 @@ export default function RoutineWeekPage() {
         </div>
       </Sheet>
 
+      {schedOn && <PhaseSheet open={phaseOpen} routine={r} onClose={() => setPhaseOpen(false)} onChanged={() => void refresh()} />}
       {imageOn && <RoutineImageSheet open={imageOpen} onClose={() => setImageOpen(false)} routine={r} info={info} />}
       {shareOn && <SharePlanSheet open={shareOpen} onClose={() => setShareOpen(false)} routineId={r.id} />}
 

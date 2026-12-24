@@ -120,7 +120,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
   const fill = () => initialDraft({ logged: item.sets, last, suggestion: sug, repMin: item.plan?.repMin ?? info.repMin, repMax: item.plan?.repMax ?? info.repMax, ...(item.plan ? { planReps: item.plan.repMin } : {}) });
 
   const [draft, setDraft] = useState<Draft>(fill);
-  const [cardio, setCardio] = useState<CardioDraft>(EMPTY_CARDIO);
+  const [cardio, setCardio] = useState<CardioDraft>(item.cardioMin ? { ...EMPTY_CARDIO, minutes: item.cardioMin } : EMPTY_CARDIO);
   const touched = useRef(false);
   // Phase 119: the rest timer lives in the app-level store (src/app/timers.ts), so it survives leaving the exercise, collapsing it, "Mark done"
   // and page changes. The wake lock, the end-of-rest buzz and the bar on every page are handled by the shell (TimerBar).
@@ -224,7 +224,7 @@ export function SetLogger({ sess, idx, item, info, hist, prefs, onPrefs, commit,
   // Phase 136-a: the pieces of the info block, so the focus view can put each in its own fixed slot; the other layouts render them in the old order.
   const trendBadge = last?.trend ? <Badge tone={last.trend === 'up' ? 'ok' : last.trend === 'down' ? 'warn' : 'neutral'}>{t(`lg.trend.${last.trend}${assisted && last.trend !== 'hold' ? '.as' : ''}` as StringKey)}</Badge> : null;
   const daysChip = others.length > 0 ? <Chip onPress={() => setDays(true)}>{t('lg.days')}</Chip> : null;
-  const tryChip = sug && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug ? (
+  const tryChip = sug && sug.note !== 'phase' && sug.weightKg != null && !info.cardio && !info.timed && !sameAsSug ? (
           <Chip data-slot="try" onPress={() => edit({ weightKg: sug.weightKg ?? 0, reps: sug.reps[0] ?? draft.reps })}>
             {assisted
               ? (sug.note === 'go_unassisted' ? t(focusMode ? 'lg.try.unassisted.chip' : 'lg.try.unassisted', { reps: sug.reps[0] ?? draft.reps }) : sug.weightKg > 0 ? t('lg.try.as', { weight: kg(sug.weightKg), reps: sug.reps[0] ?? draft.reps }) : t('lg.try.as0', { reps: sug.reps[0] ?? draft.reps }))

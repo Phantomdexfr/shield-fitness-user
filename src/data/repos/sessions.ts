@@ -1,6 +1,8 @@
 // Sessions repo (Phase 34): stores sessions in the local `sessions` store (one row per session, `client_id` = id),
 // starts them from a day, free or a repeat, finishes them and moves the schedule pointer. Screens ask here only.
 
+import { applyPhase } from './phase';
+import { withCardio } from './cardio';
 import { newClientId, prefsRepo, sessionsRepo } from '../local';
 import { pointerAfter } from '../../shared/schedule';
 import { dayKeyStart, istDayKey, type DayKey } from '../../shared/dates';
@@ -43,16 +45,46 @@ export async function previousFinished(): Promise<Session | undefined> {
   return lastFinished(await listSessions());
 }
 
-/** Starts a session from a routine day. Returns undefined when the routine or day no longer exists. */
-export async function beginDay(routineId: string, dayId: string, nowMs = Date.now()): Promise<Session | undefined> {
+/**
+ * Phases 164-168: a session started now carries the routine's Deload or Cut and today's cardio finisher (never a free
+ * session, never a repeated cardio-only one). A read failure never stops the start.
+ */
+const phased = async (s: Session, nowMs: number): Promise<Session> => {
+  const day = istDayKey(nowMs);
+  const out = await applyPhase(s, day).catch(() => s);
+  return out.cardioOnly || (!out.routineId && out.items.length === 0) ? out : withCardio(out, day).catch(() => out);
+};
+
+/** A routine day ready to start but not saved yet (Phase 167: the preview works on it). */
+export interface DayDraft {
+  /** Before any Deload or Cut. */
+  raw: Session;
+  session: Session;
+  dayId: string;
+  usedLeftovers: boolean;
+}
+
+export async function draftDay(routineId: string, dayId: string, nowMs = Date.now()): Promise<DayDraft | undefined> {
   const routine = await getRoutine(routineId);
   const day = routine?.days.find((d) => d.id === dayId);
   if (!routine || !day) return undefined;
   const left = (await prefsRepo.get(LEFTOVER_ID(day.id)))?.value as { refs?: ItemRef[] } | undefined;
-  const s = withLeftovers(startFromDay(day, routine.id, newClientId(), nowMs), Array.isArray(left?.refs) ? left.refs : []);
+  const raw = withLeftovers(startFromDay(day, routine.id, newClientId(), nowMs), Array.isArray(left?.refs) ? left.refs : []);
+  return { raw, session: await phased(raw, nowMs), dayId: day.id, usedLeftovers: left?.refs !== undefined };
+}
+
+/** Saves a drafted day as the started session. `session` may carry the preview's set counts. */
+export async function commitDraft(draft: DayDraft, session: Session = draft.session, nowMs = Date.now()): Promise<Session> {
+  const s: Session = { ...session, startedAt: new Date(nowMs).toISOString() };
   await putSession(s);
-  if (left?.refs) await prefsRepo.remove(LEFTOVER_ID(day.id));
+  if (draft.usedLeftovers) await prefsRepo.remove(LEFTOVER_ID(draft.dayId));
   return s;
+}
+
+/** Starts a session from a routine day. Returns undefined when the routine or day no longer exists. */
+export async function beginDay(routineId: string, dayId: string, nowMs = Date.now()): Promise<Session | undefined> {
+  const draft = await draftDay(routineId, dayId, nowMs);
+  return draft ? commitDraft(draft, draft.session, nowMs) : undefined;
 }
 
 export async function beginFree(nowMs = Date.now()): Promise<Session> {
@@ -64,7 +96,7 @@ export async function beginFree(nowMs = Date.now()): Promise<Session> {
 export async function beginRepeat(nowMs = Date.now()): Promise<Session | undefined> {
   const prev = await previousFinished();
   if (!prev) return undefined;
-  const s = repeatOf(prev, newClientId(), nowMs);
+  const s = await phased(repeatOf(prev, newClientId(), nowMs), nowMs);
   await putSession(s);
   return s;
 }
@@ -73,7 +105,7 @@ export async function beginRepeat(nowMs = Date.now()): Promise<Session | undefin
 export async function beginRepeatOf(id: string, nowMs = Date.now()): Promise<Session | undefined> {
   const prev = await getSession(id);
   if (!prev || prev.items.length === 0) return undefined;
-  const s = repeatOf(prev, newClientId(), nowMs);
+  const s = await phased(repeatOf(prev, newClientId(), nowMs), nowMs);
   await putSession(s);
   return s;
 }

@@ -257,7 +257,7 @@
     "muscleId": "latissimus_dorsi",
     "name": "Latissimus dorsi (lats)",
     "group": "Back",
-    "shape": "fitted",
+    "shape": "model",
     "meshKeys": [
       "Latissimus dorsi"
     ],

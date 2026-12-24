@@ -61,6 +61,8 @@ const RoutinesPage = lazyPage(() => import('../pages/routines/RoutinesPage'));
 const RoutineSetupPage = lazyPage(() => import('../pages/routines/RoutineSetupPage'));
 const RoutineWeekPage = lazyPage(() => import('../pages/routines/RoutineWeekPage'));
 const RoutineDayPage = lazyPage(() => import('../pages/routines/RoutineDayPage'));
+const TrackerPage = lazyPage(() => import('../pages/routines/TrackerPage'));
+const TrackerDayPage = lazyPage(() => import('../pages/routines/TrackerDayPage'));
 const ScheduleEditPage = lazyPage(() => import('../pages/routines/ScheduleEditPage'));
 const IntakePage = lazyPage(() => import('../pages/intake/IntakePage'));
 const ScanPage = lazyPage(() => import('../pages/intake/ScanPage'));
@@ -77,6 +79,8 @@ const GoalsPage = lazyPage(() => import('../pages/progress/GoalsPage'));
 const RecapPage = lazyPage(() => import('../pages/recap/RecapPage'));
 const RecordsPage = lazyPage(() => import('../pages/progress/RecordsPage'));
 const HistoryPage = lazyPage(() => import('../pages/history/HistoryPage'));
+const HistoryPeriodPage = lazyPage(() => import('../pages/history/HistoryPeriodPage'));
+const AllWorkoutsPage = lazyPage(() => import('../pages/history/AllWorkoutsPage'));
 const SessionViewPage = lazyPage(() => import('../pages/history/SessionViewPage'));
 const ReceivePage = lazyPage(() => import('../pages/share/ReceivePage'));
 const MePage = lazyPage(() => import('../pages/MePage'));
@@ -127,6 +131,10 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'session', path: '/session/:id', feature: 'flexible_session', tab: 'train', component: () => h(SessionPage, {}) },
   { id: 'session-summary', path: '/session/:id/summary', feature: 'flexible_session', tab: 'train', component: () => h(SessionViewPage, {}) },
   { id: 'history', path: '/history', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPage, {}) },
+  { id: 'history-month', path: '/history/month/:ym', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPeriodPage, {}) },
+  { id: 'history-week', path: '/history/week/:day', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPeriodPage, {}) },
+  { id: 'history-day', path: '/history/day/:day', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPeriodPage, {}) },
+  { id: 'history-all', path: '/history/all', feature: 'flexible_session', tab: 'train', component: () => h(AllWorkoutsPage, {}) },
   { id: 'history-session', path: '/history/:id', feature: 'flexible_session', tab: 'train', component: () => h(SessionViewPage, {}) },
   { id: 'library', path: '/library', feature: null, tab: 'library', component: () => h(LibraryPage, {}) },
   { id: 'me', path: '/me', feature: null, tab: 'me', component: () => h(MePage, {}) },
@@ -142,6 +150,8 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'routine', path: '/routine/:id', feature: 'routine_builder', tab: 'train', component: () => h(RoutineWeekPage, {}) },
   { id: 'routine-day', path: '/routine/:id/day/:dayId', feature: 'routine_builder', tab: 'train', component: () => h(RoutineDayPage, {}) },
   { id: 'quick-workout', path: '/quick', feature: 'quick_workout', tab: 'train', component: () => h(QuickWorkoutPage, {}) },
+  { id: 'routine-tracker', path: '/routine/:id/tracker', feature: 'routine_builder', tab: 'train', component: () => h(TrackerPage, {}) },
+  { id: 'routine-tracker-day', path: '/routine/:id/tracker/:dayId', feature: 'routine_builder', tab: 'train', component: () => h(TrackerDayPage, {}) },
   { id: 'routine-schedule', path: '/routine/:id/schedule', feature: 'rest_scheduler', tab: 'train', component: () => h(ScheduleEditPage, {}) },
   { id: 'welcome', path: '/welcome', feature: null, component: () => h(WelcomePage, {}) },
   { id: 'settings', path: '/settings', feature: null, tab: 'me', component: () => h(SettingsHub, {}) },

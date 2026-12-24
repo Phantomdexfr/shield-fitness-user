@@ -2,7 +2,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Button, IconButton } from './Button';
 import { LABELS } from './labels';
-import { dur, keyboardInset, prefersReducedMotion, rubberBand, sheetRelease, sheetVelocity, type SheetDetent } from './motion';
+import { dur, keyboardInset, prefersReducedMotion, rubberBand, sheetDragStart, sheetRelease, sheetVelocity, type SheetDetent } from './motion';
 import { cx } from './util';
 import { useUx } from '../useUx';
 
@@ -41,6 +41,20 @@ function useOverlay(open: boolean, onClose: () => void, ref: RefObject<HTMLEleme
 const DISMISS_DRAG_PX = 80;
 /** A sheet opened by a tap (a 3D body, a map) gets the browser's follow-up click on its backdrop a moment later: ignore backdrop clicks for this long after opening. */
 export const BACKDROP_GUARD_MS = 450;
+
+/** Phase 153: things that use a dragging finger themselves. A sheet drag never starts on them. */
+const NO_SHEET_DRAG = 'input,textarea,select,canvas,[contenteditable]:not([contenteditable="false"]),[role="slider"],[data-scroll-row],[data-nodrag],.sf-wheel,.sf-rt__grip';
+
+/** Walks from the touched element up to the sheet body: is anything on the way a control or a sideways scroller, and how far is it scrolled down? */
+function underFinger(target: Element, body: Element): { blocked: boolean; scrollTop: number } {
+  let blocked = target.closest(NO_SHEET_DRAG) !== null;
+  let scrollTop = 0;
+  for (let el: Element | null = target; el; el = el === body ? null : el.parentElement) {
+    scrollTop = Math.max(scrollTop, el.scrollTop || 0);
+    if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) blocked = true;
+  }
+  return { blocked, scrollTop };
+}
 
 export interface SheetProps {
   open: boolean;
@@ -121,8 +135,8 @@ function ClassicSheet({ open, onClose, title, closeLabel = LABELS.close, childre
   );
 }
 
-/** Premium sheet (Phase 102): fading scrim, spring up, grab handle, the sheet follows the finger and lets go by distance or flick,
- *  medium and large stops, rubber-band when pulled past the top, lifted above the soft keyboard. Same markup and classes as classic. */
+/** Premium sheet (Phase 102): fading scrim, spring up, grab handle, the sheet follows the finger and lets go by distance or flick
+ *  (Phase 153: by the handle, the header, or the content when it is at its top), medium and large stops, rubber-band when pulled past the top, lifted above the soft keyboard. Same markup and classes as classic. */
 function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, children, footer, detent: initial = 'large' }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -131,6 +145,8 @@ function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, childre
   const [leaving, setLeaving] = useState(false);
   const [kb, setKb] = useState(0);
   const drag = useRef<{ y0: number; raw: number; samples: Array<{ y: number; t: number }> } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ begin(y: number, t: number): void; follow(y: number, t: number): void; release(t: number): void; cancel(): void } | null>(null);
   const openedAt = useRef(0);
   const wasOpen = useRef(false);
   const closeRef = useRef(onClose);
@@ -163,6 +179,71 @@ function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, childre
     };
   }, [open]);
 
+  // Phase 153: drag from the content. Touch events, not pointer events: the body scrolls natively, which cancels the pointer;
+  // a non-passive touchmove lets the sheet take the finger before any scroll starts.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!open || !body) return;
+    let touch: { id: number; x: number; y: number; under: { blocked: boolean; scrollTop: number }; dragging: boolean } | null = null;
+    const find = (e: TouchEvent) => Array.from(e.changedTouches).find((t) => t.identifier === touch?.id);
+    const stop = () => {
+      if (touch?.dragging) gesture.current?.cancel();
+      touch = null;
+    };
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) return stop(); // a second finger: give up
+      const t = e.changedTouches[0];
+      const target = e.target as Element;
+      // A sheet opened inside this sheet looks after itself.
+      if (!t || target.closest('.sf-sheet') !== ref.current) return;
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, under: underFinger(target, body), dragging: false };
+    };
+    const onMove = (e: TouchEvent) => {
+      const t = find(e);
+      if (!touch || !t) return;
+      const dx = t.clientX - touch.x;
+      const dy = t.clientY - touch.y;
+      if (!touch.dragging) {
+        const what = sheetDragStart(dx, dy, touch.under);
+        if (what === 'no') {
+          touch = null;
+          return;
+        }
+        if (what === 'wait') {
+          // Hold back the browser's own pull / bounce while a downward drag is still possible.
+          if (!touch.under.blocked && touch.under.scrollTop <= 0 && dy > 0 && dy >= Math.abs(dx) && e.cancelable) e.preventDefault();
+          return;
+        }
+        if (!e.cancelable) {
+          touch = null; // the browser is already scrolling
+          return;
+        }
+        touch.dragging = true;
+        gesture.current?.begin(touch.y, e.timeStamp);
+      }
+      if (e.cancelable) e.preventDefault();
+      gesture.current?.follow(t.clientY, e.timeStamp);
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!touch || !find(e)) return;
+      if (touch.dragging) {
+        if (e.cancelable) e.preventDefault(); // a drag is never also a tap
+        gesture.current?.release(e.timeStamp);
+      }
+      touch = null;
+    };
+    body.addEventListener('touchstart', onStart, { passive: true });
+    body.addEventListener('touchmove', onMove, { passive: false });
+    body.addEventListener('touchend', onEnd, { passive: false });
+    body.addEventListener('touchcancel', stop);
+    return () => {
+      body.removeEventListener('touchstart', onStart);
+      body.removeEventListener('touchmove', onMove);
+      body.removeEventListener('touchend', onEnd);
+      body.removeEventListener('touchcancel', stop);
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const dismiss = () => {
@@ -176,32 +257,49 @@ function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, childre
     setDy(ref.current?.offsetHeight ?? 600);
     window.setTimeout(() => closeRef.current(), wait);
   };
-  const down = (e: PointerEvent) => {
-    if (leaving) return;
-    drag.current = { y0: e.clientY, raw: 0, samples: [{ y: e.clientY, t: e.timeStamp }] };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  gesture.current = {
+    begin(y, t) {
+      if (leaving) return;
+      drag.current = { y0: y, raw: 0, samples: [{ y, t }] };
+    },
+    follow(y, t) {
+      const d = drag.current;
+      if (!d) return;
+      d.samples.push({ y, t });
+      if (d.samples.length > 6) d.samples.shift();
+      const raw = y - d.y0;
+      d.raw = raw;
+      // Pulled up past the top stop the sheet resists (rubber-band); pulled down it follows the finger one to one.
+      setDy(raw >= 0 ? raw : -rubberBand(-raw));
+    },
+    release(t) {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      const what = sheetRelease(d.raw, sheetVelocity(d.samples, t), detent, canMedium);
+      if (what === 'dismiss') {
+        dismiss();
+        return;
+      }
+      if (what === 'medium' || what === 'large') setDetent(what);
+      setDy(0);
+    },
+    cancel() {
+      if (!drag.current) return;
+      drag.current = null;
+      setDy(0);
+    },
   };
-  const move = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    d.samples.push({ y: e.clientY, t: e.timeStamp });
-    if (d.samples.length > 6) d.samples.shift();
-    const raw = e.clientY - d.y0;
-    d.raw = raw;
-    // Pulled up past the top stop the sheet resists (rubber-band); pulled down it follows the finger one to one.
-    setDy(raw >= 0 ? raw : -rubberBand(-raw));
-  };
-  const end = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    const what = sheetRelease(d.raw, sheetVelocity(d.samples, e.timeStamp), detent, canMedium);
-    if (what === 'dismiss') {
-      dismiss();
-      return;
-    }
-    if (what === 'medium' || what === 'large') setDetent(what);
-    setDy(0);
+  // The handle and the header: plain pointer drag (mouse and finger). The close button stays a button.
+  const handle = {
+    onPointerDown: (e: PointerEvent) => {
+      if ((e.target as Element).closest('button')) return;
+      gesture.current?.begin(e.clientY, e.timeStamp);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    },
+    onPointerMove: (e: PointerEvent) => gesture.current?.follow(e.clientY, e.timeStamp),
+    onPointerUp: (e: PointerEvent) => gesture.current?.release(e.timeStamp),
+    onPointerCancel: () => gesture.current?.cancel(),
   };
 
   const dragging = drag.current !== null;
@@ -222,23 +320,16 @@ function PremiumSheet({ open, onClose, title, closeLabel = LABELS.close, childre
         data-detent={detent}
         style={dy !== 0 ? { transform: `translateY(${dy}px)` } : undefined}
       >
-        <div
-          class="sf-sheet__grip"
-          aria-hidden="true"
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
-        >
+        <div class="sf-sheet__grip" aria-hidden="true" {...handle}>
           <span class="sf-sheet__handle" />
         </div>
-        <div class="sf-sheet__head">
+        <div class="sf-sheet__head" {...handle}>
           <h2 class="sf-sheet__title" id={titleId}>
             {title}
           </h2>
           <IconButton icon="x" label={closeLabel} onPress={dismiss} />
         </div>
-        <div class="sf-sheet__body">{children}</div>
+        <div ref={bodyRef} class="sf-sheet__body">{children}</div>
         {footer && <div class="sf-sheet__foot">{footer}</div>}
       </div>
     </div>

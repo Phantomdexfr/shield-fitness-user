@@ -40,11 +40,17 @@ export interface SessionItem {
   sets: SetLog[];
   order: number;
   plan?: ItemPlan;
+  /** Local (Phase 165): the untrimmed plan, set only when a Deload, a Cut or its ramp cut sets from `plan`. */
+  planFull?: ItemPlan;
   /** Local: superset group copied from the day. */
   supersetGroup?: string;
+  /** Local (Phase 168): planned cardio minutes; set only on the cardio added by the cardio plan. */
+  cardioMin?: number;
 }
 
 export interface Session {
+  /** Local (Phase 164): the Deload or Cut it was started under. `runId` null = a marked deload week. */
+  phase?: { kind: 'deload' | 'cut'; runId: string | null; week: number; /** Phase 165: weight % at the start. */ loadPct?: number };
   id: string;
   clientId: string;
   startedAt: string;
@@ -55,6 +61,8 @@ export interface Session {
   dayName?: string;
   /** Local (Phase 35): machine slugs marked busy for this session; their exercises are not offered as alternatives. */
   busyMachines?: string[];
+  /** Local (Phase 168): a rest-day cardio session. Not counted for the weekly target, streak, plan week or "done today". */
+  cardioOnly?: true;
   items: SessionItem[];
 }
 
@@ -119,14 +127,17 @@ export function startFree(id: string, nowMs: number): Session {
 
 /** A new session with the same exercises as `prev` (status todo, no sets). */
 export function repeatOf(prev: Session, id: string, nowMs: number): Session {
-  const items = sorted(prev.items).map((it, i): SessionItem => {
-    const { skipReason: _r, ...rest } = it;
-    return { ...rest, status: 'todo', sets: [], order: i };
+  // Phase 168: the old finisher is dropped (today's plan adds its own); a cardio-only session repeats as it was.
+  const items = sorted(prev.items).filter((it) => prev.cardioOnly || !it.cardioMin).map((it, i): SessionItem => {
+    const { skipReason: _r, planFull, ...rest } = it;
+    // Phase 165: the new session starts from the untrimmed plan; today's Deload or Cut is applied on top.
+    return { ...rest, ...(planFull ? { plan: planFull } : {}), status: 'todo', sets: [], order: i };
   });
   const s: Session = { id, clientId: id, startedAt: iso(nowMs), items };
   if (prev.routineId) s.routineId = prev.routineId;
   if (prev.dayId) s.dayId = prev.dayId;
   if (prev.dayName) s.dayName = prev.dayName;
+  if (prev.cardioOnly) s.cardioOnly = true;
   return s;
 }
 
@@ -202,6 +213,8 @@ export function swapItem(s: Session, index: number, repl: Replacement, reason?: 
   if (original.status === 'done' && cur.skipReason) original.skipReason = cur.skipReason;
   const fresh: SessionItem = { ref: repl.ref, status: 'todo', sets: [], order: index + 1 };
   if (cur.plan) fresh.plan = { ...cur.plan };
+  if (cur.planFull) fresh.planFull = { ...cur.planFull };
+  if (cur.cardioMin) fresh.cardioMin = cur.cardioMin;
   if (repl.variation) fresh.variation = repl.variation;
   if (repl.variation && refId(repl.ref) === refId(cur.ref) && cur.setup) fresh.setup = cur.setup;
   return { ...s, items: renumber([...list.slice(0, index), original, fresh, ...list.slice(index + 1)]) };
@@ -277,9 +290,9 @@ export function openSession(list: readonly Session[]): Session | undefined {
   return [...list].filter(isOpen).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0];
 }
 
-/** The newest finished session that had exercises (an empty one is not worth repeating). */
+/** The newest finished workout that had exercises (an empty one, or rest-day cardio, is not offered for repeating). */
 export function lastFinished(list: readonly Session[]): Session | undefined {
-  return [...list].filter((s) => !isOpen(s) && s.items.length > 0).sort((a, b) => Date.parse(b.endedAt!) - Date.parse(a.endedAt!))[0];
+  return [...list].filter((s) => !isOpen(s) && !s.cardioOnly && s.items.length > 0).sort((a, b) => Date.parse(b.endedAt!) - Date.parse(a.endedAt!))[0];
 }
 
 /** Whole hours since a finished session of this day ended, when under 24 (\"Done 2 hours ago\"); else undefined. */
@@ -303,6 +316,6 @@ export interface FinishResult {
 
 /** Finish sets `endedAt` and nothing else; unfinished items stay in the record (skipped is neutral). Never refused. */
 export function finish(s: Session, nowMs: number, keep: 'drop' | 'keep' = 'drop'): FinishResult {
-  const leftover = keep === 'keep' ? unfinished(s).map((it) => it.ref) : [];
+  const leftover = keep === 'keep' ? unfinished(s).filter((it) => !it.cardioMin).map((it) => it.ref) : [];
   return { session: { ...s, endedAt: iso(nowMs) }, leftover };
 }

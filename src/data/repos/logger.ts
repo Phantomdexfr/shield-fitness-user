@@ -4,12 +4,13 @@
 
 import { prefsRepo } from '../local';
 import { classOf, type ExerciseClass } from '../../shared/pocket';
-import { DEFAULT_LOGGER_PREFS, restHistory, sanitizePrefs, type LoggerPrefs } from '../../shared/logger';
+import { DEFAULT_LOGGER_PREFS, datedResultsFor, restHistory, resultsFor, sanitizePrefs, type LoggerPrefs, type SuggestionLike } from '../../shared/logger';
+import { phaseSuggestion } from '../../shared/phaseFill';
 import { focusOf, pickReference, type DayReference } from '../../shared/dayRef';
-import { DEFAULT_BODY_KG, bodyKgOn, isAssistedRef, suggestAssisted, type AssistedSuggestion } from '../../shared/loadModel';
+import { DEFAULT_BODY_KG, bodyKgOn, isAssistedRef, suggestAssisted } from '../../shared/loadModel';
 import { istDayKey } from '../../shared/dates';
 import { loadEntries } from './body';
-import { overload, type Intensity, type OverloadMode, type OverloadResult } from '../../shared/engine/overload';
+import { overload, type Intensity, type OverloadMode } from '../../shared/engine/overload';
 import type { ExerciseResult } from '../../shared/engine/sessionStats';
 import { isTimedSlug } from '../../shared/timed';
 import { refId, type ItemRef, type Session } from '../../shared/session';
@@ -115,7 +116,7 @@ export async function getOverloadSettings(): Promise<{ mode: OverloadMode; inten
 export interface ItemHistory {
   results: ExerciseResult[];
   rests: number[];
-  suggestion: OverloadResult | AssistedSuggestion | null;
+  suggestion: SuggestionLike | null;
   /** Assisted lifts only: the bodyweight used today and whether any bodyweight was ever logged (Phase 118). */
   assist?: { bodyKg: number; known: boolean };
   /** Phase 121: which day this reference came from (label, info-only line, other days). `results` already follow it. */
@@ -150,18 +151,33 @@ export async function loadHistory(session: Session, infos: ReadonlyMap<string, L
     if (!f) focusCache.set(s.id, (f = focusOf(s.items.filter((i) => i.sets.length > 0), primariesOf)));
     return f;
   };
+  const usable = all.filter((s) => s.phase?.kind !== 'deload');
   const out = new Map<string, ItemHistory>();
   for (const it of session.items) {
     const key = refId(it.ref);
     if (out.has(key)) continue;
     const info = infos.get(key) ?? FALLBACK;
-    const picked = pickReference(all, it, ctx, session.id, focusOfSession);
+    // Phase 165: a Deload workout is not a reference for anything (pre-fill, "Last", overload, stalls).
+    const picked = pickReference(usable, it, ctx, session.id, focusOfSession);
     const results = picked.results;
     const rests = restHistory([...picked.sessions, session], it.ref);
     const opts = { mode: settings.mode, intensity: settings.intensity, repMin: it.plan?.repMin ?? info.repMin, repMax: it.plan?.repMax ?? info.repMax, stepKg: info.stepKg, outOfOrder: info.outOfOrder };
     const assisted = info.assisted === true;
-    const suggestion = info.cardio ? null : assisted ? suggestAssisted(picked.dated, opts, readings) : overload(results, opts);
     const assist = assisted ? { bodyKg: bodyKgOn(readings, istDayKey(Date.now())) ?? DEFAULT_BODY_KG, known: bodyKgOn(readings, istDayKey(Date.now())) != null } : undefined;
+    let suggestion: SuggestionLike | null = info.cardio ? null : assisted ? suggestAssisted(picked.dated, opts, readings) : overload(results, opts);
+    if (!info.cardio) {
+      // Phase 165: sessions under a Cut (or ramping back) never count as a stall.
+      const clean = picked.sessions.map((s) => ({ ...s, items: s.items.filter((i) => !s.phase && !i.planFull) }));
+      suggestion = phaseSuggestion({
+        phase: session.phase,
+        normal: suggestion,
+        withoutPhase: () => (assisted ? suggestAssisted(datedResultsFor(clean, it.ref), opts, readings) : overload(resultsFor(clean, it.ref), opts)),
+        results: results.length > 0 ? results : picked.info ? [{ sets: picked.info.reps.map((reps) => ({ weightKg: picked.info!.weightKg, reps, tag: 'normal' as const })) }] : [],
+        stepKg: info.stepKg,
+        timed: info.timed,
+        ...(assist ? { assistBodyKg: assist.bodyKg } : {}),
+      });
+    }
     out.set(key, { results, rests, suggestion: suggestion && suggestion.note !== 'off' && suggestion.note !== 'no_history' && suggestion.note !== 'out_of_order' ? suggestion : null, ...(assist ? { assist } : {}), ref: { kind: picked.kind, source: picked.source, info: picked.info, others: picked.others } });
   }
   return out;

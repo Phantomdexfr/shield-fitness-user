@@ -54,6 +54,9 @@ Recovery clock states: fatigued `#B0713A` copper, recovering `#E0A03A` amber, re
 The two prototypes use cyan/orange. In the app they are re-themed: figure outline `--line-strong`, idle regions `--bg-raised`, hover/press `--gold-300`, selected primary `--heat-5` with glow, secondary `--heat-3`. The "hologram" feel is kept with gold scanlines (4% alpha), a soft gold base ellipse and slow flicker — all disabled by `prefers-reduced-motion`. **The cyan hologram palette must not be copied from the prototypes.**
 
 
+## Solid 3D muscle look (Phase 156, Premium)
+`--atlas-hot #DEAA30` · `--atlas-muscle #4A4844` · `--atlas-rim-hot #966E1E` · `--atlas-rim #5F4E23` · `--atlas-spec #FFEBB8`; background is `--bg-base`. Lighting: `docs/handoff/HANDOFF_M16.md` visual spec. Classic keeps the hologram.
+
 ## Phase 2 implementation notes (2026-11-19)
 Tokens are in `src/ui/styles/tokens.css`. Fonts picked: **Inter Variable** (UI) and **Barlow Condensed 500/600/700** (display/numerals), self-hosted latin woff2. The general tier colours above are `--rank-*`; the muscle-badge set below is `--tier-*`. Loss ramp `--loss-1..5` (steel) was added for compare mode. Guard rules live in `tests/guard/`.
 

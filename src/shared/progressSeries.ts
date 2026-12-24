@@ -108,7 +108,9 @@ export function exerciseResults(sessions: readonly Session[], slug: string, cust
 }
 
 /** Plateau hint for one exercise (engine rule: last 4 sessions did not beat the earlier best e1RM by 1%). */
-export const plateauHint = (sessions: readonly Session[], slug: string, customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): boolean => isPlateau(exerciseResults(sessions, slug, customSlug, readings));
+export const plateauHint = (sessions: readonly Session[], slug: string, customSlug: CustomSlug = none, readings: readonly BodyReading[] = []): boolean =>
+  // Phase 165: work done under a Deload, a Cut or its ramp is lighter on purpose, so it never reads as a stall.
+  isPlateau(exerciseResults(sessions.filter((s) => !s.phase).map((s) => ({ ...s, items: s.items.filter((i) => !i.planFull) })), slug, customSlug, readings));
 
 export interface ExerciseListEntry {
   slug: string;
@@ -251,7 +253,7 @@ export function weekCounts(sessions: readonly Session[]): Map<DayKey, number> {
   const m = new Map<DayKey, number>();
   for (const s of finishedSessions([...sessions])) {
     const ms = startMs(s);
-    if (!Number.isFinite(ms)) continue;
+    if (s.cardioOnly || !Number.isFinite(ms)) continue;
     const k = istWeekStartKey(ms);
     m.set(k, (m.get(k) ?? 0) + 1);
   }

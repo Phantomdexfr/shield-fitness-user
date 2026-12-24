@@ -4,12 +4,14 @@ import { t, type StringKey } from '../../i18n';
 import { Button, Chip, EmptyState, Input, Segmented, Sheet, SkeletonText, SubPageHeader, Toggle } from '../../ui/components';
 import { BodyPicker, type Sex, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
+import { useUx } from '../../ui/useUx';
 import { useFeature } from '../../app/flags';
 import { ATLAS, FIRST_FRAME_MS, REGIONS, chooseRenderer, drawnIds, filterUnits, groupByRegion, isLowPower, lowPowerReasons, regionOf, rowById, sceneSettings, shouldAskBeforeDownload, unitsForRegion, type AtlasRow, type PowerEnv, type Region } from '../../atlas/logic';
 import { modelUrl, readPowerEnv, readPowerEnvSync, reducedMotion, rendererEnv } from '../../atlas/env';
 import { ATLAS_CREDITS } from '../../atlas/credits';
 import type { AtlasScene } from '../../atlas/scene';
 import { goBack } from '../../app/navBack';
+import { readPref } from '../../data/repos/prefs';
 
 type FallbackReason = 'no-webgl' | 'no-decompression' | 'chosen' | 'failed' | 'slow' | 'lost';
 type Phase = { kind: 'boot' } | { kind: 'ask' } | { kind: 'loading' } | { kind: 'ready' } | { kind: 'fallback'; reason: FallbackReason };
@@ -38,6 +40,8 @@ export default function AtlasPage() {
   const [view3, setView3] = useState<ViewChoice>('front');
 
   const reduced = reducedMotion();
+  // Phase 156: Premium draws the solid look, Classic keeps the hologram. Phase 158: Settings picks Smooth or Striated.
+  const premium = useUx('surfaces') === 'premium';
   const autoReasons = lowPowerReasons({ ...power, userSetting: false });
   const lowPower = isLowPower({ ...power, userSetting: lowSetting });
   const settings = useMemo(() => sceneSettings({ lowPower, reducedMotion: reduced, devicePixelRatio: window.devicePixelRatio }), [lowPower, reduced]);
@@ -67,18 +71,19 @@ export default function AtlasPage() {
     const ac = new AbortController();
     abortRef.current = ac;
     const timer = window.setTimeout(() => { if (abortRef.current === ac) toFallback('slow'); }, FIRST_FRAME_MS);
-    const fetchBuffer = async (file: 'body.bin' | 'fit.bin') => {
+    const fetchBuffer = async (file: 'body.bin' | 'fit2.bin') => {
       const r = await fetch(modelUrl(file), { signal: ac.signal });
       if (!r.ok) throw new Error(`atlas ${file} ${r.status}`);
       return r.arrayBuffer();
     };
     (async () => {
-      const [mod, metaRes] = await Promise.all([import('../../atlas/scene'), fetch(modelUrl('meta.json'), { signal: ac.signal })]);
+      const [mod, metaRes, saved] = await Promise.all([import('../../atlas/scene'), fetch(modelUrl('meta2.json'), { signal: ac.signal }), readPref('appearance.atlasLook')]);
       if (!metaRes.ok) throw new Error(`atlas meta ${metaRes.status}`);
       const meta = await metaRes.json();
       if (ac.signal.aborted || !host.current) throw new DOMException('aborted', 'AbortError');
       const sc = await mod.createScene({
         host: host.current,
+        look: premium ? (saved as 'smooth' | 'striated') : 'holo',
         fetchBuffer,
         meta,
         settings: settingsRef.current,

@@ -10,7 +10,6 @@ const SECTIONED = [
   'src/pages/routines/RoutineDayPage.tsx',
   'src/pages/routines/QuickWorkoutPage.tsx',
   'src/pages/history/SessionViewPage.tsx',
-  'src/pages/history/HistoryPage.tsx',
 ];
 
 describe('Phase 86 declutter I', () => {

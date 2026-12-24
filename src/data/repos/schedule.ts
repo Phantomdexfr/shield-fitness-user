@@ -77,10 +77,10 @@ export async function writeState(routineId: string, s: PlanState): Promise<void>
 /** IST day keys of finished sessions (a session with `endedAt`). Empty until Phase 34 writes sessions. */
 export async function readSessionDates(): Promise<DayKey[]> {
   try {
-    const rows = (await sessionsRepo.list()) as unknown as { startedAt?: unknown; endedAt?: unknown }[];
+    const rows = (await sessionsRepo.list()) as unknown as { startedAt?: unknown; endedAt?: unknown; cardioOnly?: unknown }[];
     const out: DayKey[] = [];
     for (const r of rows) {
-      if (typeof r.endedAt !== 'string' || typeof r.startedAt !== 'string') continue;
+      if (typeof r.endedAt !== 'string' || typeof r.startedAt !== 'string' || r.cardioOnly === true) continue; // Phase 168
       const ms = Date.parse(r.startedAt);
       if (Number.isFinite(ms)) out.push(istDayKey(ms));
     }

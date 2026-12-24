@@ -16,6 +16,7 @@ Owner brief: a SEPARATE 3D hologram (the 3.5 MB prototype `reference/prototypes/
 - Orbit by drag, pinch zoom, buttons Front/Back/Side/Reset; tap a muscle to select (highlight gold), or pick from a searchable list grouped by region (Neck, Shoulders, Chest, Back, Arms, Core, Hips, Legs).
 - **Selected muscle panel** (a bottom sheet, never inline expansion): name · region · **In daily life** (3-5 plain examples: walking uphill, standing from a chair, carrying shopping, reaching a shelf, sneezing/coughing, keeping posture at a desk) · **When it is weak or tight** (2-3 plain effects) · **Quick facts** (1-3). Content from `src/atlas/atlas.json`.
 - **No exercises on this page.** Optional single quiet link "Train this in Muscle Lab" can be shown if the owner switches it on (default OFF, `atlas.show_train_link` pref) so the two tools stay separate as he asked.
+- **Phase 155 (supersedes the counts in this file):** the lats are Z-Anatomy meshes (CC BY-SA 4.0), shape `model`; 4 fitted muscles remain, 35 `model` units; mesh map source `zanatomy` for lats; model files `fit2.bin`, `meta2.json`.
 - **The 5 fitted muscles** (lats, rectus abdominis, internal oblique, transversus abdominis, multifidus) are in the 3D model but are approximate shapes: their panel carries a quiet note (string `atlas.fitted`: "Approximate shape, not anatomical data."). Nothing in the app is "missing from 3D" any more.
 
 ## Performance and safety (this is the heaviest page)

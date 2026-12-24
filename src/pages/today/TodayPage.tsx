@@ -21,6 +21,8 @@ import { getExerciseIndex } from '../../dataset/loader';
 import { muscleLabel } from '../exercise/muscleLabel';
 import { WeekView } from '../routines/WeekView';
 import { usePlan } from '../routines/usePlan';
+import { PhaseTag } from '../routines/PhaseTag';
+import { RestCardio } from '../routines/CardioSheet';
 import type { Routine, RoutineItem } from '../../shared/routine';
 import type { Session } from '../../shared/session';
 
@@ -215,6 +217,7 @@ export default function TodayPage() {
   );
 
   if (!routine || !tp) {
+    const cardio = schedOn && <RestCardio isTrainingDay={false} />;
     if (premium) {
       return (
         <section class="sf-page-body sf-sc">
@@ -229,6 +232,7 @@ export default function TodayPage() {
               <button type="button" class="sf-today__link" onClick={() => navigate('/session/new?free=1')}>{t('sc.today.justStart')}</button>
             </HeroCard>
           )}
+          {cardio}
           {quickGrid(false)}
         </section>
       );
@@ -245,6 +249,7 @@ export default function TodayPage() {
             </div>
           </Card>
         )}
+        {cardio}
         {quickGrid(false)}
       </section>
     );
@@ -252,6 +257,7 @@ export default function TodayPage() {
 
   const days = routine.days;
   const startDay = (i: number) => navigate(`/session/new?routine=${routine.id}&day=${days[i]!.id}`);
+  const fitDay = (i: number) => navigate(`/session/new?routine=${routine.id}&day=${days[i]!.id}&fit=1`);
   const dayName = (i: number | undefined) => (i === undefined ? '' : days[i]?.name ?? '');
   const day = tp.dayIndex !== undefined ? days[tp.dayIndex] : undefined;
 
@@ -301,6 +307,7 @@ export default function TodayPage() {
           {!doneToday && tp.kind === 'active' && <p class="sf-rt__name">{t('sc.kind.A')}</p>}
           {!doneToday && tp.kind === 'mobility' && <p class="sf-rt__name">{t('sc.kind.M')}</p>}
           {!doneToday && tp.kind === 'rest' && <p class="sf-rt__name">{t('sc.kind.R')}</p>}
+          <PhaseTag routineId={routine.id} version={routine.scheduleMeta} onChanged={() => void read()} />
           {!doneToday && line && <p class="sf-rt__meta" role="status">{line}</p>}
           {!doneToday && tp.cap !== undefined && <p class="sf-rt__meta" role="status">{t('sc.cap', { n: tp.cap })}</p>}
           {!doneToday && detail && (tp.kind === 'train' || tp.kind === 'suggest') && <p class="sf-rt__meta">{detail}</p>}
@@ -338,6 +345,7 @@ export default function TodayPage() {
   const actions = (
     <>
           {train && <Button onPress={() => startDay(tp.dayIndex!)}>{t('sc.today.start')}</Button>}
+          {train && schedOn && day.items.length > 0 && <Button variant="secondary" onPress={() => fitDay(tp.dayIndex!)}>{t('fit.btn')}</Button>}
           {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <Button onPress={() => navigate('/library')}>{t('sc.today.start')}</Button>}
           {!doneToday && tp.kind === 'rest' && tp.dayIndex !== undefined && <Button variant="secondary" onPress={() => startDay(tp.dayIndex!)}>{t('sc.today.another')}</Button>}
           {train && (
@@ -354,6 +362,7 @@ export default function TodayPage() {
   const premiumActions = (
     <>
       {train && <Button class="sf-start" onPress={() => startDay(tp.dayIndex!)}>{t('tp.start')}</Button>}
+      {train && schedOn && day.items.length > 0 && <Button variant="secondary" onPress={() => fitDay(tp.dayIndex!)}>{t('fit.btn')}</Button>}
       {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <Button onPress={() => navigate('/library')}>{t('sc.today.start')}</Button>}
       {!doneToday && tp.kind === 'rest' && tp.dayIndex !== undefined && <Button variant="secondary" onPress={() => startDay(tp.dayIndex!)}>{t('sc.today.another')}</Button>}
       {train && (
@@ -394,6 +403,8 @@ export default function TodayPage() {
           {actions}
         </Card>
       )}
+      {/* Phase 168: optional cardio on a day with no workout (rest, active, mobility). */}
+      {schedOn && !doneToday && <RestCardio isTrainingDay={tp.kind === 'train' || tp.kind === 'suggest'} />}
       {showNext && <NextUp items={day!.items} onOpen={(slug) => navigate(`/exercise/${slug}`)} />}
 
       <WeekView strip routine={routine} plan={plan} onRoutine={(r) => setLoad({ status: 'ready', routine: r })} />

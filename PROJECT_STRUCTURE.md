@@ -136,7 +136,7 @@ shield-fitness-user/
 - `src/pages/recap/RecapPage.tsx`: `/progress/recap` swipeable cards (lazy route `recap`, feature `year_review`); `src/pages/recap/MuscleOfWeekCard.tsx`: Body-tab card (`muscle_of_week`); `src/ui/styles/recap.css` (Phase 61)
 - `src/pages/routines/routineImageCanvas.ts`: draws the layout on a canvas, share-or-download; `src/pages/routines/RoutineImageSheet.tsx`: the routine menu's "Save as image" sheet (`routine_image`) (Phase 61)
 - `tests/shared/recap.test.ts`, `tests/pages/routineImage.test.ts` (Phase 61)
-- `public/atlas/{body.bin,fit.bin,meta.json}`: the 3D model as files (2.6 MB, never precached); `scripts/extract-atlas-model.mjs` rebuilds them from the prototype (Phase 60)
+- `public/atlas/{body.bin,fit2.bin,meta2.json}`: the 3D model the app loads (2.6 MB, never precached). `scripts/extract-atlas-model.mjs` rebuilds `body.bin`, `fit.bin`, `meta.json` from the prototype (Phase 60); then `scripts/merge-zanatomy-lats.mjs` makes `fit2.bin`, `meta2.json` (Phase 155; `fit.bin`, `meta.json` are its inputs)
 - `tests/atlas/atlasPage.test.ts`: fallback logic, low power, 2D mapping, model asset facts, lazy-load source checks (Phase 60)
 - `tests/atlas/atlas.test.ts`: the real file passes, counts match, broken-file cases are caught (banned words, limits, schema, ids, mesh and taxonomy ownership) (Phase 59)
 - `docs/MOVEMENT_MAP.md` (extended): drawing rules, 4 screen sketches, wording, decisions (P24.1 to P24.4)
@@ -577,6 +577,7 @@ shield-fitness-user/
 ## Phase 130 b-a
 - `src/pages/atlas/RecapPlayerPage.tsx` — recap player page (3D or 2D, controls).
 - `tests/pages/recapEntries131.test.ts` — Phase 131: replay-after-workout switch, Play week rule, strings.
+- `tests/pages/counterTurn151.test.tsx` — Phase 151: the logger counter (done, Later, skipped) and the flat replay turning to each step's muscles.
 - `tests/pages/recapSpeed150.test.tsx` — Phase 150: replay speed setting and pure clock helpers (`recapSpeed`, `advanceMs`, `reachedEnd`), the player at 1x / 1.5x / 2x, auto-advance to the summary after Finish, no auto-advance after Skip or from History. Edited in place: `src/atlas/recapControls.ts`, `src/pages/atlas/RecapPlayerPage.tsx`, `src/shared/settings.ts`, `SettingsGroupPage.tsx`, `en.ts`.
 - `src/pages/atlas/RecapCaption.tsx` — captions per recap step.
 - `src/atlas/recapControls.ts` — pure controls and 3D/2D decision.
@@ -589,9 +590,50 @@ shield-fitness-user/
 - `tests/guard/release150.test.ts`: pins version 1.5.0 and the checklist contents.
 - `tests/ui/weekCard145b.test.tsx` (Phase 145-b): week card and Weekly target tests. `src/ui/styles/premium/cards.css` also holds the Premium week-card stat block and the Weekly target grid (Phase 145-b).
 - `src/shared/symmetry.ts` (pure, dev-tool rules only, not imported by the app): sibling size, broken token, ellipsis, clipped, tap size, state change, allow-list, dedupe, markdown report (Phase 146); `scripts/symmetry-check.mjs`: the Playwright sweep over every route and sheet (Phase 146, see `docs/BROWSER_CHECK.md`); `scripts/symmetry-allow.json`: intentional exceptions with reasons (Phase 146, empty); `tests/shared/symmetry146.test.ts` (Phase 146)
+- `src/shared/fibres.ts` (Phase 157-a, pure): `fibreAttributes(meshes)` gives each muscle mesh its `across` / `along` fibre values, with vertices copied at the angle wrap; test `tests/shared/fibres157.test.ts`. Used by `atlas/scene.ts` for the striated look (157-b).
 - `src/shared/splash.ts` (Phase 149, pure): `SPLASH_STORE_KEY` (`sf.splash`) and `nextSplash(last, count)` (1..count, wraps, junk gives 1).
 - `src/ui/splash/player.ts` (Phase 149): `startSplash()`, called from `src/main.tsx` only when the app is installed. Fills the empty `#splash` overlay of `index.html`, removes it when the animation has ended AND the app has rendered; tap skips; 6 s hard timeout and any error remove it; Classic removes it at once; reduced motion or Motion setting off = still logo.
 - `src/ui/splash/anims.ts` (Phase 149): `SPLASH_ANIMS` registry (all 17 animations; 13-17 are inline-SVG builders `lionRoars`, `spearThrow`, `shieldBlock`, `shootingStars`, `spearTwirl` with `starPath`, `sparkRing`, `TWINKLE_AT`, `COMETS`, `BLOCK_HITS`; optional `layers` per entry; spec helpers `sparkSpecs`, `plateSpecs`, `sliceSpecs`, `bitSpecs`), `LAYERS`, the gold-dust canvas run (cancels its frame on exit), `sparkSpecs`.
 - `src/ui/splash/splash.css` (Phase 149): all rules under `#splash`, keyframes prefixed `spx-` (shared) or `spN-`; colours from tokens only (`--splash-flash`, `--splash-shine`, `--splash-glow`, then 149-b `--splash-black/-door/-halo` and 149-c `--splash-spear-head/-spear-shaft/-spark/-mouth/-tongue/-eye/-eye-glow` added to `tokens.css`).
 - `public/icons/splash/*.png` (Phase 149): the owner's logo cut into layers (L, R, ring, lion, crown, s1-s3, full), 582x492, precached by the service worker.
 - `tests/app/splash149.test.ts` (Phase 149): rotation rule, scoping and keyframe prefixes, no colour literals, the player (build, wait for animation AND app, tap, hard timeout, Classic, reduced motion, throwing storage, canvas cleanup).
+- `docs/MILESTONE_16_PLAN.md` (planned 2026-12-24, docs only): Phases 151-159; `docs/handoff/` holds the binding visual spec, preview image and script, and the Z-Anatomy mesh source for Phase 155
+- Phase 154: `src/ui/styles/premium/badges.css` (Premium muscle badge sheet; imported from `premium/index.css`). Edited in place: `pages/badges/BadgesPage.tsx`, `i18n/en.ts`.
+- Phase 155-a: `scripts/merge-zanatomy-lats.mjs` (registers the Z-Anatomy lats and writes `public/atlas/fit2.bin` + `meta2.json`; loaded by the app since 155-b).
+- `tests/pages/look158.test.tsx` — Phase 158: the `appearance.atlasLook` setting and its Settings row, the replay load tint (`solidHeat`), and the replay starting 3D with the saved look (Classic = hologram).
+- `docs/OWNER_CHECKLIST_1.7.0.md` — Phase 159: owner's phone checklist for release 1.7.0.
+- `tests/guard/release170.test.ts` — Phase 159: version 1.7.0 and the checklist exist.
+
+- `docs/MILESTONE_17_PLAN.md`: Milestone 17 spec (Phases 160-169).
+- `src/pages/history/HistoryPeriodPage.tsx` (161): month, week and day pages
+- `src/pages/history/parts.tsx` (161): shared History data hook and workout row
+- `src/pages/history/HistoryCustomiseSheet.tsx` (161): calendar shading options
+- `tests/pages/history161.test.ts` (161): grading, week start, routes
+- `src/pages/history/AllWorkoutsList.tsx` (162): every workout with search, routine / day filter sheet, 50 per page, AI review by period; also the "List" opening view of `/history`
+- `src/pages/history/AllWorkoutsPage.tsx` (162): `/history/all`
+- `tests/pages/history162.test.ts` (162): search, filters, paging, opening view, route
+- `src/shared/tracker.ts` (163): pure week-by-week compare of one routine day
+- `src/data/repos/tracker.ts` (163): pref `tracker:view`
+- `src/pages/routines/TrackerPage.tsx` (163): `/routine/:id/tracker`
+- `src/pages/routines/TrackerDayPage.tsx` (163): `/routine/:id/tracker/:dayId`
+- `src/pages/routines/trackerParts.tsx` (163): tracker text and Customise sheet
+- `src/pages/routines/useTracker.ts` (163): tracker data loading
+- `tests/pages/tracker163.test.ts` (163): renamed / deleted day, missed week, free session, compare modes
+- `src/data/repos/phase.ts` (164): Deload / Cut runs and `phase:prefs`
+- `src/pages/routines/PhaseSheet.tsx` (164): start / stop sheet and its Customise
+- `src/pages/routines/PhaseTag.tsx` (164): tag with Stop and Undo (Today, routine, session)
+- `tests/pages/phase164.test.ts` (164): start, stop, auto-end, stored meta, nothing uploaded
+- `src/shared/trim.ts` (165): set counts, weight and assist under a Deload or Cut (pure)
+- `src/shared/phaseFill.ts` (165): the pre-filled suggestion under a phase; a Cut never stalls (pure)
+- `tests/pages/phase165.test.ts` (165): trimming, weights, ramp, routine unchanged, next week not light
+- `src/pages/session/FitSheet.tsx` (167): "Today’s session" preview, edit one exercise, trimmer Customise
+- `src/data/repos/fit.ts` (167): preview data, `trim:prefs`, `trim:minutes`
+- `tests/pages/phase167.test.ts` (167): pace, impossible budget, no history, undo, drafted day
+- `src/shared/cardioPlan.ts` (168): the daily cardio plan, which days get it, ramp, finisher and rest-day session (pure)
+- `src/data/repos/cardio.ts` (168): pref `cardio:plan`, finisher on start, rest-day cardio, activity list
+- `src/pages/routines/CardioSheet.tsx` (168): cardio sheet, its Settings row, the rest-day card on Today
+- `tests/pages/phase168.test.ts` (168): rest day, ramp cap, budget inside / outside, what cardio-only does not count for
+- `tests/pages/phase166.test.ts` (166): each trimmer signal, cut order, limits (rules live in `shared/trim.ts`)
+- `docs/design/M17_MOCKUPS.md` (Phase 160, docs only): wireframes for every M17 screen and sheet; PROPOSED until the owner approves
+
+- Phase 169: `docs/OWNER_CHECKLIST_1.8.0.md` (owner's device checklist), `tests/guard/release180.test.ts` (version and checklist guard).

@@ -22,7 +22,7 @@ export function PastDays({ routine, plan, open, onClose }: { routine: Routine; p
   useEffect(() => {
     if (!open) return;
     setPickDate(null);
-    void listSessions().then((l) => setSessions(l.filter((s) => s.endedAt)), () => setSessions([]));
+    void listSessions().then((l) => setSessions(l.filter((s) => s.endedAt && !s.cardioOnly)), () => setSessions([]));
   }, [open]);
 
   const { input } = plan;

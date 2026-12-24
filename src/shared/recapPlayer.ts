@@ -277,7 +277,7 @@ export interface PlanWeek {
  *  - With no routine, or one with no days: Monday to Sunday IST.
  */
 export function planWeeks(sessions: readonly Session[], routine: Routine | null | undefined, now: number): PlanWeek[] {
-  const list = sessions.filter(isFinished).sort(asc);
+  const list = sessions.filter((s) => isFinished(s) && !s.cardioOnly).sort(asc);
   const today = istDayKey(now);
   const days = routine?.days ?? [];
   const out: PlanWeek[] = [];

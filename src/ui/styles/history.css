@@ -47,3 +47,36 @@
 .sf-sm__lab { min-width: 5.5rem; }
 
 .sf-sm__big .sf-stepper__value { font-size: var(--text-3xl); color: var(--text); }
+/* Phase 161: intensity shades (gold only, never colour alone: legend and aria-label carry the level) */
+.sf-hs__month-open { min-height: 44px; border: 0; background: transparent; color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.sf-hs__cell.sf-hs__cell--gtrained, .sf-hs__swatch.sf-hs__cell--gtrained { background: var(--gold-wash); border-color: var(--gold-500); }
+.sf-hs__cell.sf-hs__cell--g1, .sf-hs__swatch.sf-hs__cell--g1 { background: var(--gold-700); color: var(--text); }
+.sf-hs__cell.sf-hs__cell--g2, .sf-hs__swatch.sf-hs__cell--g2 { background: var(--gold-500); color: var(--text-on-gold); }
+.sf-hs__cell.sf-hs__cell--g3, .sf-hs__swatch.sf-hs__cell--g3 { background: var(--gold-300); color: var(--text-on-gold); }
+.sf-hs__cell.sf-hs__cell--g4, .sf-hs__swatch.sf-hs__cell--g4 { background: var(--gold-100); color: var(--text-on-gold); }
+.sf-hs__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--text-xs); color: var(--text-2); }
+.sf-hs__legend li { display: flex; align-items: center; gap: var(--sp-1); }
+.sf-hs__swatch { width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 3px; }
+/* Phase 162: all workouts */
+.sf-hs__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
+.sf-hs__chips > .sf-chip { min-height: 44px; max-width: 100%; }
+.sf-hs__pager { display: flex; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
+/* Phase 164: the picked phase has a gold outline (and aria-checked), never colour alone. */
+.sf-ph__pick--on { border-color: var(--gold-500); border-width: 2px; background: var(--gold-wash); }
+.sf-ph__undo > .sf-btn { flex: 0 0 auto; white-space: nowrap; }
+/* Phase 168: the cardio sheet's weekday buttons, a 4 + 3 grid so each stays at least 44 px wide. */
+.sf-cd__pick { min-height: 44px; justify-content: center; }
+
+/* Phase 169: one layout for every Milestone 17 sheet. */
+.sf-sheetform > .sf-hs__day { margin-top: var(--sp-3); }
+.sf-sheetform > .sf-hs__day:first-child { margin-top: 0; }
+.sf-sheetform__label { font-weight: 600; overflow-wrap: anywhere; }
+.sf-hs__limit { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; align-items: center; gap: var(--sp-2); min-height: 44px; min-width: 0; }
+.sf-hs__limit .sf-stepper { gap: var(--sp-1); }
+.sf-hs__limit .sf-stepper__value { font-size: var(--text-lg); }
+.sf-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); min-width: 0; }
+.sf-picks > * { flex: 0 0 calc((100% - 3 * var(--sp-2)) / 4); min-width: 44px; min-height: 44px; justify-content: center; padding-inline: var(--sp-1); }
+.sf-picks--3 > * { flex-basis: calc((100% - 2 * var(--sp-2)) / 3); }
+.sf-fit__row { min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-2); align-items: baseline; }
+.sf-fit__count { text-align: right; white-space: nowrap; }
+.sf-fit__wide { grid-column: 1 / -1; }

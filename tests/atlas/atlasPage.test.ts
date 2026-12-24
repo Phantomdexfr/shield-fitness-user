@@ -78,12 +78,12 @@ describe('list, search and 2D fallback mapping', () => {
 describe('model asset', () => {
   const dir = join(root, 'public', 'atlas');
   it('is stored as files, measured, and every mesh key is owned or Skin', () => {
-    const sizes = Object.fromEntries(['body.bin', 'fit.bin', 'meta.json'].map((f) => [f, statSync(join(dir, f)).size]));
-    expect(sizes).toEqual({ 'body.bin': 2003790, 'fit.bin': 625563, 'meta.json': 14581 });
+    const sizes = Object.fromEntries(['body.bin', 'fit2.bin', 'meta2.json'].map((f) => [f, statSync(join(dir, f)).size]));
+    expect(sizes).toEqual({ 'body.bin': 2003790, 'fit2.bin': 626937, 'meta2.json': 14414 });
     const total = Object.values(sizes).reduce((a, b) => a + b, 0);
-    expect(total).toBe(2643934);
-    for (const f of ['body.bin', 'fit.bin']) expect([...readFileSync(join(dir, f)).subarray(0, 2)]).toEqual([0x1f, 0x8b]);
-    const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { body: { meshes: { k: string }[] }; fit: { meshes: { k: string }[] } };
+    expect(total).toBe(2645141);
+    for (const f of ['body.bin', 'fit2.bin']) expect([...readFileSync(join(dir, f)).subarray(0, 2)]).toEqual([0x1f, 0x8b]);
+    const meta = JSON.parse(readFileSync(join(dir, 'meta2.json'), 'utf8')) as { body: { meshes: { k: string }[] }; fit: { meshes: { k: string }[] } };
     const keys = new Set([...meta.body.meshes, ...meta.fit.meshes].map((m) => m.k));
     const owners = meshOwners();
     expect(keys.size).toBe(75);

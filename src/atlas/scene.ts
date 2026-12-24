@@ -1,17 +1,22 @@
 // Phase 60: the three.js scene. This is the ONLY file that imports `three`; the page loads it with a dynamic import(),
 // so three.js, the shader and OrbitControls are one lazy chunk that standalone users never download unless they open /atlas.
 // Gold hologram: fresnel rim, scanlines, flicker, additive blend (an adaptation of the prototype's ideas, no cyan).
+// Phase 156: `look` picks that hologram (Classic) or a solid lit surface (Premium, docs/handoff/render_preview.py).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { SceneSettings } from './logic';
+import { DEEP_UNITS, solidHeat, type SceneSettings } from './logic';
+import { fibreAttributes } from '../shared/fibres';
 
 export type ViewName = 'front' | 'back' | 'side';
+/** `striated` is `smooth` plus fibre ridges and tendon ends (Phase 157); it needs shader derivatives, else it draws smooth. */
+export type AtlasLook = 'holo' | 'smooth' | 'striated';
 interface Table { lo: number[]; scale: number[]; meshes: Array<{ id: string; k: string; s: string; v: number; t: number; po: number; io: number }> }
 
 export interface SceneOptions {
   host: HTMLElement;
+  look: AtlasLook;
   /** Fetches a model file; the page owns progress and cancel. */
-  fetchBuffer: (file: 'body.bin' | 'fit.bin') => Promise<ArrayBuffer>;
+  fetchBuffer: (file: 'body.bin' | 'fit2.bin') => Promise<ArrayBuffer>;
   meta: { body: Table; fit: Table };
   settings: SceneSettings;
   /** unit id -> mesh keys, from atlas.json. Meshes of a unit light up together. */
@@ -48,6 +53,58 @@ void main(){vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);if(!gl_Fron
  float h=step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/5.));col*=mix(1.,.28+.72*h,uHatch);
  gl_FragColor=vec4(col,1.);}`;
 
+/* Phase 156: the solid look. Light is fixed in view space, so it stays put while the body turns. Raw sRGB out, no tone mapping. */
+const SOLID_VS = `varying vec3 vN;
+#ifdef STRIATED
+attribute vec2 aFib;varying vec2 vFib;varying vec3 vPos;
+#endif
+void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);
+#ifdef STRIATED
+ vFib=aFib;vPos=mv.xyz;
+#endif
+ gl_Position=projectionMatrix*mv;}`;
+/* Phase 157: the STRIATED parts follow "Fibres: per pixel" in docs/handoff. The height gradient is per preview pixel (2308 per
+   metre of screen plane, as render_preview.py measures it). Added: when zoomed out each ridge set fades to its mean height
+   (fine first), so it cannot shimmer and the brightness stays the same. */
+const SOLID_FS = `varying vec3 vN;uniform float uHi,uHeat,uId;uniform vec3 uBase,uBaseHi,uRim,uRimHi,uSpec;
+#ifdef STRIATED
+varying vec2 vFib;varying vec3 vPos;uniform vec3 uTendon;
+float ridge(float phase,float wob,float power,float mean,float period,float px){
+ return mix(mean,pow(abs(sin(phase*3.14159265/period+wob)),power),1.-smoothstep(period/3.5,period/2.,px));}
+float heightAt(vec2 f,float px){float wob=sin(f.y*9.+f.x*140.)*.9;
+ return ridge(f.x,wob,.45,.7796,.0085,px)*.8+ridge(f.x,wob*2.3,.6,.7319,.0031,px)*.2;}
+#endif
+void main(){vec3 N=normalize(vN);if(N.z<0.)N=-N;
+ float tint=max(uHi,uHeat); // replay load (Phase 158) colours the muscle; only the lit one also gets the bright rim and shine
+ vec3 base=mix(uBase,uBaseHi,tint);float groove=1.;vec3 Nb=N;
+#ifdef STRIATED
+ float ac=vFib.x,al=vFib.y,px=fwidth(ac);
+ float height=heightAt(vFib,px);
+ float tendon=clamp((abs(al-.5)-.37)/.12,0.,1.);
+ float amp=mix(.22,1.,tint)*(1.-tendon*.7);
+ base=mix(base,uTendon,tendon*.55*tint);
+ groove=1.-amp*(1.-height)*.6;
+ // A centred difference, like the script: dFdx(height) itself is one-sided and speckles the sharp groove bottoms.
+ vec2 dx=dFdx(vFib),dy=dFdy(vFib);
+ float gx=(heightAt(vFib+dx,px)-heightAt(vFib-dx,px))*.5/max(length(dFdx(vPos).xy)*2308.,1e-6);
+ float gy=(heightAt(vFib+dy,px)-heightAt(vFib-dy,px))*.5/max(length(dFdy(vPos).xy)*2308.,1e-6);
+ if(abs(gx)>.5)gx=0.;if(abs(gy)>.5)gy=0.;
+ Nb=normalize(N+vec3(-gx,-gy,0.)*amp*4.5);
+#endif
+ vec3 L=normalize(vec3(-.45,.6,.66));vec3 H=normalize(L+vec3(0.,0.,1.));
+ float dif=clamp(dot(Nb,L),0.,1.);float spec=pow(clamp(dot(Nb,H),0.,1.),28.);float rim=pow(1.-clamp(N.z,0.,1.),2.5);
+ vec3 col=base*(.16+.95*dif)*groove+uSpec*spec*mix(55./255.,150./255.,uHi)+mix(uRim,uRimHi,uHi)*rim;
+ gl_FragColor=vec4(col,uId);}`;
+
+/* Seams: the solid pass writes each mesh's id into alpha (0 = background); this full-screen pass darkens the border pixels.
+   One geometry pass plus one quad, instead of a second geometry pass for outlines. */
+const SEAM_VS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+const SEAM_FS = `varying vec2 vUv;uniform sampler2D tMap;uniform vec2 uStep;
+void main(){vec4 c=texture2D(tMap,vUv);
+ float l=texture2D(tMap,vUv-vec2(uStep.x,0.)).a;float u=texture2D(tMap,vUv+vec2(0.,uStep.y)).a;
+ float seam=step(.001,c.a)*step(.002,max(abs(c.a-l),abs(c.a-u)));
+ gl_FragColor=vec4(c.rgb*mix(1.,.45,seam),1.);}`;
+
 async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
@@ -56,14 +113,33 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   const gold = new THREE.Color(css('--gold-400'));
   const goldHi = new THREE.Color(css('--gold-200'));
   const ivory = new THREE.Color(css('--text'));
-  const void_ = new THREE.Color(css('--bg-void'));
+  const solid = o.look !== 'holo';
+  const bg = new THREE.Color(css(solid ? '--bg-base' : '--bg-void'));
+  const token = (name: string) => ({ value: new THREE.Color(css(name)) });
+  const paint = { uBase: token('--atlas-muscle'), uBaseHi: token('--atlas-hot'), uRim: token('--atlas-rim'), uRimHi: token('--atlas-rim-hot'), uSpec: token('--atlas-spec'), uTendon: token('--atlas-tendon') };
 
-  const renderer = new THREE.WebGLRenderer({ antialias: o.settings.pixelRatio > 1, alpha: false });
-  renderer.setClearColor(void_, 1);
+  const renderer = new THREE.WebGLRenderer({ antialias: !solid && o.settings.pixelRatio > 1, alpha: false, premultipliedAlpha: !solid });
+  renderer.setClearColor(bg, solid ? 0 : 1); // solid: alpha 0 marks the background for the seam pass
   const el = renderer.domElement;
   el.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
   el.setAttribute('role', 'img');
   o.host.appendChild(el);
+
+  const striated = o.look === 'striated' && (renderer.capabilities.isWebGL2 || renderer.extensions.has('OES_standard_derivatives'));
+
+  // Solid looks draw into a target first (antialiased there, on WebGL2), then the seam pass puts it on screen.
+  const target = solid ? new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, samples: o.settings.pixelRatio > 1 ? 4 : 0 }) : null;
+  const seamStep = new THREE.Vector2(1, 1);
+  const seamScene = new THREE.Scene();
+  const seamCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const extras: Array<{ dispose: () => void }> = [];
+  if (target) {
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const mat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: target.texture }, uStep: { value: seamStep } }, vertexShader: SEAM_VS, fragmentShader: SEAM_FS, depthTest: false, depthWrite: false });
+    seamScene.add(new THREE.Mesh(geo, mat));
+    extras.push(target, geo, mat);
+    renderer.autoClear = false;
+  }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 30);
@@ -87,7 +163,9 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   const UT = { value: 0 };
   const UF = { value: settings.flicker ? 1 : 0 };
   const makeMat = () =>
-    new THREE.ShaderMaterial({
+    solid
+      ? new THREE.ShaderMaterial({ uniforms: { uHi: { value: 0 }, uHeat: { value: 0 }, uId: { value: 1 }, ...paint }, vertexShader: SOLID_VS, fragmentShader: SOLID_FS, side: THREE.DoubleSide, defines: striated ? { STRIATED: '' } : {}, extensions: { derivatives: striated } })
+      : new THREE.ShaderMaterial({
       uniforms: { uT: UT, uF: UF, uC: { value: gold.clone() }, uR: { value: ivory.clone() }, uI: { value: 0.2 }, uRim: { value: 0.9 }, uHatch: { value: 0 }, uPulse: { value: 0 }, uScan: { value: 1 } },
       vertexShader: VS,
       fragmentShader: FS,
@@ -108,12 +186,15 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
     keysOf.set(u.muscleId, u.meshKeys);
     for (const k of u.meshKeys) owners.set(k, u.muscleId);
   }
-  const disposables: Array<{ dispose: () => void }> = [renderer, occMat];
+  const disposables: Array<{ dispose: () => void }> = [renderer, occMat, ...extras];
+  const deepKeys = new Set([...DEEP_UNITS].flatMap((u) => keysOf.get(u) ?? []));
+  let meshNo = 0;
 
   async function unpack(buf: ArrayBuffer, table: Table) {
     const raw = await gunzip(buf);
     const { lo, scale: sc } = table;
     for (const m of table.meshes) {
+      if (solid && m.k === 'Skin') continue; // the solid looks draw no skin
       const q = new Int16Array(raw, m.po, m.v * 3);
       const idx = new Uint16Array(raw, m.io, m.t);
       const p = new Float32Array(m.v * 3);
@@ -131,6 +212,7 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
       const mesh = new THREE.Mesh(g, makeMat());
       disposables.push(mesh.material as THREE.Material);
       mesh.userData = { key: m.k, id: m.id, side: m.s };
+      if (solid) (mesh.material as THREE.ShaderMaterial).uniforms.uId!.value = ((meshNo++ % 254) + 1) / 255;
       group.add(mesh);
       if (m.k === 'Skin') {
         const u = (mesh.material as THREE.ShaderMaterial).uniforms;
@@ -141,25 +223,47 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
         continue;
       }
       mesh.renderOrder = 2;
-      const oc = new THREE.Mesh(g, occMat);
-      oc.renderOrder = 1;
-      oc.raycast = () => {};
-      group.add(oc);
+      if (!solid) {
+        const oc = new THREE.Mesh(g, occMat);
+        oc.renderOrder = 1;
+        oc.raycast = () => {};
+        group.add(oc);
+      }
       pickables.push(mesh);
       const list = byKey.get(m.k) ?? [];
       list.push(mesh);
       byKey.set(m.k, list);
     }
   }
-  const [bodyBuf, fitBuf] = await Promise.all([o.fetchBuffer('body.bin'), o.fetchBuffer('fit.bin')]);
+  /* Fibre values for all muscles at once (fans span meshes). Vertices are copied at the angle wrap, AFTER the normals were
+     computed, so the copies keep the same normal and no crease appears. */
+  function addFibres(meshes: THREE.Mesh<THREE.BufferGeometry>[]) {
+    const all = fibreAttributes(meshes.map((m) => ({ key: m.userData.key as string, positions: m.geometry.getAttribute('position').array, index: m.geometry.index!.array })));
+    meshes.forEach((m, n) => {
+      const { across, along, source, index } = all[n]!;
+      const g = m.geometry;
+      for (const name of ['position', 'normal']) {
+        const from = g.getAttribute(name).array;
+        const to = new Float32Array(source.length * 3);
+        source.forEach((v, i) => { for (let c = 0; c < 3; c++) to[i * 3 + c] = from[v * 3 + c]!; });
+        g.setAttribute(name, new THREE.BufferAttribute(to, 3));
+      }
+      const fib = new Float32Array(source.length * 2);
+      across.forEach((v, i) => { fib[i * 2] = v; fib[i * 2 + 1] = along[i]!; });
+      g.setAttribute('aFib', new THREE.BufferAttribute(fib, 2));
+      g.setIndex(new THREE.BufferAttribute(index, 1));
+    });
+  }
+  const [bodyBuf, fitBuf] = await Promise.all([o.fetchBuffer('body.bin'), o.fetchBuffer('fit2.bin')]);
   if (o.signal.aborted) throw new DOMException('aborted', 'AbortError');
   await unpack(bodyBuf, o.meta.body);
   await unpack(fitBuf, o.meta.fit);
+  if (striated) addFibres(pickables);
   if (o.signal.aborted) throw new DOMException('aborted', 'AbortError');
 
   /* projector base: rings, grid disc, soft cone (gold, additive) */
   const base = new THREE.Group();
-  scene.add(base);
+  if (!solid) scene.add(base); // the solid looks have no floor rings or cone
   const addMat = (c: THREE.Color, op: number) => {
     const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     disposables.push(m);
@@ -197,6 +301,17 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   function applyStyles(snap: boolean) {
     for (const [k, ms] of byKey) {
       const on = selected.has(k);
+      if (solid) {
+        // Lit or not, over the replay's load shading (grey mixed toward gold).
+        const load = solidHeat(heatByKey?.get(k) ?? 0);
+        for (const m of ms) {
+          const { uHi, uHeat } = (m.material as THREE.ShaderMaterial).uniforms;
+          uHi!.value += ((on ? 1 : 0) - uHi!.value) * (snap ? 1 : 0.22);
+          uHeat!.value += (load - uHeat!.value) * (snap ? 1 : 0.22);
+          m.layers.set(on && deepKeys.has(k) ? 1 : 0); // layer 1 is drawn after a depth clear: on top
+        }
+        continue;
+      }
       const any = selected.size > 0;
       // Heat mode: a trained muscle glows by its load, an untouched one stays faint; a lit stop is brighter than any shade.
       const h = heatByKey ? heatByKey.get(k) ?? 0 : 0;
@@ -251,12 +366,15 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   /* picking: a clean tap (little movement, short time) selects the unit under the finger */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+  ray.layers.enableAll();
   function pick(cx: number, cy: number): string | null {
     const r = el.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const h = ray.intersectObjects(pickables, false);
     if (!h.length) return null;
+    const top = h.find((x) => x.object.layers.mask === 2); // a deep muscle drawn on top is what the finger is on
+    if (top) return owners.get(top.object.userData.key as string) ?? null;
     let k = h[0]!.object.userData.key as string;
     if (k === 'External oblique') {
       const r2 = h.find((x) => x.object.userData.key === 'Rectus abdominis' && x.distance - h[0]!.distance < 0.04);
@@ -284,6 +402,11 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
     const r = o.host.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     renderer.setSize(r.width, r.height, false);
+    if (target) {
+      const px = renderer.getDrawingBufferSize(new THREE.Vector2());
+      target.setSize(px.x, px.y);
+      seamStep.set(renderer.getPixelRatio() / px.x, renderer.getPixelRatio() / px.y); // about 1 CSS px
+    }
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
   }
@@ -314,9 +437,22 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
     }
     controls.update();
     applyStyles(false);
-    renderer.render(scene, camera);
+    draw();
     frames++;
     (el as HTMLElement).dataset.frames = String(frames);
+  }
+  function draw() {
+    if (!target) return renderer.render(scene, camera);
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    camera.layers.set(0);
+    renderer.render(scene, camera);
+    renderer.clearDepth();
+    camera.layers.set(1);
+    renderer.render(scene, camera);
+    camera.layers.set(0);
+    renderer.setRenderTarget(null);
+    renderer.render(seamScene, seamCamera);
   }
   function kick() { if (!raf && !dead && visible && onScreen) raf = requestAnimationFrame(frame); }
 

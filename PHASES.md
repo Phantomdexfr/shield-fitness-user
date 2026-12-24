@@ -904,5 +904,70 @@ One session of fixes from the owner's device reports (no keys/passwords). Only l
 **Key files:** `src/atlas/recapControls.ts` (`RECAP_SPEEDS`, `recapSpeed`, `advanceMs`, `reachedEnd`), `src/pages/atlas/RecapPlayerPage.tsx`, `src/shared/settings.ts`, `src/pages/settings/SettingsGroupPage.tsx`, `src/i18n/en.ts`, `tests/pages/recapSpeed150.test.tsx`.
 
 ---
+## MILESTONE 16 — Solid muscles and daily friction (151-159)
+**Full spec: `docs/MILESTONE_16_PLAN.md`; the look is bound by "VISUAL SPEC" in `docs/handoff/HANDOFF_M16.md`. Read the sections your phase names first.** Planned 2026-12-24, docs only. Member app only; `contract/` untouched; no new feature key. 1.7.0 at Phase 159 [A]. **Every phase:** typecheck once, named tests only, Classic unchanged, visual changes Premium only, record what was not run (real phone, iPhone Safari, lb mode, gym mode).
+
+## Phase 151 — Counter and 2D replay turn [E]
+**Goal:** the counter shows the exercise you are on; the flat replay turns to the muscle. **In:** plan 3 (both styles). **Out:** session order, 3D camera. **Key files:** `src/pages/session/SessionPage.tsx`, `FocusParts.tsx`, `src/pages/atlas/RecapPlayerPage.tsx`, `tests/pages/`. **Verify:** counter after done, later and skip; a back-muscle step shows the back; the person's toggle holds until the next step. **Owner check:** finish exercise 1: the next shows 2/x; watch a back-day replay with 3D off.
+
+## Phase 152 — Neck shapes [E]
+**Goal:** the 2D neck looks like a neck. **In:** plan 3 (both styles). **Out:** other regions. **Key files:** `scripts/extract-body-figures.mjs`, `src/ui/body/figures/*.ts`, `tests/ui/body.test.tsx`. **Verify:** still 124 units; before/after screenshots of all four figures. **Owner check:** male and female, front and back.
+
+## Phase 153 — Drag sheets from anywhere [E]
+**Goal:** Premium sheets drag from the header and from the top of their content. **In:** plan 3. **Out:** Classic sheet, dialogs. **Key files:** `src/ui/components/Overlay.tsx`, `components/motion.ts`, `src/ui/styles/premium/sheets.css`, `tests/ui/sheets102.test.tsx`. **Verify:** pure tests for when a drag may start; browser touch run: long sheet scrolls, then drags; wheels and sliders still work. **Owner check:** drag a few sheets from the middle.
+
+## Phase 154 — Muscle badge sheet [E]
+**Goal:** one clean, even sheet with nothing overflowing. **In:** plan 3 (reproduce first). **Out:** badge rules and numbers. **Key files:** `src/pages/badges/BadgesPage.tsx` (~lines 52-118), `src/ui/styles/premium/*`, `src/i18n/en.ts`, `tests/pages/badges128.test.tsx`. **Verify:** no sideways overflow at 320/360/390; screenshots of ranked, unranked and rusty. **Owner check:** open the muscle that looked broken.
+
+## Phase 155 — New lats [E] (pre-split: 155-a, 155-b)
+**Goal:** the 3D lats are the Z-Anatomy meshes. **Gate:** the owner's yes to CC BY-SA 4.0; without it skip this phase. **In:** plan 5 (read all of it, including the cache trap). 155-a registration and new model files; 155-b wiring, `atlas.json`, credits, strings, tests. **Out:** other fitted muscles. **Key files:** `docs/handoff/zanatomy_meshes.*`, a new merge script, `public/atlas/`, `src/atlas/{env.ts,atlas.json,credits.ts}`, `tests/atlas/`. **Verify:** median and max error recorded; front, back and side screenshots; atlas tests. **Owner check:** tap Lats in 3D.
+
+## Phase 156 — Smooth solid look [E] (pre-split: 156-a, 156-b)
+**Goal:** 3D page and 3D replay match the left half of the image. **In:** visual spec (colours, lighting) + plan 4 (1-3). 156-a material, tokens, `look` option; 156-b seams (cheaper of id buffer or outline pass) and deep muscles. **Out:** fibres, the switch. **Key files:** `src/atlas/scene.ts`, `AtlasPage.tsx`, `RecapPlayerPage.tsx`, `src/ui/styles/tokens.css`. **Verify:** side by side with the image, same framing; Classic still the hologram; three.js still a lazy chunk. **Owner check:** compare on your phone.
+
+## Phase 157 — Striated look [E] (pre-split: 157-a, 157-b)
+**Goal:** matches the right half of the image. **In:** visual spec (fibres) + plan 4 (4-5). 157-a per-vertex `across`/`along` as a pure module with tests; 157-b shader. **Out:** the switch (drive it from a dev-only flag or the test harness). **Key files:** `src/shared/fibres.ts` (new), `src/atlas/scene.ts`, `docs/handoff/render_preview.py`. **Verify:** side by side; a zoomed-out before/after for speckle. **Owner check:** judge the fibres.
+
+## Phase 158 — Switch, preference, replay heat [E]
+**Owner change (2026-12-24):** the switch is in Settings > Appearance only, not on the 3D pages; default Smooth.
+**Goal:** Smooth/Striated on both pages, one saved choice. **In:** default Smooth [A]; replay mixes worked muscles grey to gold by heat [A]; current step fully highlighted. **Out:** a third look. **Key files:** both atlas pages, `src/shared/settings.ts`, `src/i18n/en.ts`, `tests/pages/`. **Verify:** change on one page, the other follows after reload; frame rate noted, or listed as not measured. **Owner check:** switch on both pages; check it stays smooth.
+
+## Phase 159 — GATE: release 1.7.0 [G]
+**Goal:** ship Milestone 16. **In:** typecheck once; M16 tests and guard tests; overflow and tap targets on the touched screens at 320/360/390/414/430; Classic unchanged; `docs/OWNER_CHECKLIST_1.7.0.md`; version in `package.json` and both spots in `package-lock.json`. **Out:** new work. **Verify:** checklist exists, version 1.7.0, gaps listed. **Owner check:** run the checklist on iPhone and Android.
+
+## MILESTONE 17 — History, tracker, Deload/Cut, smart trimming, daily cardio (160-169)
+Spec: `docs/MILESTONE_17_PLAN.md` (binding: fully customisable, no clutter). One phase per session.
+
+## Phase 160 — Freeze rules and layouts [D]
+**Goal:** Freeze the M17 rules, data shapes and screen layouts. No code. **In:** Sections 1-5 and 8 of the plan; extend `API_CONTRACTS.md`; re-check the code facts; `docs/design/M17_MOCKUPS.md` for every new screen and Customise sheet. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 160. **Owner check:** Owner approves the mockups.
+
+## Phase 161 — History pages [E]
+**Goal:** History home, then month, week and day pages. **In:** Plan 3.1 including calendar intensity grading (4 gold levels by volume); keep replay, AI review and old links. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 161. **Owner check:** Find an old workout in a few taps.
+
+## Phase 162 — All workouts [E]
+**Goal:** Searchable, filterable list of every workout. **In:** Plan 3.1: search, routine and routine-day filters, opening-view choice. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 162. **Owner check:** Filter one routine day.
+
+## Phase 163 — Routine tracker [E]
+**Goal:** Compare each routine day week by week. **In:** Plan 3.2 with its Customise sheet. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 163. **Owner check:** Compare two Push days.
+
+## Phase 164 — Deload and Cut switch [E]
+**Goal:** Turn a phase on or off for any routine. **In:** Plan 3.3: switch, tags, auto-end, Customise sheet. Fix `parseMeta`. No trimming yet. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 164. **Owner check:** Start and stop both.
+
+## Phase 165 — Set trimming and progression safety [E]
+**Goal:** Phases change the started session, never the routine. **In:** Plan 3.3 percentages, 3.4. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 165. **Owner check:** Routine same after; next normal week not light.
+
+## Phase 166 — Smart trimmer [E]
+**Goal:** Pure rules deciding which sets to cut, with reasons. **In:** Plan 3.5 signals and cut order; section 4 fixtures. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 166. **Owner check:** Read the reasons on a real routine.
+
+## Phase 167 — Time budget and preview [E]
+**Goal:** Fit a session into the chosen minutes. **In:** Plan 3.5 pace, preview, edit, undo. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 167. **Owner check:** Try 30, 45, 60 minutes.
+
+## Phase 168 — Daily cardio [E]
+**Goal:** Planned cardio on training and rest days. **In:** Plan 3.6 with its Customise sheet. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 168. **Owner check:** One training day and one rest day.
+
+## Phase 169 — GATE: release 1.8.0 [G]
+**Goal:** Ship Milestone 17. **In:** Typecheck, M17 and guard tests, baseline comparison, overflow and tap targets, `docs/OWNER_CHECKLIST_1.8.0.md`, version in `package.json` and both spots in `package-lock.json`. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 169. **Owner check:** Run the checklist on iPhone and Android.
+
+---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

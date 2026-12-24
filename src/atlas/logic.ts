@@ -124,6 +124,16 @@ export const shouldAskBeforeDownload = (e: { saveData?: boolean }): boolean => !
 /** The first frame must appear within this time of starting the 3D load, or the page falls back to the 2D figure. */
 export const FIRST_FRAME_MS = 20000;
 
+/**
+ * Phase 156-b: units hidden under others in the opaque (solid) looks, so a lit one is drawn on top of the body.
+ * Rule: more than half of the unit is covered even from the best of 8 views around the body (measured on body.bin + fit2.bin).
+ */
+export const DEEP_UNITS: ReadonlySet<string> = new Set([
+  'transversus_abdominis', 'pectoralis_minor', 'erector_spinae', 'multifidus', 'coracobrachialis', 'rhomboids',
+  'iliopsoas', 'rectus_abdominis', 'rotator_cuff', 'internal_oblique', 'serratus_anterior', 'adductors',
+  'brachialis', 'levator_scapulae', 'gluteus_medius_minimus', 'teres_major', 'vasti', 'pronator_teres',
+]);
+
 /* ---------- 2D fallback mapping ---------- */
 
 /** Taxonomy ids of a unit that have a drawn 2D region (lats, abs, obliques, lower back and so on). */
@@ -142,4 +152,9 @@ export function unitsForRegion(id: string, rows: readonly AtlasRow[] = ATLAS): A
   if (exact.length > 0) return exact;
   const viaChildren = rows.filter((r) => r.taxonomyIds.some((t) => t !== id && parentOf(t) === id));
   return viaChildren;
+}
+
+/** Phase 158: how far a solid-look muscle is mixed from grey to gold for its replay load (0..1). Stays below 1, so the current step is brighter than any load. */
+export function solidHeat(load: number): number {
+  return load > 0 ? 0.15 + 0.6 * Math.min(1, load) : 0;
 }

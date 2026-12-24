@@ -200,11 +200,18 @@ export function validateRoutine(r: Routine): RoutineProblem[] {
  * Copy of a routine: new id, new day ids, items copied, inactive, `mine`, name "<name> copy" (then "copy 2"...).
  * A long name is shortened to fit the 40-character limit (the data, not the display).
  */
+/** A Deload or Cut belongs to the routine it was started on: a copy, and the gym server, do not get it. */
+export function withoutPhase<T extends { scheduleMeta?: unknown }>(r: T): T {
+  if (!r.scheduleMeta || typeof r.scheduleMeta !== 'object') return r;
+  const { phase: _p, phaseLog: _l, ...meta } = r.scheduleMeta as Record<string, unknown>;
+  return { ...r, scheduleMeta: meta };
+}
+
 export function cloneRoutine(r: Routine, makeId: () => string, takenNames: Iterable<string> = []): Routine {
   const suffix = ' copy';
   const base = clean(r.name).slice(0, MAX_NAME - suffix.length - 3).trimEnd() + suffix;
   const copy: Routine = {
-    ...JSON.parse(JSON.stringify(r)),
+    ...withoutPhase(JSON.parse(JSON.stringify(r)) as Routine),
     id: makeId(),
     name: freeName(base, takenNames),
     source: 'mine',

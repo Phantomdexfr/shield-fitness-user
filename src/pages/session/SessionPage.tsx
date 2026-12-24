@@ -11,7 +11,8 @@ import type { Alternative } from '../../shared/alternatives';
 import { SearchBox } from '../../ui/search/SearchBox';
 import { goodFor, loadExInfo, machineThumb, refFor, searchPicks, type ExInfo, type Pick } from '../../data/repos/routineEdit';
 import { getRoutine } from '../../data/repos/routines';
-import { beginDay, beginFree, beginRepeat, currentOpen, deleteSession, endAsIs, finishSession, getSession, putSession } from '../../data/repos/sessions';
+import { PhaseTag } from '../routines/PhaseTag';
+import { commitDraft, draftDay, beginFree, beginRepeat, currentOpen, deleteSession, endAsIs, finishSession, getSession, putSession } from '../../data/repos/sessions';
 import {
   addItem, allSet, bringAllBack, clearMachineBusy, counts, elapsedSec, insertItem, isStale, markMachineBusy, moveItem, refId, removeItem, reopen, setStatus, setsLogged, suggestedNext, swapItem,
   type Session, type SessionItem, type SessionStatus, type SkipReason,
@@ -21,6 +22,11 @@ import { useFeature } from '../../app/flags';
 import { getLoggerPrefs, loadHistory, loadLoggerInfo, putLoggerPrefs, type ItemHistory, type LoggerInfo } from '../../data/repos/logger';
 import { DEFAULT_LOGGER_PREFS, type LoggerPrefs } from '../../shared/logger';
 import { SetLogger } from './SetLogger';
+import { FitSheet } from './FitSheet';
+import { beginCardio } from '../../data/repos/cardio';
+import { loadFit, type FitData } from '../../data/repos/fit';
+import { resolveFeature } from '../../app/flags';
+import { fitSession } from '../../shared/trim';
 import { PinnedBar } from './PinnedBar';
 import { FocusHead, JumpSheet, MachineThumb } from './FocusParts';
 import { clearTimers } from '../../app/timers';
@@ -32,6 +38,7 @@ type State =
   | { status: 'error' }
   | { status: 'missing' }
   | { status: 'prompt'; open: Session }
+  | { status: 'preview'; fit: FitData }
   | { status: 'ready'; s: Session };
 
 type Undo = { text: string; restore: (cur: Session) => Session };
@@ -52,7 +59,7 @@ function Thumb({ machine, name }: { machine: string; name: string }) {
   return machine ? <PhotoFrame src={src} alt={t('lib.machine.photo', { name })} class="sf-rt__thumb" /> : null;
 }
 
-/** `/session/<id>`: every item as a compact card on one screen, in any order. `/session/new?routine=&day=` (or `free=1`, `repeat=1`) starts one. */
+/** `/session/<id>`: every item as a compact card on one screen, in any order. `/session/new?routine=&day=` (or `free=1`, `repeat=1`, `cardio=1`) starts one. */
 export default function SessionPage() {
   const [, params] = useRoute('/session/:id');
   const id = params?.id ?? '';
@@ -100,7 +107,16 @@ export default function SessionPage() {
   const startNew = async () => {
     const r = search.get('routine');
     const d = search.get('day');
-    const s = r && d ? await beginDay(r, d) : search.get('repeat') ? await beginRepeat() : search.get('free') ? await beginFree() : undefined;
+    let s: Session | undefined;
+    if (r && d) {
+      // Phase 167: the preview opens when something would be cut, or from "Fit to time". A failure never stops the start.
+      const draft = await draftDay(r, d);
+      if (draft && resolveFeature('rest_scheduler') && draft.session.items.length > 0) {
+        const fit = await loadFit(draft).catch(() => null);
+        if (fit && (search.get('fit') || fitSession(fit.source, fit.minutes).changed)) return void (live.current && setState({ status: 'preview', fit }));
+      }
+      if (draft) s = await commitDraft(draft);
+    } else s = search.get('repeat') ? await beginRepeat() : search.get('free') ? await beginFree() : search.get('cardio') ? await beginCardio(t('cd.name')) : undefined;
     if (!live.current) return;
     if (!s) return setState({ status: 'missing' });
     navigate(`/session/${s.id}`, { replace: true });
@@ -237,6 +253,9 @@ export default function SessionPage() {
   if (state.status === 'loading') return shell(t('fs.free'), <p class="sf-lib__note" role="status">{t('fs.starting')}</p>);
   if (state.status === 'error') return shell(t('fs.free'), <EmptyState icon="warning" title={t('fs.err.open')} actionLabel={t('rb.error.retry')} onAction={load} />);
   if (state.status === 'missing') return shell(t('fs.free'), <EmptyState icon="warning" title={t('fs.notfound')} actionLabel={t('fs.home')} onAction={() => navigate('/')} />);
+  if (state.status === 'preview') {
+    return shell(t('fit.title'), <FitSheet fit={state.fit} onClose={() => goBack(navigate, '/train')} onStarted={(x) => navigate(`/session/${x.id}`, { replace: true })} />);
+  }
   if (state.status === 'prompt') {
     const open = state.open;
     return shell(t('fs.progress.title'), (
@@ -381,6 +400,7 @@ export default function SessionPage() {
   );
 
   const sp = `session-${sess.id}`;
+  const cardioLine = (it: SessionItem) => (it.cardioMin ? <span class="sf-rt__meta">{t(sess.cardioOnly ? 'cd.line.rest' : 'cd.line.finisher', { n: it.cardioMin })}</span> : null);
   const card = (it: SessionItem, idx: number, vis: number) => {
     const name = nameOf(it);
     const n = dupOf.get(idx);
@@ -404,6 +424,7 @@ export default function SessionPage() {
             <Thumb machine={info.get(refId(it.ref))?.machine ?? ''} name={name} />
             <span class="sf-fs__status"><span class={`sf-fs__dot sf-fs__dot--${it.status}`} aria-hidden="true" /><span class="sf-rt__meta">{t(`fs.status.${it.status}` as StringKey)}</span></span>
           </div>
+          {cardioLine(it)}
           {open && !ended && <SetLogger key={`${refId(it.ref)}-${idx}`} sess={sess} idx={idx} item={it} info={linfo.get(refId(it.ref)) ?? FALLBACK_INFO} hist={lhist.get(refId(it.ref))} prefs={lprefs} onPrefs={savePrefs} commit={commit} name={name} />}
           {open && <Button variant="secondary" aria-label={`${t('fs.markdone')}: ${name}`} onPress={() => change(idx, 'done')}>{t('fs.markdone')}</Button>}
           {it.status === 'done' && <Button variant="secondary" aria-label={`${t('fs.reopen')}: ${name}`} onPress={() => commit(reopen(sess, idx))}>{t('fs.reopen')}</Button>}
@@ -437,6 +458,8 @@ export default function SessionPage() {
     const muscles = [...new Set(ids)].slice(0, 3).map(muscleLabel).join(' · ');
     const prev = main[vis - 1];
     const nxt = main[vis + 1];
+    // Phase 151: the counter is the place in programme order (Later left out), not the place in the done-last list above.
+    const place = main.filter((x) => x.idx <= idx).length;
     const doneNext = () => {
       const after = setStatus(sess, idx, 'done');
       change(idx, 'done');
@@ -446,7 +469,8 @@ export default function SessionPage() {
     const allButton = <Button variant="secondary" icon="list" class="sf-fxbar__all" onPress={() => setAllOpen(true)}>{t('fx.all')}</Button>;
     return (
       <div class="sf-fx" key={`${refId(it.ref)}-${idx}`}>
-        <FocusHead name={n ? `${name} #${n}` : name} n={vis + 1} total={main.length} {...(prev ? { onPrev: () => setFocusAt(prev.idx) } : {})} {...(nxt ? { onNext: () => setFocusAt(nxt.idx) } : {})} onMenu={() => setMenuOpen(true)} />
+        <FocusHead name={n ? `${name} #${n}` : name} n={place} total={main.length} {...(prev ? { onPrev: () => setFocusAt(prev.idx) } : {})} {...(nxt ? { onNext: () => setFocusAt(nxt.idx) } : {})} onMenu={() => setMenuOpen(true)} />
+        {cardioLine(it)}
         {open && <SetLogger key={`${refId(it.ref)}-${idx}`} sess={sess} idx={idx} item={it} info={linfo.get(refId(it.ref)) ?? FALLBACK_INFO} hist={lhist.get(refId(it.ref))} prefs={lprefs} onPrefs={savePrefs} commit={(n, u) => { setFocusAt(idx); commit(n, u); }} name={name} lead={<MachineThumb machine={exInfo?.machine ?? ''} name={name} />} muscles={muscles} bar={allButton} />}
         {!open && <PinnedBar>{allButton}</PinnedBar>}
         {!open && (
@@ -501,6 +525,7 @@ export default function SessionPage() {
         <span class="sf-rt__meta" role="status">{t('fs.elapsed', { n: Math.floor(elapsedSec(sess, now) / 60) })}</span>
         {!ended && <Button data-tour="session-finish" onPress={openFinish}>{t('fs.finish')}</Button>}
       </div>
+      {sess.phase && sess.routineId && <PhaseTag routineId={sess.routineId} session={sess.phase} readOnly={ended} />}
       {!sumOn && options}
       {saveErr && <p class="sf-rt__err" role="alert">{t('fs.err.save')}</p>}
 

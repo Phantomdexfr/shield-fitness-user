@@ -26,6 +26,8 @@ export const SHEET = {
   dismissPx: 80,
   /** A flick faster than this (px per ms) counts as a decision even if it was short. */
   flingPxMs: 0.6,
+  /** Phase 153: a finger must travel this far (px) on the content before it counts as a drag; less stays a tap. */
+  startPx: 8,
   /** Height caps in dvh: medium is about half a screen, large is the classic cap. */
   mediumDvh: 55,
   largeDvh: 90,
@@ -59,6 +61,14 @@ export function sheetRelease(dy: number, velocity: number, detent: SheetDetent, 
   }
   if (up) return detent === 'medium' && canMedium ? 'large' : 'stay';
   return 'stay';
+}
+
+/** Phase 153: may a finger moving on the sheet's CONTENT start dragging the sheet? Only downward, mostly vertical, with the content
+ *  at its top and not on a control that uses the finger itself (`blocked`). 'no' is final for the gesture: scrolling never turns into a drag. */
+export function sheetDragStart(dx: number, dy: number, o: { blocked: boolean; scrollTop: number }): 'drag' | 'wait' | 'no' {
+  if (o.blocked || o.scrollTop > 0) return 'no';
+  if (Math.abs(dx) < SHEET.startPx && Math.abs(dy) < SHEET.startPx) return 'wait';
+  return dy > 0 && dy > Math.abs(dx) ? 'drag' : 'no';
 }
 
 /** Pixels the on-screen keyboard covers at the bottom (0 without a visual viewport or with no keyboard). */

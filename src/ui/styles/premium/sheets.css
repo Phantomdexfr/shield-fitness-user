@@ -74,3 +74,12 @@
   border-top-color: var(--line-strong);
   box-shadow: 0 -8px 16px -12px var(--scrim);
 }
+/* Phase 153: the header drags the sheet too (no browser pan or text selection on it); a scroll that hits the end stays in the sheet. */
+:root[data-ux-sheets='premium'] .sf-sheet--premium .sf-sheet__head {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-ux-sheets='premium'] .sf-sheet--premium .sf-sheet__body {
+  overscroll-behavior: contain;
+}

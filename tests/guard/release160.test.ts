@@ -8,11 +8,12 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 
 describe('release 1.6.0 gate', () => {
-  it('version is 1.6.0 in package.json and in both places of the lock file', () => {
-    expect(JSON.parse(read('package.json')).version).toBe('1.6.0');
+  it('version is at least 1.6.0 (Phase 159 moved it to 1.7.0; release170.test.ts pins that)', () => {
+    const v = JSON.parse(read('package.json')).version as string;
     const lock = JSON.parse(read('package-lock.json'));
-    expect(lock.version).toBe('1.6.0');
-    expect(lock.packages[''].version).toBe('1.6.0');
+    expect(v.localeCompare('1.6.0', undefined, { numeric: true })).toBeGreaterThanOrEqual(0);
+    expect(lock.version).toBe(v);
+    expect(lock.packages[''].version).toBe(v);
   });
 
   it('the owner checklist exists and covers iPhone, Android and the Milestone 15 items', () => {

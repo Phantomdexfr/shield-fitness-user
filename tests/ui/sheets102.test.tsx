@@ -6,7 +6,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DatePicker, Sheet } from '../../src/ui/components';
-import { SHEET, keyboardInset, rubberBand, sheetRelease, sheetVelocity } from '../../src/ui/components/motion';
+import { SHEET, keyboardInset, rubberBand, sheetDragStart, sheetRelease, sheetVelocity } from '../../src/ui/components/motion';
 import { applyUx } from '../../src/app/appearance';
 import { DEFAULT_SWITCHES, allSwitches } from '../../src/shared/ux';
 
@@ -145,5 +145,84 @@ describe('sheets.css', () => {
     expect(css).toContain('sf-scrim-in');
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain("[data-motion='reduced']");
+  });
+});
+
+describe('Phase 153: drag from anywhere', () => {
+  const free = { blocked: false, scrollTop: 0 };
+  test('when a drag may start on the content', () => {
+    expect(sheetDragStart(0, 3, free)).toBe('wait'); // still a tap
+    expect(sheetDragStart(2, SHEET.startPx, free)).toBe('drag');
+    expect(sheetDragStart(0, -SHEET.startPx, free)).toBe('no'); // up = scroll
+    expect(sheetDragStart(30, 12, free)).toBe('no'); // sideways
+    expect(sheetDragStart(0, 40, { blocked: false, scrollTop: 1 })).toBe('no'); // not at the top
+    expect(sheetDragStart(0, 40, { blocked: true, scrollTop: 0 })).toBe('no');
+  });
+  const touch = async (el: Element, type: string, y: number, t: number) => {
+    let e!: Event;
+    await act(async () => {
+      e = new Event(type, { bubbles: true, cancelable: true });
+      const one = [{ identifier: 1, clientX: 0, clientY: y }];
+      Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : one });
+      Object.defineProperty(e, 'changedTouches', { value: one });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      el.dispatchEvent(e);
+    });
+    return e;
+  };
+  const open = async () => {
+    premium();
+    document.documentElement.setAttribute('data-motion', 'reduced');
+    const state = { closed: 0 };
+    await mount(<Sheet open onClose={() => { state.closed += 1; }} title="Pick"><p>Body</p><input type="range" /><div data-scroll-row><span class="chip">a</span></div></Sheet>);
+    return state;
+  };
+  const pull = async (sel: string) => {
+    const el = q(sel);
+    await touch(el, 'touchstart', 100, 0);
+    const move = await touch(el, 'touchmove', 220, 500);
+    await touch(el, 'touchend', 220, 600);
+    return move;
+  };
+  test('content at its top drags the sheet and takes the finger from the scroll', async () => {
+    const s = await open();
+    expect((await pull('.sf-sheet__body p')).defaultPrevented).toBe(true);
+    expect(s.closed).toBe(1);
+    document.documentElement.removeAttribute('data-motion');
+  });
+  test('a slider, a sideways row and a scrolled list keep the finger; a cancelled touch springs back', async () => {
+    const s = await open();
+    for (const sel of ['.sf-sheet__body input', '.sf-sheet__body .chip']) expect((await pull(sel)).defaultPrevented).toBe(false);
+    q('.sf-sheet__body').scrollTop = 40;
+    expect((await pull('.sf-sheet__body p')).defaultPrevented).toBe(false);
+    q('.sf-sheet__body').scrollTop = 0;
+    await touch(q('.sf-sheet__body p'), 'touchstart', 100, 0);
+    await touch(q('.sf-sheet__body p'), 'touchmove', 220, 500);
+    await touch(q('.sf-sheet__body p'), 'touchcancel', 220, 600);
+    expect(q('.sf-sheet').getAttribute('style') ?? '').not.toContain('translateY');
+    expect(s.closed).toBe(0);
+    document.documentElement.removeAttribute('data-motion');
+  });
+  test('the header drags; the close button does not start a drag', async () => {
+    const s = await open();
+    const close = q('.sf-sheet__head button');
+    await ptr(close, 'pointerdown', 100, 0);
+    await ptr(close, 'pointermove', 250, 500);
+    expect(q('.sf-sheet').getAttribute('style') ?? '').not.toContain('translateY');
+    await ptr(q('.sf-sheet__title'), 'pointerdown', 100, 1000);
+    await ptr(q('.sf-sheet__title'), 'pointermove', 230, 1500);
+    await ptr(q('.sf-sheet__title'), 'pointerup', 230, 1600);
+    expect(s.closed).toBe(1);
+    document.documentElement.removeAttribute('data-motion');
+  });
+  test('Classic: the header and the content do not drag', async () => {
+    classic();
+    let closed = 0;
+    await mount(<Sheet open onClose={() => { closed += 1; }} title="Pick"><p>Body</p></Sheet>);
+    await pull('.sf-sheet__body p');
+    await ptr(q('.sf-sheet__title'), 'pointerdown', 100, 0);
+    await ptr(q('.sf-sheet__title'), 'pointermove', 250, 500);
+    await ptr(q('.sf-sheet__title'), 'pointerup', 250, 600);
+    expect(closed).toBe(0);
   });
 });

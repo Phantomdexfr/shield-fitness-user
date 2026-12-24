@@ -1,3 +1,4 @@
+import { useFeature } from '../../app/flags';
 import { useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
@@ -16,6 +17,7 @@ const dayLabel = (date: string) => `${t(`rb.wd.${weekdayOfKey(date)}` as StringK
 export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: Routine; plan: PlanData; onRoutine?: (r: Routine) => void; strip?: boolean; bare?: boolean }) {
   const [, navigate] = useLocation();
   const [picked, setPicked] = useState<WeekCell | null>(null);
+  const fitOn = useFeature('rest_scheduler');
   const [err, setErr] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
   const { input } = plan;
@@ -143,6 +145,9 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
             <p class="sf-rt__meta">{picked.kind === 'T' && picked.dayIndex !== undefined ? routine.days[picked.dayIndex]?.name : kindText(picked) || t('sc.date.nothing')}</p>
             {picked.dayIndex !== undefined && (
               <Button onPress={() => navigate(`/session/new?routine=${routine.id}&day=${routine.days[picked.dayIndex!]!.id}`)}>{t('sc.date.start')}</Button>
+            )}
+            {picked.dayIndex !== undefined && fitOn && (
+              <Button variant="secondary" onPress={() => navigate(`/session/new?routine=${routine.id}&day=${routine.days[picked.dayIndex!]!.id}&fit=1`)}>{t('fit.btn')}</Button>
             )}
             {picked.kind !== 'T' && <Button variant="secondary" onPress={() => void setOverride(picked.date, 'train')}>{t('sc.date.move')}</Button>}
             {picked.kind !== 'R' && <Button variant="secondary" onPress={() => void setOverride(picked.date, 'rest')}>{t('sc.date.rest')}</Button>}

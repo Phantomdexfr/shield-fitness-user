@@ -14,13 +14,32 @@ export type Schedule =
   | { mode: 'ab_weeks'; weekA: Schedule; weekB: Schedule };
 
 /** [A-P29.2] Extra data kept on the local routine document; ignored by anything that does not know it. */
-export interface ScheduleMeta {
+export interface ScheduleMeta extends PhaseState {
   anchorDate?: string;
   /** ISO date of each deload week's start. */
   deloadWeeks: string[];
   /** The day the schedule was last saved (A/B fallback anchor, lower bound for missed days). */
   savedOn?: string;
 }
+
+// ---------------------------------------------------------------- Deload and Cut (Phase 164): stored shapes
+
+export type PhaseKind = 'deload' | 'cut';
+export interface PhaseRun {
+  id: string;
+  kind: PhaseKind;
+  startDay: DayKey;
+  /** Last day it covers. A Deload always has one; a Cut only when the person set it. */
+  endDay?: DayKey;
+  /** Stopped by hand: not running from this day on. */
+  stoppedOn?: DayKey;
+}
+export interface PhaseState {
+  phase?: PhaseRun;
+  /** Ended runs, newest last. */
+  phaseLog?: PhaseRun[];
+}
+export const PHASE_LOG_MAX = 52;
 
 export type ScheduleError = 'no_training_day' | 'cycle_length' | 'every_n_range' | 'floating_range' | 'weekday_range' | 'bad_date' | 'nested';
 
@@ -100,7 +119,23 @@ export function parseMeta(raw: unknown): ScheduleMeta {
     deloadWeeks: [...new Set(weeks)].sort(),
     ...(typeof r.anchorDate === 'string' && isDayKey(r.anchorDate) ? { anchorDate: r.anchorDate } : {}),
     ...(typeof r.savedOn === 'string' && isDayKey(r.savedOn) ? { savedOn: r.savedOn } : {}),
+    ...parsePhaseState(r),
   };
+}
+
+function parseRun(raw: unknown): PhaseRun | undefined {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const day = (v: unknown): v is string => typeof v === 'string' && isDayKey(v);
+  if (typeof r.id !== 'string' || (r.kind !== 'deload' && r.kind !== 'cut') || !day(r.startDay)) return undefined;
+  return { id: r.id, kind: r.kind, startDay: r.startDay, ...(day(r.endDay) ? { endDay: r.endDay } : {}), ...(day(r.stoppedOn) ? { stoppedOn: r.stoppedOn } : {}) };
+}
+
+/** Anything unreadable is dropped. */
+export function parsePhaseState(raw: unknown): PhaseState {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const phase = parseRun(r.phase);
+  const log = Array.isArray(r.phaseLog) ? (r.phaseLog as unknown[]).flatMap((x) => parseRun(x) ?? []).slice(-PHASE_LOG_MAX) : [];
+  return { ...(phase ? { phase } : {}), ...(log.length > 0 ? { phaseLog: log } : {}) };
 }
 
 /** ex. 13: no `schedule` but the older `weekdays` list behaves as fixed weekdays; neither = no schedule ("flexible"). */
@@ -523,6 +558,100 @@ export function toggleDeloadWeek(meta: ScheduleMeta, date: DayKey, ws: WeekStart
   const has = meta.deloadWeeks.some((w) => weekStartOf(w, ws) === start);
   const weeks = has ? meta.deloadWeeks.filter((w) => weekStartOf(w, ws) !== start) : [...meta.deloadWeeks, start].sort();
   return { ...meta, deloadWeeks: weeks };
+}
+
+// ---------------------------------------------------------------- Deload and Cut (Phase 164, plan 3.3 and 9.3)
+
+export interface PhasePrefs {
+  cutSetsPct: number;
+  cutLoadPct: number;
+  deloadWeeks: 1 | 2 | 3;
+  cutCardio: boolean;
+  cutRampWeeks: 0 | 1 | 2;
+  minSets: number;
+  keepMain: boolean;
+}
+export const DEFAULT_PHASE_PREFS: PhasePrefs = { cutSetsPct: 75, cutLoadPct: 100, deloadWeeks: 1, cutCardio: true, cutRampWeeks: 0, minSets: 1, keepMain: true };
+export const MIN_SETS_MAX = 5;
+
+export function parsePhasePrefs(raw: unknown): PhasePrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_PHASE_PREFS;
+  return {
+    cutSetsPct: step5(r.cutSetsPct, 40, 100, d.cutSetsPct),
+    cutLoadPct: step5(r.cutLoadPct, 70, 100, d.cutLoadPct),
+    deloadWeeks: r.deloadWeeks === 2 || r.deloadWeeks === 3 ? r.deloadWeeks : 1,
+    cutCardio: typeof r.cutCardio === 'boolean' ? r.cutCardio : d.cutCardio,
+    cutRampWeeks: r.cutRampWeeks === 1 || r.cutRampWeeks === 2 ? r.cutRampWeeks : 0,
+    minSets: isInt(r.minSets, 1, MIN_SETS_MAX) ? (r.minSets as number) : d.minSets,
+    keepMain: typeof r.keepMain === 'boolean' ? r.keepMain : d.keepMain,
+  };
+}
+
+export interface PhaseNow {
+  kind: PhaseKind;
+  /** null = a marked deload week, not a run. */
+  runId: string | null;
+  /** 1 based. */
+  week: number;
+}
+
+const covers = (r: PhaseRun, day: DayKey): boolean => day >= r.startDay && (r.endDay === undefined || day <= r.endDay) && (r.stoppedOn === undefined || day < r.stoppedOn);
+const nowOf = (r: PhaseRun, day: DayKey): PhaseNow => ({ kind: r.kind, runId: r.id, week: Math.floor(daysBetween(r.startDay, day) / 7) + 1 });
+
+/** What applies on `day`. A Deload run or a marked deload week beats a Cut. A run past its end day is simply not running. */
+export function phaseOn(state: PhaseState, meta: ScheduleMeta | undefined, day: DayKey, ws: WeekStart = 'mon'): PhaseNow | null {
+  const runs = [...(state.phaseLog ?? []), ...(state.phase ? [state.phase] : [])].reverse().filter((r) => covers(r, day));
+  const deload = runs.find((r) => r.kind === 'deload');
+  if (deload) return nowOf(deload, day);
+  if (isDeloadWeek(meta, day, ws)) return { kind: 'deload', runId: null, week: 1 };
+  return runs[0] ? nowOf(runs[0], day) : null;
+}
+
+/**
+ * Phase 165: the sets % on `day` while ramping back after a Cut (week k of n), else null. Only when nothing else applies.
+ */
+export function rampPct(state: PhaseState, meta: ScheduleMeta | undefined, day: DayKey, ws: WeekStart, prefs: PhasePrefs): number | null {
+  const n = prefs.cutRampWeeks;
+  if (n === 0 || phaseOn(state, meta, day, ws)) return null;
+  const ends = [...(state.phaseLog ?? []), ...(state.phase ? [state.phase] : [])]
+    .filter((r) => r.kind === 'cut')
+    .flatMap((r) => {
+      // The first day the Cut no longer covered.
+      const end = [r.stoppedOn, r.endDay === undefined ? undefined : addDays(r.endDay, 1)].filter((d): d is DayKey => d !== undefined).sort()[0];
+      return end !== undefined && end > r.startDay && end <= day ? [end] : [];
+    })
+    .sort();
+  const last = ends[ends.length - 1];
+  if (last === undefined) return null;
+  const k = Math.floor(daysBetween(last, day) / 7) + 1;
+  return k <= n ? Math.round(prefs.cutSetsPct + ((100 - prefs.cutSetsPct) * k) / (n + 1)) : null;
+}
+
+/** The log with the current run moved into it. */
+const retired = (state: PhaseState, day: DayKey): PhaseRun[] => {
+  const old = state.phase;
+  if (!old) return state.phaseLog ?? [];
+  const running = covers(old, day);
+  return [...(state.phaseLog ?? []), running ? { ...old, stoppedOn: day } : old].slice(-PHASE_LOG_MAX);
+};
+
+/** One run per routine: starting one stops the other. `endDay` is read for a Cut only. */
+export function startPhase<T extends PhaseState>(state: T, kind: PhaseKind, day: DayKey, prefs: PhasePrefs, endDay?: DayKey): T {
+  const log = retired(state, day);
+  const end = kind === 'deload' ? addDays(day, 7 * prefs.deloadWeeks - 1) : endDay !== undefined && endDay >= day ? endDay : undefined;
+  const phase: PhaseRun = { id: `${kind}-${day}-${log.length}`, kind, startDay: day, ...(end ? { endDay: end } : {}) };
+  return { ...state, phase, ...(log.length > 0 ? { phaseLog: log } : {}) };
+}
+
+/** Stops what is showing on `day`: a marked week loses its mark (a Cut under it goes on); a run is ended and logged. */
+export function stopPhase<T extends PhaseState & { deloadWeeks: string[] }>(state: T, day: DayKey, ws: WeekStart = 'mon'): T {
+  const shown = phaseOn(state, state, day, ws);
+  if (!shown) return state;
+  const weeks = shown.kind === 'deload' ? state.deloadWeeks.filter((w) => weekStartOf(w, ws) !== weekStartOf(day, ws)) : state.deloadWeeks;
+  if (shown.runId === null || state.phase?.id !== shown.runId) return { ...state, deloadWeeks: weeks };
+  const { phase: _old, ...rest } = state;
+  return { ...(rest as T), deloadWeeks: weeks, phaseLog: retired(state, day) };
 }
 
 // ---------------------------------------------------------------- settings (SC5)

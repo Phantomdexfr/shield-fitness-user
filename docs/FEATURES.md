@@ -73,7 +73,7 @@ Tick `[x]` when delivered (edit in place). **Scope:** MVP = in the numbered phas
 |---|---|---|
 | H-01 | [x] 3D hologram, tap/list select, daily-life role of each muscle (and when it is weak/tight) | 58-60 |
 | H-02 | [x] Lazy load, low-power mode, WebGL fallback to 2D, vendored three.js | 60 |
-| H-03 | [x] The 5 fitted (approximate) muscles flagged in 3D; 2D fallback for units without a drawn region is text-only (spec frozen in 58) | 60 |
+| H-03 | [x] The fitted (approximate) muscles flagged in 3D (4 since Phase 155; lats are Z-Anatomy meshes); 2D fallback for units without a drawn region is text-only (spec frozen in 58) | 60 |
 
 ## 7. Settings, About, Credits
 | ID | Feature | Phase |
@@ -159,3 +159,12 @@ Spec: `docs/SYNC_SPEC.md` PHASE 74 SPEC, `docs/GYM_CONNECTION.md` PHASE 74 SPEC.
 | U-UX-13 | [x] Uniform list rows: one fixed-size action per row, no boxes in boxes, short Start, Shuffle / day-editor icons, slidable rows without scrollbar | 115 | SA |
 | U-UX-19 | [x] Opening animations (Premium only, installed app only): each fresh open plays the next of the owner's animations, a tap skips, reduced motion shows the still logo. 149-a: 1-4, 149-b: 5-12, 149-c: 13-17, all 17 | 149 | SA |
 | U-UX-20 | [x] Replay speed (1x / 1.5x / 2x, default 1.5x, Settings > Appearance only) and the replay going on to the workout summary by itself when it ends after Finish (not when skipped) | 150 | SA |
+
+## Milestone 17 feature ids (planned 2026-12-24, all unticked; plan: `docs/MILESTONE_17_PLAN.md`)
+| ID | Feature | Phase |
+|---|---|---|
+| M17-1 | [x] History pages (home, month, week, day, all workouts) | 161, 162 |
+| M17-2 | [x] Routine day tracker | 163 |
+| M17-3 | [x] Deload and Cut phases (164 switch, 165 sets and weight; cardio is M17-5) | 164, 165 |
+| M17-4 | [x] Smart set trimming and time budget | 166, 167 |
+| M17-5 | [x] Daily cardio plan | 168 |

@@ -136,7 +136,7 @@ export function computeRecap(all: readonly Session[], range: RecapRange, deps: R
     heaviest,
     mostTrained: byMuscle[0] ? { id: byMuscle[0][0], sets: byMuscle[0][1] } : null,
     leastTrained: byMuscle.length >= 2 ? { id: byMuscle[byMuscle.length - 1]![0], sets: byMuscle[byMuscle.length - 1]![1] } : null,
-    longestStreakDays: longestRun(mine.map(dayOfSession)),
+    longestStreakDays: longestRun(mine.filter((s) => !s.cardioOnly).map(dayOfSession)),
     favourite: byFav[0] ? { slug: byFav[0][0], sessions: byFav[0][1].sessions } : null,
     biggestPr: biggest,
   };

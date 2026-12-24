@@ -4,7 +4,11 @@ import { listSessions, getSession } from './sessions';
 import { readBodyKg } from './body';
 import { exercisesRepo, listCustomExercises } from './exercises';
 import { prsForSession } from './records';
-import { finishedSessions, musclesHit, summaryOf, type MapRowLike } from '../../shared/history';
+import { listRoutines } from './routines';
+import { getExerciseIndex } from '../../dataset/loader';
+import type { Routine } from '../../shared/routine';
+import { finishedSessions, musclesHit, summaryOf, type GradeBy, type MapRowLike } from '../../shared/history';
+import { prefsRepo } from '../local';
 import { refId, type Session } from '../../shared/session';
 import type { SessionPR } from '../../shared/pr';
 
@@ -43,3 +47,51 @@ export async function loadSessionView(id: string): Promise<SessionView | undefin
 }
 
 const summaryOfItem = (it: Session['items'][number]): boolean => summaryOf({ id: '', clientId: '', startedAt: '', items: [it] }).workingSets > 0;
+
+export interface HistoryNames {
+  /** Exercise name by `refId`. */
+  exercises: Map<string, string>;
+  routines: Routine[];
+}
+
+/** Phase 162: the names the all-workouts search and filter need. A part that cannot be read is left empty. */
+export async function loadHistoryNames(): Promise<HistoryNames> {
+  const [index, custom, routines] = await Promise.all([
+    getExerciseIndex().catch(() => null),
+    listCustomExercises().catch(() => []),
+    listRoutines().catch(() => []),
+  ]);
+  const exercises = new Map<string, string>();
+  for (const row of index?.rows ?? []) exercises.set(refId({ kind: 'lib', slug: row.slug }), row.name);
+  for (const c of custom) if (c.id) exercises.set(refId({ kind: 'custom', id: c.id }), c.name);
+  return { exercises, routines };
+}
+
+/** How History opens (162) and how the calendar is shaded (161); local pref `history:view`. */
+export interface HistoryView {
+  open: 'calendar' | 'list';
+  grade: boolean;
+  by: GradeBy;
+  limits?: [number, number, number];
+}
+export const DEFAULT_HISTORY_VIEW: HistoryView = { open: 'calendar', grade: true, by: 'volume' };
+const VIEW_ID = 'history:view';
+
+export function parseHistoryView(raw: unknown): HistoryView {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const l = r.limits;
+  const limits = Array.isArray(l) && l.length === 3 && l.every((x) => typeof x === 'number' && Number.isFinite(x)) && l[0] < l[1] && l[1] < l[2] ? (l as [number, number, number]) : undefined;
+  return { open: r.open === 'list' ? 'list' : 'calendar', grade: r.grade !== false, by: r.by === 'sets' || r.by === 'duration' ? r.by : 'volume', ...(limits ? { limits } : {}) };
+}
+
+export async function readHistoryView(): Promise<HistoryView> {
+  try {
+    return parseHistoryView((await prefsRepo.get(VIEW_ID))?.value);
+  } catch {
+    return DEFAULT_HISTORY_VIEW;
+  }
+}
+
+export async function writeHistoryView(v: HistoryView): Promise<void> {
+  await prefsRepo.put({ client_id: VIEW_ID, value: v });
+}

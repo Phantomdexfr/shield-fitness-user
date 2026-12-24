@@ -26,6 +26,13 @@
   --gold-400: #d4af37;
   --gold-500: #b8922a;
   --gold-600: #8f6f1e;
+  /* Phase 156: the solid 3D muscle look (docs/handoff/HANDOFF_M16.md, visual spec). Read by src/atlas/scene.ts; raw sRGB. */
+  --atlas-hot: #deaa30;
+  --atlas-muscle: #4a4844;
+  --atlas-rim-hot: #966e1e;
+  --atlas-rim: #5f4e23;
+  --atlas-spec: #ffebb8;
+  --atlas-tendon: #f7ebc3;
   --gold-700: #6a5217;
   --gold-metal: linear-gradient(135deg, var(--gold-300), var(--gold-500));
   --glow-gold: 0 0 24px rgba(212, 175, 55, 0.22);

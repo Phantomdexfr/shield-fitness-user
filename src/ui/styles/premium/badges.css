@@ -1,0 +1,37 @@
+/* Phase 154: the muscle badge sheet (ux.layout). Header, three equal tiles, even lift rows. Classic is untouched. */
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  min-width: 0;
+}
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__tiles > .sf-ch-stat {
+  padding: var(--sp-2);
+}
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__lift {
+  min-height: 60px;
+  font-size: var(--text-sm);
+}
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__lift .sf-bd__val {
+  flex: none;
+  white-space: nowrap;
+}
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+}
+/* The name takes the free space so every value sits on the same right edge (overrides the badge rows rule in tidy.css). */
+:root[data-ux-layout='premium'] .sf-bd--sheet .sf-bd__lift .sf-bd__grow {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+}

@@ -1,9 +1,9 @@
 // Phase 60: reads the device (DOM side of the pure decisions in logic.ts). No three.js here, so it stays in the page chunk.
 import type { PowerEnv, RendererEnv } from './logic';
 
-export const MODEL_FILES = ['body.bin', 'fit.bin', 'meta.json'] as const;
-/** Measured sum of public/atlas/* (Phase 60): body.bin 2,003,790 + fit.bin 625,563 + meta.json 14,581 bytes. */
-export const MODEL_BYTES = 2643934;
+export const MODEL_FILES = ['body.bin', 'fit2.bin', 'meta2.json'] as const;
+/** Measured sum of the files the app loads (Phase 155): body.bin 2,003,790 + fit2.bin 626,937 + meta2.json 14,414 bytes. */
+export const MODEL_BYTES = 2645141;
 export const MODEL_MB_TEXT = '2.6';
 
 export function detectWebGL(): boolean {

@@ -148,3 +148,7 @@
 :root[data-ux-layout='premium'] .sf-collapsebar {
   padding-inline-end: calc(var(--safe-right) + 48px);
 }
+/* Phase 161: the tidy header has no room kept for the "i" tip, which covered History's Customise button. */
+:root[data-ux-layout='premium'] .sf-hs-page .sf-subheader__right {
+  margin-inline-end: 40px;
+}

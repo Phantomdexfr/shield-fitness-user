@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation, useParams, useSearch } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { Button, EmptyState, SkeletonText, SubPageHeader } from '../../ui/components';
-import { BodyPicker, type HeatBand, type View } from '../../ui/body';
+import { BodyPicker, FALLBACK, viewsOf, type HeatBand, type View } from '../../ui/body';
+import { REGIONS } from '../../ui/body/regions';
 import { useFigureSex } from '../../ui/body/useFigureSex';
+import { useUx } from '../../ui/useUx';
 import { useFeature } from '../../app/flags';
 import { goBack } from '../../app/navBack';
 import { ATLAS, FIRST_FRAME_MS, isLowPower, sceneSettings, shouldAskBeforeDownload } from '../../atlas/logic';
@@ -13,6 +15,7 @@ import { advanceMs, clampMs, nextMs, playerMode, prevMs, reachedEnd, recapSpeed,
 import type { AtlasScene } from '../../atlas/scene';
 import { loadRecapPlayer, type RecapPlayerData } from '../../data/repos/recapPlayer';
 import { usePref } from '../../data/usePref';
+import { readPref } from '../../data/repos/prefs';
 import type { Recap, RecapScope } from '../../shared/recapPlayer';
 import type { DayKey } from '../../shared/dates';
 import { RecapCaption } from './RecapCaption';
@@ -29,7 +32,7 @@ function scopeOf(kind: string, ref: string): RecapScope | null {
 
 async function modelCached(): Promise<boolean> {
   try {
-    const hits = await Promise.all((['body.bin', 'fit.bin', 'meta.json'] as const).map((f) => caches.match(modelUrl(f))));
+    const hits = await Promise.all((['body.bin', 'fit2.bin', 'meta2.json'] as const).map((f) => caches.match(modelUrl(f))));
     return hits.every(Boolean);
   } catch {
     return false;
@@ -50,6 +53,19 @@ function bands(recap: Recap, step: SeqStep): Record<string, HeatBand> {
   return out;
 }
 
+/** A muscle's own drawn views first (quads = front, not the back slivers of its children), then its children's, then its stand-in's. */
+function drawnViews(id: string): View[] {
+  const own = REGIONS[id]?.views ?? viewsOf(id);
+  return own.length > 0 ? own : [...new Set((FALLBACK[id] ?? []).flatMap(viewsOf))];
+}
+
+/** Phase 151: the side the flat figure turns to. One muscle: its first view. Several: the side showing most of them, front on a tie. */
+function viewFor(ids: string[]): View {
+  if (ids.length === 1) return drawnViews(ids[0]!)[0] ?? 'front';
+  const on = (v: View) => ids.filter((id) => drawnViews(id).includes(v)).length;
+  return on('back') > on('front') ? 'back' : 'front';
+}
+
 /** `/atlas/recap/:kind/:ref` (kind = session, day or week): the recap player. */
 export default function RecapPlayerPage() {
   const [, navigate] = useLocation();
@@ -57,6 +73,8 @@ export default function RecapPlayerPage() {
   // Phase 131: opened by the auto-start after Finish, so Close lands on that workout's summary.
   const fromFinish = kind === 'session' && new URLSearchParams(useSearch()).get('from') === 'finish';
   const on = useFeature('holo_atlas');
+  // Phase 156: Premium draws the solid look, Classic keeps the hologram. Phase 158: Settings picks Smooth or Striated.
+  const premium = useUx('surfaces') === 'premium';
   const [sex] = useFigureSex();
   const [data, setData] = useState<RecapPlayerData | null | 'error'>(null);
   const [stage, setStage] = useState<Stage>({ kind: 'boot' });
@@ -105,16 +123,17 @@ export default function RecapPlayerPage() {
       setStage({ kind: 'flat', reason: 'failed', can3d: true });
     };
     const timer = window.setTimeout(fail, FIRST_FRAME_MS);
-    const get = async (file: 'body.bin' | 'fit.bin' | 'meta.json') => {
+    const get = async (file: 'body.bin' | 'fit2.bin' | 'meta2.json') => {
       const r = await fetch(modelUrl(file), { signal: ac.signal });
       if (!r.ok) throw new Error(`atlas ${file} ${r.status}`);
       return r;
     };
     (async () => {
-      const [mod, meta] = await Promise.all([import('../../atlas/scene'), get('meta.json').then((r) => r.json())]);
+      const [mod, meta, saved] = await Promise.all([import('../../atlas/scene'), get('meta2.json').then((r) => r.json()), readPref('appearance.atlasLook')]);
       if (ac.signal.aborted || !host.current) return;
       const sc = await mod.createScene({
         host: host.current,
+        look: premium ? (saved as 'smooth' | 'striated') : 'holo',
         fetchBuffer: async (file) => (await get(file)).arrayBuffer(),
         meta,
         settings: sceneSettings({ lowPower: false, reducedMotion: false, devicePixelRatio: window.devicePixelRatio }),
@@ -180,6 +199,10 @@ export default function RecapPlayerPage() {
 
   const index = seq ? stepAt(seq, ms) : -1;
   const step = seq?.steps[index];
+  // Phase 151: each new step turns the flat figure to its muscles; the person's Front / Back choice holds until the step changes.
+  useEffect(() => {
+    if (data && data !== 'error' && step) setView(viewFor(Object.keys(bands(data.recap, step))));
+  }, [seq, index]);
   useEffect(() => {
     const sc = sceneRef.current;
     if (stage.kind !== 'ready' || !sc || !seq || !step) return;

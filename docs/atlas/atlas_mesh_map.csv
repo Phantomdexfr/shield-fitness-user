@@ -9,7 +9,7 @@ External oblique,bodyparts3d,LR,external_oblique
 Internal oblique,fitted,LR,internal_oblique
 Rectus abdominis,fitted,LR,rectus_abdominis
 Transversus abdominis,fitted,LR,transversus_abdominis
-Latissimus dorsi,fitted,LR,latissimus_dorsi
+Latissimus dorsi,zanatomy,LR,latissimus_dorsi
 Multifidus,fitted,LR,multifidus
 Iliocostalis lumborum,bodyparts3d,LR,erector_spinae
 Iliocostalis thoracis,bodyparts3d,LR,erector_spinae

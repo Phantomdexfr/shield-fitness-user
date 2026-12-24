@@ -10,7 +10,7 @@ Owner rule: settings have **sub-pages**, plus **About** and **Credits** that he 
 | **Training** | `training` | Units (kg/lb), default rest seconds, default rep range, overload mode default (linear / double / off), intensity (Light/Moderate/Hard/Beast), weight step for custom exercises, track |
 | **Workout flow** | `workout-flow` | Suggestions on/off, warm-up/cooldown suggestions, "suggested next" chip, ask why on skip, auto-fill from last time, keep screen awake, rest-timer sound/vibration |
 | **Body and goals** | `body` | Heatmap defaults (period, sex/view), recovery clock on/off, avoid/sore marks (opens `/body/marks`), balance card, goals shortcuts, protein/water targets |
-| **Appearance** | `appearance` | Theme (dark; light later), motion (full / reduced), haptics, density (comfortable/compact), 3D low-power mode |
+| **Appearance** | `appearance` | Theme (dark; light later), motion (full / reduced), haptics, density (comfortable/compact), 3D low-power mode, 3D muscle look (Smooth / Striated, `appearance.atlasLook`, Phase 158) |
 | **Simple / Advanced** | `mode` | One switch: Simple (default) hides RPE, tags, supersets, overload details; Advanced shows them. A short, honest description of what changes |
 | **Data and backup** | `data` | Export all data (file), import/restore, wipe with typed confirmation, storage used, "request persistent storage" status |
 | **Privacy** | `privacy` | What is stored and where (all on device in standalone), progress photos never leave the device, clear photos, analytics: none |

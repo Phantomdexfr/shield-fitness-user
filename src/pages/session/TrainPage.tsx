@@ -19,6 +19,7 @@ export default function TrainPage() {
   const [, navigate] = useLocation();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const shareOn = useFeature('plan_share') && relayAvailable();
+  const fitOn = useFeature('rest_scheduler');
   const premium = useUx('layout') === 'premium';
   const tidy = useUx('tidy') === 'premium'; // Phase 115: one short visible "Start" on every day row (the accessible name keeps the day)
 
@@ -42,7 +43,7 @@ export default function TrainPage() {
   const open = openSession(sessions);
   const last = lastFinished(sessions);
   const todayKey = istDayKey(Date.now());
-  const doneToday = sessions.filter((x) => x.endedAt && istDayKey(Date.parse(x.startedAt)) === todayKey).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  const doneToday = sessions.filter((x) => x.endedAt && !x.cardioOnly && istDayKey(Date.parse(x.startedAt)) === todayKey).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
   const days = routine?.days ?? [];
   // Phase 114: a Day picked for today (Week view -> a date -> "Do this Day") is the suggested one.
   const pickedIx = days.findIndex((d) => d.id === load.picks?.[todayKey]);
@@ -63,6 +64,7 @@ export default function TrainPage() {
         {i === suggested && <Badge tone="gold">{doneToday ? t('fs.train.next') : t('fs.train.suggested')}</Badge>}
       </div>
       <Button variant={i === suggested && !open && !doneToday ? 'primary' : 'secondary'} aria-label={t('fs.train.start', { day: d.name })} data-tour={i === suggested ? 'train-start' : undefined} onPress={() => start(d.id)}>{tidy ? t('fs.train.start.short') : t('fs.train.start', { day: d.name })}</Button>
+      {fitOn && d.items.length > 0 && <Button variant="secondary" aria-label={t('fit.btn.day', { day: d.name })} onPress={() => navigate(`/session/new?routine=${routine!.id}&day=${d.id}&fit=1`)}>{t('fit.btn')}</Button>}
     </li>
   );
 

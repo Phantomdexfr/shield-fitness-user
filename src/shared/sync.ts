@@ -1,6 +1,7 @@
 // Sync rules (Phase 67), pure: no DOM, no fetch, no clock (time and randomness are parameters).
 // Source: contract/connected-api.md "Sync rules" and docs/SYNC_SPEC.md. The network side lives in src/data/gym/*.
 
+import { withoutPhase } from './routine';
 import type { EntityStore, OutboxOp, Row } from '../data/local/types';
 
 /** Server tables the member pushes to (train shard), parents before children (rule 3). */
@@ -98,7 +99,7 @@ export function toServerOps(table: EntityStore, op: OutboxOp, row: Row): ServerO
     if (server === 'injury_marks' || server === 'exercise_prefs') return [{ table: server, kind: 'upsert', body: baseBody({ ...row, deleted_at: row.deleted_at ?? row.updated_at }), clientId: row.client_id }];
     return [{ table: server, kind: 'soft-delete', body: { deleted_at: iso((row.deleted_at as number | null) ?? row.updated_at) }, clientId: row.client_id }];
   }
-  return [{ table: server, kind: 'upsert', body: baseBody(row), clientId: row.client_id }];
+  return [{ table: server, kind: 'upsert', body: baseBody(server === 'routines' ? (withoutPhase(row as Row & { scheduleMeta?: unknown }) as Row) : row), clientId: row.client_id }];
 }
 
 interface SetLike {
@@ -115,8 +116,8 @@ interface ItemLike {
 /** A session row becomes `workout_sessions` plus one `workout_sets` / `cardio_logs` row per set; child ids are derived, so a replay never duplicates. */
 function sessionOps(op: OutboxOp, row: Row): ServerOp[] {
   const items = (row.items as ItemLike[] | undefined) ?? [];
-  const { items: _i, ...head } = row as Row & { items?: unknown };
-  void _i;
+  const { items: _i, phase: _p, cardioOnly: _c, ...head } = row as Row & { items?: unknown; phase?: unknown; cardioOnly?: unknown };
+  void [_i, _p, _c];
   if (op === 'remove' || row.deleted_at != null) {
     return [{ table: 'workout_sessions', kind: 'soft-delete', body: { deleted_at: iso((row.deleted_at as number | null) ?? row.updated_at) }, clientId: row.client_id }];
   }

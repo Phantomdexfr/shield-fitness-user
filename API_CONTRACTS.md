@@ -433,7 +433,9 @@ Pure `src/shared/intake.ts`: `proteinForPortion(product, portion) -> {ok: true, 
 Phase 59 delivered the file as specified: `src/atlas/atlas.json`, 39 rows, `reviewed: false`, checked by `scripts/validate-atlas.mjs` (exports `validateAtlas`, `bannedHits`, `loadAll`). The page (Phase 60) imports the JSON as is; it must not edit text.
 
 ## Phase 60: atlas page (no contract change)
-Route `/atlas`, feature `holo_atlas`, lazy. Model files `public/atlas/body.bin` + `fit.bin` (gzip blobs, unpacked in the browser) + `meta.json` (mesh tables `{body, fit}`: `lo`, `scale`, `meshes[{id,k,s,v,t,po,io}]`). `k` is a mesh key from `docs/atlas/atlas_mesh_map.csv` (74 muscle keys + `Skin`). `src/atlas/scene.ts` `createScene(options)` returns `{select(unitId|null), view('front'|'back'|'side'|'reset'), setSettings, dispose}`; `onPick(unitId|null)` reports taps. Pure rules (renderer choice, low-power thresholds, 2D mapping) in `src/atlas/logic.ts`. Nothing is stored or synced.
+Route `/atlas`, feature `holo_atlas`, lazy. Model files (Phase 155) `public/atlas/body.bin` + `fit2.bin` (gzip blobs, unpacked in the browser) + `meta2.json` (mesh tables `{body, fit}`: `lo`, `scale`, `meshes[{id,k,s,v,t,po,io}]`). `k` is a mesh key from `docs/atlas/atlas_mesh_map.csv` (74 muscle keys + `Skin`). `src/atlas/scene.ts` `createScene(options)` (Phase 156: `options.look` = `holo` | `smooth` | `striated`; Premium `smooth`, Classic `holo`; `striated` draws as `smooth` until 157) returns `{select(unitId|null), view('front'|'back'|'side'|'reset'), setSettings, dispose}`; `onPick(unitId|null)` reports taps. Pure rules (renderer choice, low-power thresholds, 2D mapping) in `src/atlas/logic.ts`. Nothing is stored or synced.
+
+Phase 157-a: `src/shared/fibres.ts` `fibreAttributes(meshes: {key, positions, index}[]) -> {across, along, source, index}[]` (pure; `source` maps output vertex to input vertex).
 
 ## Phase 61: recap cards (no contract change)
 - `src/shared/recap.ts`: `computeRecap(sessions, range, deps, separateByGrip?) -> RecapStats`, `recapCards(stats)`, `validRange`, `yearRange`, `lastDaysRange`, `longestRun`, `isoWeekOf(day)`, `muscleOfWeek(day, rows)`. `deps` = `{ slugOf, musclesOf, customSlug? }`. Pure, no clock.
@@ -571,3 +573,82 @@ Output `Recap`: `status` 'ok' | 'empty' | 'not_finished' (only 'ok' has a Play b
 - Route `/atlas/recap/:kind/:ref`: `session/<id>`, `day/<YYYY-MM-DD>`, `week/<YYYY-MM-DD>`. Feature `holo_atlas`.
 - `loadRecapPlayer(scope, now?)` -> `{ recap, muscleNames }`.
 - `recapControls`: `nextMs`, `prevMs`, `skipMs`, `clampMs`, `playerMode(env)` -> `3d` or `2d` with a reason and `can3d`.
+
+## Milestone 17 freeze (Phase 160, 2026-12-24; spec only, nothing built; `contract/` untouched)
+Screens: `docs/design/M17_MOCKUPS.md`. Rules and [A]: `docs/MILESTONE_17_PLAN.md` section 9. All new fields are local, optional and ignored by older code. No new store, schema bump or feature key. Pure functions live in `src/shared` and take time as a parameter.
+
+### Routes
+| Path | Feature | Phase |
+|---|---|---|
+| `/history`, `/history/month/:ym`, `/history/week/:day`, `/history/day/:day` | `flexible_session` | 161 |
+| `/history/all` | `flexible_session` | 162 |
+| `/history/:id` (unchanged; registered AFTER every static `/history/...` route) | `flexible_session` | - |
+| `/routine/:id/tracker`, `/routine/:id/tracker/:dayId` | `routine_builder` | 163 |
+
+`:ym` = `YYYY-MM`; `:day` = IST `YYYY-MM-DD` (week: its first day under the week-start setting). A bad value shows NotFound. Play week also needs `holo_atlas`; AI review needs `ai_review_export`; phase and cardio need `rest_scheduler`.
+
+### Stored shapes
+```ts
+type PhaseKind = 'deload' | 'cut';
+interface PhaseRun { id: string; kind: PhaseKind; startDay: DayKey; endDay?: DayKey; stoppedOn?: DayKey }
+interface PhaseState { phase?: PhaseRun; phaseLog?: PhaseRun[] /* ended runs, newest last, max 52 */ }
+// own routine: inside routine.scheduleMeta (parseMeta MUST keep both). followed gym program: prefs `phase:<routineId>`.
+
+interface PhasePrefs { cutSetsPct: number; cutLoadPct: number; deloadWeeks: 1 | 2 | 3; cutCardio: boolean; cutRampWeeks: 0 | 1 | 2; minSets: number; keepMain: boolean }
+// prefs `phase:prefs`, defaults 75, 100, 1, true, 0, 1, true. Deload sets/weight % stay ScheduleSettings.setsPct / loadPct.
+// prefs `trim:marks`: Record<refKey, 'never' | 'first'>  (refKey = refId(ref))
+// prefs `trim:prefs`: { signals: { volume, recency, marks, progress, skips, missed: boolean }, enough: 10, few: 6 }
+
+interface CardioPlan {
+  on: boolean; minutes: number; ref: ItemRef; finisher: boolean; restDays: boolean;
+  weekdays: number[];   // 0=Mon; empty = every training day
+  extraDays: number[];
+  inBudget: boolean;
+  ramp: { on: boolean; stepMin: number; capMin: number; fromDay?: DayKey };
+}
+// prefs `cardio:plan`, default { on:false, minutes:20, ref:{kind:'lib',slug:'treadmill-walk-run'}, finisher:true,
+// restDays:false, weekdays:[], extraDays:[], inBudget:true, ramp:{on:false,stepMin:5,capMin:30} }
+// prefs `history:view`: { open: 'calendar'|'list', grade: boolean, by: 'volume'|'sets'|'duration', limits?: [number,number,number] }
+// prefs `tracker:view`: { show: string[], against: 'previous'|'first'|'best'|'week', weekFrom?: DayKey, weeks: number /* 4..26, 8 */ }
+
+// Session (all local):
+Session.phase?: { kind: PhaseKind; runId: string | null /* marked deload week */; week: number }
+Session.cardioOnly?: true
+SessionItem.planFull?: ItemPlan   // the untrimmed plan, set only when `plan` was trimmed
+SessionItem.cardioMin?: number
+```
+**Sync and share (binding):** `toServerOps` must remove `phase` and `cardioOnly` from the `workout_sessions` body, and `scheduleMeta.phase` / `scheduleMeta.phaseLog` from the `routines` body. Today it passes unknown fields through. Plan share already copies named fields only; keep marks and phases out of it. Backup chunks keep the session fields in `extra`; an older backup has none and reads as normal.
+
+### Function signatures
+```ts
+// shared/history.ts (161)
+type Grade = 1 | 2 | 3 | 4 | 'trained';
+gradeDays(sessions, bodyKgOfDay, opts: { by; limits? }): Map<DayKey, Grade>
+// shared/schedule.ts (164)
+phaseOn(state: PhaseState, meta: ScheduleMeta, day: DayKey, ws: WeekStart): { kind; runId; week } | null
+startPhase(state, kind, day, prefs, endDay?): PhaseState
+stopPhase(state, day): PhaseState            // also unmarks a marked deload week for `day`
+// shared/trim.ts (165 percentages, 166 trimmer, 167 budget)
+phaseSets(planned: number, pct: number, minSets: number): number  // max(min(minSets, planned), round(planned*pct/100))
+trimPlan(items: TrimItem[], ctx: TrimContext, target: { seconds: number }): TrimResult
+// TrimResult = { rows: { index; from; to; why: TrimReason }[]; totalSec: number; fits: boolean; shortestSec: number }
+// TrimReason = 'main_kept'|'never'|'first'|'phase'|'enough_volume'|'recent'|'sore'|'avoid'|'skipped_often'|'flat'|'missed_day'|'few_volume'|'time'
+learnPace(sessions): { perRef: Map<string, number>; all: number | null }  // work seconds per set, rest excluded
+// shared/tracker.ts (163)
+trackDay(sessions, routineId, dayId, weeks: PlanWeek[], against): DayTrack
+// shared/cardioPlan.ts (168)
+cardioFor(plan: CardioPlan, day: DayKey, isTrainingDay: boolean, cutOn: boolean): { minutes: number; kind: 'finisher'|'rest'|'extra' } | null
+```
+
+**Built in 161:** month / week / day routes, `dayStats(sessions, bodyKgFor)` then `gradeDays(stats, { by, limits? })` (replaces the one-line signature above), pref `history:view` = `{ grade, by, limits? }` (`open` arrives in 162).
+
+**Built in 164:** as frozen, except `phaseOn(state, meta, day, ws)` takes the deload weeks as a second argument and `stopPhase(state & { deloadWeeks }, day, ws)` takes the week start. `Session.phase` is set at start; `toServerOps` strips it and `scheduleMeta.phase` / `phaseLog`. Prefs `phase:prefs`, `phase:<routineId>` (followed program).
+
+**Built in 163:** `/routine/:id/tracker` and `/:dayId`; pure `trackWeeks(sessions, routine, now, today?)` (planWeeks over that routine's sessions, gap weeks added) then `trackDay(sessions, routineId, dayId, weeks, against, { weekFrom?, isDeload?, bodyKg? }): { weeks, current?, compare? }`, `changeOf`, `topDir`; pref `tracker:view` `show` keys = `top, sets, reps, volume, duration, skipped, missed, delta` (Simple mode: top, volume, missed, delta).
+
+**Built in 162:** `/history/all`; `history:view` = `{ open, grade, by, limits? }`; pure `filterWorkouts(sessions, { q, routineId?, dayId? }, namesOf)`, `pageOf(list, page, size = 50)`, `routineChoices(sessions, routines)` in `shared/history.ts`; repo `loadHistoryNames()`. Search, filters and page are held in memory only.
+
+**Built in 165:** `shared/trim.ts`: `phaseSets`, `trimSets(session, kindOf, { pct, minSets, keepMain, marks })`, `phaseWeight`, `phaseAssist`; `shared/phaseFill.ts` `phaseSuggestion` (note `phase`); `rampPct(state, meta, day, ws, prefs)`; `applyPhase(session, day)` in `data/repos/phase.ts`. New optional fields `SessionItem.planFull` and `Session.phase.loadPct` (items and `phase` are not uploaded as session fields). Pref `trim:marks` as frozen.
+**Built in 166:** `shared/trim.ts`: `trimSignals({ refs, sessions, routine?, nowMs, musclesOf, markOf, readings? }): Map<refKey, ItemSignals>`; `trimPlan(items: TrimItem[], { signals, marks, prefs, minSets }, { seconds })` with `TrimItem.secPerSet` supplied by the caller (pace comes in 167); `parseTrimPrefs`. `rows` hold every exercise that changed or has a reason to stay.
+**Built in 167:** `shared/trim.ts`: `learnPace` (as frozen), `cardioSeconds`, `fitSession(source, minutes | null, own?)`, `withSets(session, setsByRow)`, `TrimItem.fixed`. `data/repos/sessions.ts`: `draftDay` (nothing saved) and `commitDraft`; `beginDay` uses both. `data/repos/fit.ts` `loadFit(draft)`. New pref `trim:minutes`: number | null (null = all). `/session/new?routine=&day=&fit=1` always opens the preview.
+**Built in 168:** `shared/cardioPlan.ts`: `cardioFor` (as frozen), `cardioMinutes(plan, day)`, `parseCardioPlan`, `withFinisher`, `startCardio`; `FitSource.cardioOnTop`; `data/repos/cardio.ts`. Pref `cardio:plan` as frozen; `Session.cardioOnly` (stripped by `toServerOps`), `SessionItem.cardioMin`. `/session/new?cardio=1` starts a rest-day cardio session. A Deload adds no cardio ([A]).
