@@ -11,7 +11,12 @@ export const SIMPLE_FIELDS: readonly TrackField[] = ['top', 'volume', 'missed', 
 export const WEEKS_MIN = 4;
 export const WEEKS_MAX = 26;
 
+/** Phase 182. Stored as what is hidden, so a `show` list saved earlier does not hide the new charts. */
+export const TRACK_CHARTS = ['trend', 'map', 'grid'] as const;
+export type TrackChart = (typeof TRACK_CHARTS)[number];
+
 export interface TrackerView {
+  hide?: TrackChart[];
   show: TrackField[];
   against: TrackAgainst;
   weekFrom?: DayKey;
@@ -25,7 +30,8 @@ export function parseTrackerView(raw: unknown): TrackerView {
   const show = Array.isArray(r.show) ? TRACK_FIELDS.filter((f) => (r.show as unknown[]).includes(f)) : [...TRACK_FIELDS];
   const against = r.against === 'first' || r.against === 'best' || r.against === 'week' ? r.against : 'previous';
   const weeks = typeof r.weeks === 'number' && Number.isFinite(r.weeks) ? Math.min(WEEKS_MAX, Math.max(WEEKS_MIN, Math.round(r.weeks))) : DEFAULT_TRACKER_VIEW.weeks;
-  return { show, against, weeks, ...(typeof r.weekFrom === 'string' && isDayKey(r.weekFrom) ? { weekFrom: r.weekFrom } : {}) };
+  const hide = Array.isArray(r.hide) ? TRACK_CHARTS.filter((c) => (r.hide as unknown[]).includes(c)) : [];
+  return { show, against, weeks, ...(hide.length > 0 ? { hide } : {}), ...(typeof r.weekFrom === 'string' && isDayKey(r.weekFrom) ? { weekFrom: r.weekFrom } : {}) };
 }
 
 export async function readTrackerView(): Promise<TrackerView> {

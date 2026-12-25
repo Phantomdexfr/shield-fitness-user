@@ -93,9 +93,9 @@ describe('fibre attributes: rules', () => {
 });
 
 describe('fibre attributes: the real model', () => {
-  const meta = JSON.parse(readFileSync('public/atlas/meta2.json', 'utf8'));
+  const meta = JSON.parse(readFileSync('public/atlas/meta3.json', 'utf8'));
   const meshes: FibreMesh[] = [];
-  for (const [part, file] of [['body', 'body.bin'], ['fit', 'fit2.bin']] as const) {
+  for (const [part, file] of [['body', 'body.bin'], ['fit', 'fit3.bin']] as const) {
     const t = meta[part];
     const b = gunzipSync(readFileSync(`public/atlas/${file}`));
     const raw = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -119,12 +119,12 @@ describe('fibre attributes: the real model', () => {
 
   it('matches render_preview.py on the muscles whose values do not depend on an axis sign', () => {
     // [mesh key, across and along of vertex 0, then of vertex 100] as the script computes them (ties sorted stably)
+    // (Rectus abdominis left this list in Phase 179: the script drew the old made-up mesh. Its rule is tested above.)
     const ref: Array<[string, number, number, number, number]> = [
       ['Clavicular part of pectoralis major', -0.132758, 0.068116, 0.114135, 0.075077],
       ['Acromial part of deltoid', 0.121152, 0.327345, 0.091943, 0.00684],
       ['Latissimus dorsi', -0.095761, 0.052474, -0.070945, 0.558283],
       ['Transverse part of trapezius', 0.042441, 0.989371, 0.039286, 0.94632],
-      ['Rectus abdominis', 0.005001, 0, 0.006876, 0.137945],
     ];
     for (const [key, a0, l0, a1, l1] of ref) {
       const f = out[meshes.findIndex((m) => m.key === key)]!;

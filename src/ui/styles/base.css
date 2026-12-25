@@ -133,9 +133,10 @@ a {
     --dur-base: 0ms;
     --dur-slow: 0ms;
   }
-  *,
-  *::before,
-  *::after {
+  /* Phase 176: the opening animation is exempt (battery savers turn this setting on). :where() adds no specificity. */
+  *:not(:where(#splash, #splash *)),
+  *:not(:where(#splash, #splash *))::before,
+  *:not(:where(#splash, #splash *))::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -15,7 +15,7 @@
 @keyframes spx-up { from { opacity: 0; transform: translateY(18px); } }
 @keyframes spx-pop { from { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.5); } }
 
-/* Reduced motion, or the app's Motion setting off: the still logo, nothing moves. */
+/* The app's own Motion setting off: the still logo, nothing moves. The phone's reduced-motion setting is ignored here (Phase 176). */
 #splash[data-n='still'] .sp-l, #splash[data-n='still'] h1, #splash[data-n='still'] p { animation: none; }
 
 /* ---------- 1 Spear clash ---------- */

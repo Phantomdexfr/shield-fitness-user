@@ -29,6 +29,7 @@
   /* Phase 156: the solid 3D muscle look (docs/handoff/HANDOFF_M16.md, visual spec). Read by src/atlas/scene.ts; raw sRGB. */
   --atlas-hot: #deaa30;
   --atlas-muscle: #4a4844;
+  --atlas-done: #8c6650; /* replay: trained, shown earlier */
   --atlas-rim-hot: #966e1e;
   --atlas-rim: #5f4e23;
   --atlas-spec: #ffebb8;

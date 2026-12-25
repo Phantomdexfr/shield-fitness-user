@@ -30,9 +30,12 @@ const state = bypass ? 'installed' : detectInstallState(readInstallEnv());
 
 if (state === 'installed') {
   // Phase 149: the opening animation plays over the empty #splash overlay while the app loads behind it (Classic: the player just removes the overlay).
-  void import('./ui/splash/player').then((m) => m.startSplash()).catch(() => document.getElementById('splash')?.remove());
+  // Phase 176: it waits (500 ms at most) for the appearance settings, so the app's Motion = Reduced is on the page before the player decides.
+  const appearance = import('./app/appearance').then((m) => m.loadAppearance()).catch(() => undefined);
+  void Promise.all([import('./ui/splash/player'), Promise.race([appearance, new Promise((done) => setTimeout(done, 500))])])
+    .then(([m]) => m.startSplash())
+    .catch(() => document.getElementById('splash')?.remove());
   // The router, dataset and any gym client load only after this point.
-  void import('./app/appearance').then((m) => m.loadAppearance());
   // The cached gym policy (none in standalone). Reads the device only; no network.
   void import('./data/repos/gymPolicy').then((m) => m.initGymPolicy()).then(() => import('./data/gym/link')).then((m) => m.initGymLink()).catch(() => undefined);
   // Phase 78: a phone in free backup mode restarts its backup runtime. Standalone: reads one stored row and stops.

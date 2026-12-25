@@ -14,16 +14,16 @@
 /* 2. Sub-page header: back button and title on one line, button flush with the content edge. */
 :root[data-ux-tidy='premium'] .sf-subheader--tidy {
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* Phase 172: a wrapping title grows downward; the buttons stay on the header line */
   gap: var(--sp-2);
   padding: 0;
-  margin-inline-start: calc(-1 * var(--sp-1));
+  margin-inline: calc(-1 * var(--sp-1)); /* both sides: 12 px from either screen edge */
 }
 :root[data-ux-tidy='premium'] .sf-subheader--tidy .sf-subheader__title {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: max(0px, calc((44px - 1.12em) / 2)) 0 0; /* first line centred on the 44 px buttons */
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;

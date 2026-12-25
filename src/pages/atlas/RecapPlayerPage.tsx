@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation, useParams, useSearch } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { Button, EmptyState, SkeletonText, SubPageHeader } from '../../ui/components';
-import { BodyPicker, FALLBACK, viewsOf, type HeatBand, type View } from '../../ui/body';
+import { BodyPicker, FALLBACK, viewsOf, type View } from '../../ui/body';
 import { REGIONS } from '../../ui/body/regions';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { useUx } from '../../ui/useUx';
@@ -10,7 +10,7 @@ import { useFeature } from '../../app/flags';
 import { goBack } from '../../app/navBack';
 import { ATLAS, FIRST_FRAME_MS, isLowPower, sceneSettings, shouldAskBeforeDownload } from '../../atlas/logic';
 import { MODEL_MB_TEXT, modelUrl, readPowerEnv, readPowerEnvSync, reducedMotion, rendererEnv } from '../../atlas/env';
-import { buildSequence, stepAt, type SeqStep } from '../../atlas/recapSequence';
+import { buildSequence, flatBands, replayLook, stepAt, type SeqStep } from '../../atlas/recapSequence';
 import { advanceMs, clampMs, nextMs, playerMode, prevMs, reachedEnd, recapSpeed, skipMs, type FlatReason } from '../../atlas/recapControls';
 import type { AtlasScene } from '../../atlas/scene';
 import { loadRecapPlayer, type RecapPlayerData } from '../../data/repos/recapPlayer';
@@ -32,25 +32,18 @@ function scopeOf(kind: string, ref: string): RecapScope | null {
 
 async function modelCached(): Promise<boolean> {
   try {
-    const hits = await Promise.all((['body.bin', 'fit2.bin', 'meta2.json'] as const).map((f) => caches.match(modelUrl(f))));
+    const hits = await Promise.all((['body.bin', 'fit3.bin', 'meta3.json'] as const).map((f) => caches.match(modelUrl(f))));
     return hits.every(Boolean);
   } catch {
     return false;
   }
 }
 
-/** Heat bands for the 2D figure: the step's muscles at full strength, the whole body shaded by load otherwise. */
-function bands(recap: Recap, step: SeqStep): Record<string, HeatBand> {
-  const out: Record<string, HeatBand> = {};
-  if (step.kind === 'stop' && step.stop) out[step.stop.id] = 5;
-  else if (step.kind === 'grouped' && step.grouped) for (const id of step.grouped.ids) out[id] = 3;
-  else if (step.kind === 'untouched') for (const id of step.ids ?? []) out[id] = 1;
-  else {
-    const max = Math.max(1, ...recap.stops.map((s) => s.share || s.sets));
-    for (const id of recap.grouped?.ids ?? []) out[id] = 1;
-    for (const s of recap.stops) out[s.id] = Math.max(1, Math.round(((s.share || s.sets) / max) * 5)) as HeatBand;
-  }
-  return out;
+/** The muscles a step is about: the flat figure turns to these (earlier ones must not pull it round). */
+function focusIds(recap: Recap, step: SeqStep): string[] {
+  if (step.stop) return [step.stop.id];
+  if (step.ids) return step.ids;
+  return [...recap.stops.map((s) => s.id), ...(recap.grouped?.ids ?? [])];
 }
 
 /** A muscle's own drawn views first (quads = front, not the back slivers of its children), then its children's, then its stand-in's. */
@@ -123,13 +116,13 @@ export default function RecapPlayerPage() {
       setStage({ kind: 'flat', reason: 'failed', can3d: true });
     };
     const timer = window.setTimeout(fail, FIRST_FRAME_MS);
-    const get = async (file: 'body.bin' | 'fit2.bin' | 'meta2.json') => {
+    const get = async (file: 'body.bin' | 'fit3.bin' | 'meta3.json') => {
       const r = await fetch(modelUrl(file), { signal: ac.signal });
       if (!r.ok) throw new Error(`atlas ${file} ${r.status}`);
       return r;
     };
     (async () => {
-      const [mod, meta, saved] = await Promise.all([import('../../atlas/scene'), get('meta2.json').then((r) => r.json()), readPref('appearance.atlasLook')]);
+      const [mod, meta, saved] = await Promise.all([import('../../atlas/scene'), get('meta3.json').then((r) => r.json()), readPref('appearance.atlasLook')]);
       if (ac.signal.aborted || !host.current) return;
       const sc = await mod.createScene({
         host: host.current,
@@ -201,12 +194,13 @@ export default function RecapPlayerPage() {
   const step = seq?.steps[index];
   // Phase 151: each new step turns the flat figure to its muscles; the person's Front / Back choice holds until the step changes.
   useEffect(() => {
-    if (data && data !== 'error' && step) setView(viewFor(Object.keys(bands(data.recap, step))));
+    if (data && data !== 'error' && step) setView(viewFor(focusIds(data.recap, step)));
   }, [seq, index]);
   useEffect(() => {
     const sc = sceneRef.current;
     if (stage.kind !== 'ready' || !sc || !seq || !step) return;
-    sc.setHeat(seq.heat);
+    sc.setHeat(seq.heat); // Classic hologram: shade by load
+    sc.setReplay(replayLook(seq.steps, index, Object.keys(seq.heat), (s) => s.units)); // solid look: now / earlier
     if (step.units.length > 0) sc.focusUnits(step.units);
     else sc.overview();
   }, [stage.kind, seq, index]);
@@ -230,7 +224,7 @@ export default function RecapPlayerPage() {
   const ask3d = () => (shouldAskBeforeDownload(readPowerEnvSync()) ? setStage({ kind: 'ask' }) : start3d());
 
   return (
-    <div class="sf-atlas sf-rp">
+    <div class={premium ? 'sf-atlas sf-rp sf-rp--marks' : 'sf-atlas sf-rp'}>
       {head}
       <div class={stageOn ? 'sf-atlas__stage sf-rp__stage' : 'sf-atlas__stage sf-atlas__stage--off'} aria-label={t('atlas.stage')}>
         <div ref={host} class="sf-atlas__host" />
@@ -240,7 +234,7 @@ export default function RecapPlayerPage() {
       {stage.kind === 'flat' && (
         <div class="sf-atlas__fb">
           <p class="sf-atlas__note" role="status">{t(`rp.flat.${stage.reason}` as StringKey)}</p>
-          <BodyPicker mode="heat" sex={sex} view={view} onViewChange={setView} heat={bands(data.recap, step)} size="compact" slim />
+          <BodyPicker mode="heat" sex={sex} view={view} onViewChange={setView} heat={flatBands(data.recap, seq.steps, index, premium)} size="compact" slim />
           {stage.can3d && <Button variant="secondary" onPress={ask3d}>{t('rp.load3d', { mb: MODEL_MB_TEXT })}</Button>}
         </div>
       )}
@@ -255,8 +249,16 @@ export default function RecapPlayerPage() {
         </div>
       )}
 
+      {premium && (stageOn || stage.kind === 'flat') && (
+        <ul class="sf-rp__legend">
+          {(['now', 'earlier', 'off'] as const).map((k) => (
+            <li key={k}><span class={`sf-rp__sw sf-rp__sw--${k}`} aria-hidden="true" />{t(`rp.legend.${k}` as StringKey)}</li>
+          ))}
+        </ul>
+      )}
+
       <div class="sf-rp__caption" aria-live="polite">
-        <RecapCaption step={step} recap={data.recap} names={data.muscleNames} />
+        <RecapCaption step={step} recap={data.recap} names={data.muscleNames} marks={premium} />
       </div>
 
       <p class="sf-atlas__note">{t('rp.step', { n: index + 1, total: seq.steps.length })}</p>

@@ -1,0 +1,68 @@
+/* Phase 174, sweep A (Today, Train, routines, session, history): symmetry fixes from the checker and the screenshots.
+   Premium only (ux.layout). Sizes come from the kit. */
+
+/* Train day rows: Start over Fit to time, both the same width, so the day name keeps its room. */
+:root[data-ux-layout='premium'] .sf-rt__pair {
+  display: grid;
+  flex: none;
+  gap: var(--sp-2);
+}
+:root[data-ux-layout='premium'] .sf-rt__pair > .sf-btn {
+  white-space: nowrap;
+}
+
+/* A button left alone on the last line of a two-column grid takes the whole line, like the buttons above it. */
+:root[data-ux-layout='premium'] .sf-rt .sf-qgrid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* Buttons that share a row share a height. */
+:root[data-ux-layout='premium'] .sf-rt__ctl > *,
+:root[data-ux-layout='premium'] .sf-hs__month-name {
+  align-self: stretch;
+}
+:root[data-ux-layout='premium'] .sf-lg__tools {
+  align-items: stretch;
+}
+:root[data-ux-layout='premium'] .sf-rt__item > .sf-btn.sf-rt__mini {
+  height: var(--size-icon);
+  padding-block: 0;
+}
+
+/* History calendar legend: four equal columns. */
+:root[data-ux-layout='premium'] .sf-hs__legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Workout totals: 2 x 2, so a label or "1,693 kg" stays on one line. */
+:root[data-ux-layout='premium'] .sf-sm__stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Phase 175, sweep B (Body, Library, exercise, progress, Me, settings, sheets). */
+
+/* Segmented switches: with larger text the words stay whole (less side padding instead of a split word). */
+:root[data-ux-layout='premium'] .sf-seg__item {
+  padding-inline: var(--sp-1);
+}
+:root[data-ux-layout='premium'] .sf-seg__label {
+  overflow-wrap: normal;
+}
+/* Year in review: "Previous" stays one word. */
+:root[data-ux-layout='premium'] .sf-rcp__nav > .sf-btn {
+  padding-inline: var(--sp-2);
+}
+/* Calendar days are full-size tap targets. */
+:root[data-ux-layout='premium'] .sf-cal__day {
+  min-height: var(--touch-min);
+}
+/* A single tag is not a sideways row, so it gets no fade over its last letters. */
+:root[data-ux-layout='premium'] .sf-ex__chips:has(> :only-child) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Page not found: the page title already says it. */
+:root[data-ux-layout='premium'] [data-not-found] .sf-empty__title {
+  display: none;
+}

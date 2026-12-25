@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { Button, Chip, EmptyState, IconButton, SubPageHeader } from '../../ui/components';
@@ -9,6 +9,9 @@ import { Entry, gradeName, useHistoryData } from './parts';
 import { HistoryCustomiseSheet } from './HistoryCustomiseSheet';
 import { AllWorkoutsList } from './AllWorkoutsList';
 import { goBack } from '../../app/navBack';
+import { useUx } from '../../ui/useUx';
+import { useFeature } from '../../app/flags';
+import { listRoutines } from '../../data/repos/routines';
 
 /** The month being looked at, kept in memory so Back returns to it. */
 let keptMonth: string | null = null;
@@ -27,6 +30,15 @@ export default function HistoryPage() {
     setCalendarPicked(true);
   };
 
+  // Phase 183 (Premium): the active routine's tracker, two taps from a day.
+  const premium = useUx('layout') === 'premium';
+  const routinesOn = useFeature('routine_builder');
+  const [activeId, setActiveId] = useState<string>();
+  useEffect(() => {
+    listRoutines().then((all) => setActiveId(all.find((r) => r.active && !r.archived)?.id), () => undefined);
+  }, []);
+  const tracker = premium && routinesOn && activeId ? <Button variant="secondary" onPress={() => navigate(`/routine/${activeId}/tracker`)}>{t('tk.from.history')}</Button> : null;
+
   const sessions = load.status === 'ready' ? load.sessions : [];
   const counts = useMemo(() => countByDay(sessions), [load]);
   const grid = useMemo(() => monthGrid(month, counts, weekStart), [month, counts, weekStart]);
@@ -44,6 +56,7 @@ export default function HistoryPage() {
       <section class="sf-page-body sf-rt sf-hs-page">
         {head}
         <div class="sf-hs__chips"><Chip icon="calendar-blank" onPress={showCalendar}>{t('hs.cz.open.calendar')}</Chip></div>
+        {tracker}
         <AllWorkoutsList sessions={sessions} bodyKg={bodyKg} />
         {sheet}
       </section>
@@ -85,6 +98,7 @@ export default function HistoryPage() {
         {recent.map(({ s, day }) => <Entry key={s.id} s={s} bodyKg={bodyKg} day={day} onOpen={() => navigate(`/history/${s.id}`)} />)}
       </div>
       <Button variant="secondary" onPress={() => navigate('/history/all')}>{t('page.historyAll.title')}</Button>
+      {tracker}
       {sheet}
     </section>
   );

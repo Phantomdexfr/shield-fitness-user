@@ -433,7 +433,7 @@ Pure `src/shared/intake.ts`: `proteinForPortion(product, portion) -> {ok: true, 
 Phase 59 delivered the file as specified: `src/atlas/atlas.json`, 39 rows, `reviewed: false`, checked by `scripts/validate-atlas.mjs` (exports `validateAtlas`, `bannedHits`, `loadAll`). The page (Phase 60) imports the JSON as is; it must not edit text.
 
 ## Phase 60: atlas page (no contract change)
-Route `/atlas`, feature `holo_atlas`, lazy. Model files (Phase 155) `public/atlas/body.bin` + `fit2.bin` (gzip blobs, unpacked in the browser) + `meta2.json` (mesh tables `{body, fit}`: `lo`, `scale`, `meshes[{id,k,s,v,t,po,io}]`). `k` is a mesh key from `docs/atlas/atlas_mesh_map.csv` (74 muscle keys + `Skin`). `src/atlas/scene.ts` `createScene(options)` (Phase 156: `options.look` = `holo` | `smooth` | `striated`; Premium `smooth`, Classic `holo`; `striated` draws as `smooth` until 157) returns `{select(unitId|null), view('front'|'back'|'side'|'reset'), setSettings, dispose}`; `onPick(unitId|null)` reports taps. Pure rules (renderer choice, low-power thresholds, 2D mapping) in `src/atlas/logic.ts`. Nothing is stored or synced.
+Route `/atlas`, feature `holo_atlas`, lazy. Model files (Phase 179) `public/atlas/body.bin` + `fit3.bin` (gzip blobs, unpacked in the browser) + `meta3.json` (mesh tables `{body, fit}`: `lo`, `scale`, `meshes[{id,k,s,v,t,po,io}]`). `k` is a mesh key from `docs/atlas/atlas_mesh_map.csv` (74 muscle keys + `Skin`). `src/atlas/scene.ts` `createScene(options)` (Phase 156: `options.look` = `holo` | `smooth` | `striated`; Premium `smooth`, Classic `holo`; `striated` draws as `smooth` until 157) returns `{select(unitId|null), view('front'|'back'|'side'|'reset'), setSettings, dispose}`; `onPick(unitId|null)` reports taps. Pure rules (renderer choice, low-power thresholds, 2D mapping) in `src/atlas/logic.ts`. Nothing is stored or synced.
 
 Phase 157-a: `src/shared/fibres.ts` `fibreAttributes(meshes: {key, positions, index}[]) -> {across, along, source, index}[]` (pure; `source` maps output vertex to input vertex).
 
@@ -652,3 +652,34 @@ cardioFor(plan: CardioPlan, day: DayKey, isTrainingDay: boolean, cutOn: boolean)
 **Built in 166:** `shared/trim.ts`: `trimSignals({ refs, sessions, routine?, nowMs, musclesOf, markOf, readings? }): Map<refKey, ItemSignals>`; `trimPlan(items: TrimItem[], { signals, marks, prefs, minSets }, { seconds })` with `TrimItem.secPerSet` supplied by the caller (pace comes in 167); `parseTrimPrefs`. `rows` hold every exercise that changed or has a reason to stay.
 **Built in 167:** `shared/trim.ts`: `learnPace` (as frozen), `cardioSeconds`, `fitSession(source, minutes | null, own?)`, `withSets(session, setsByRow)`, `TrimItem.fixed`. `data/repos/sessions.ts`: `draftDay` (nothing saved) and `commitDraft`; `beginDay` uses both. `data/repos/fit.ts` `loadFit(draft)`. New pref `trim:minutes`: number | null (null = all). `/session/new?routine=&day=&fit=1` always opens the preview.
 **Built in 168:** `shared/cardioPlan.ts`: `cardioFor` (as frozen), `cardioMinutes(plan, day)`, `parseCardioPlan`, `withFinisher`, `startCardio`; `FitSource.cardioOnTop`; `data/repos/cardio.ts`. Pref `cardio:plan` as frozen; `Session.cardioOnly` (stripped by `toServerOps`), `SessionItem.cardioMin`. `/session/new?cardio=1` starts a rest-day cardio session. A Deload adds no cardio ([A]).
+
+## Milestone 18 freeze (Phase 170, 2026-12-25; spec only, nothing built; `contract/` untouched)
+Screens: `docs/design/M18_MOCKUPS.md` (PROPOSED). Rules: `docs/MILESTONE_18_PLAN.md` section 8. No new route, store, schema bump or feature key.
+
+```ts
+type TrainDayId = `r:${string}:${string}` /* routineId:dayId */ | `f:${string}` /* sessionId */;
+// prefs client_id `daylink:g:<id>`      value: { members: TrainDayId[] }   // 2 or more
+// prefs client_id `daylink:no:<a>~<b>`  value: true                        // a < b
+// Read: groups that share a member are one group.
+// Combine: write one group with all members, soft-delete the merged rows.
+// Separate X: remove X from every group; a group under 2 is soft-deleted. Writes no "no".
+// Not the same: one `no` row per pair (candidate day(s) x group day(s)).
+
+// shared/dayMatch.ts (180), pure
+daySets(sessions, routines, isCardio): Map<TrainDayId, Set<string /* refKey[|variation] */>>
+suggestFor(anchor: TrainDayId, sets, links): { ids: TrainDayId[]; shared: string[]; onlyAnchor: string[]; onlyOther: string[] }[]
+
+// prefs `tracker:view` gains: hide?: ('trend' | 'map' | 'grid')[]   (182; missing = all shown)
+```
+Names of deleted routines come from the tombstoned routine row, else the session's `dayName`, else its date.
+CSS token added in 177: `--atlas-done`.
+
+As built in 180 (`shared/dayMatch.ts`, `shared/tracker.ts`):
+- An exercise key is `refId[|variation]` (library = the bare slug, own = `custom:<id>`). Each day's set also carries `latest` (ms; missing = planned only), so the signatures above hold.
+- `DayLinks = { groups: { id, members }[]; no: string[] /* noKey(a, b) = 'a~b' */ }`; `combineDays`, `separateDay`, `refuseDays` return the new state, `mergedGroups` / `groupOf` read it. 181 turns state changes into rows. `separateDay` merges overlapping rows before removing the day, so the others stay together.
+- `dayLabel(id, sessions, routines)`: pass tombstoned routines too.
+- `trackGroup(sessions, members, against, { routineId, dayId, weekStart, today?, weekFrom?, isDeload?, bodyKg? })` returns a `DayTrack`; `sharedChange(now, was)` compares shared exercises only; `earlierTops` / `exerciseHistory` read top sets across days. [A] `best` = highest then / now ratio on shared exercises.
+
+As built in 181: `data/repos/dayLinks.ts` `readDayLinks()` / `saveDayLinks(prev, next)` over the rows above (removed group = soft delete). Screens apply links only when `ux.layout` is Premium.
+
+As built in 182: `volumeLine(weeks)` and `topTrend(weeks, key)` in `shared/tracker.ts`; `TrackerView.hide` is stored only when something is hidden. Small top-set lines follow the Top set field and are off in Simple mode.

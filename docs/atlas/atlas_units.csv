@@ -4,8 +4,8 @@ pectoralis_major,Pectoralis major (chest),Chest,Chest,model,Clavicular part of p
 pectoralis_minor,Pectoralis minor,Chest,Chest,model,Pectoralis minor,,No detailed taxonomy id; sits under the chest parent only.
 serratus_anterior,Serratus anterior,Core,Core,model,Serratus anterior,serratus_anterior,"Prototype group is Core, taxonomy parent is back. The atlas list uses Core (the prototype group)."
 external_oblique,External oblique,Core,Core,model,External oblique,obliques,
-internal_oblique,Internal oblique,Core,Core,fitted,Internal oblique,obliques,"Fitted approximation, not BodyParts3D data."
-rectus_abdominis,Rectus abdominis (abs),Core,Core,fitted,Rectus abdominis,abs,"Fitted approximation, not BodyParts3D data."
+internal_oblique,Internal oblique,Core,Core,model,Internal oblique,obliques,"Z-Anatomy mesh (CC BY-SA 4.0), registered to this body."
+rectus_abdominis,Rectus abdominis (abs),Core,Core,model,Rectus abdominis,abs,"Z-Anatomy mesh (CC BY-SA 4.0), registered to this body."
 transversus_abdominis,Transversus abdominis,Core,Core,fitted,Transversus abdominis,abs,"Fitted approximation, not BodyParts3D data."
 latissimus_dorsi,Latissimus dorsi (lats),Back,Back,model,Latissimus dorsi,lats,"Z-Anatomy mesh (CC BY-SA 4.0), registered to this body."
 multifidus,Multifidus,Back,Back,fitted,Multifidus,lower_back,"Fitted approximation, not BodyParts3D data. Deep spine muscle; taxonomy lower_back."

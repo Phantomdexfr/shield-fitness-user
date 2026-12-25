@@ -271,6 +271,8 @@ export default function TodayPage() {
   const hintShown = (tp.kind === 'train' || tp.kind === 'suggest') && hintsOn && !state.hintDone.includes(today);
   const hint = hintShown ? restHint(day, recovery, settings.hints) : undefined;
   const finishHint = (extra: Partial<typeof state> = {}) => plan.patchState({ hintDone: [...state.hintDone, today], ...extra });
+  // Phase 173 (Premium): the note has only "Train anyway", so Rest today and a picked swap day below also mark it done.
+  const noteShown = premium && !welcome && hint !== undefined;
   const swapList = rankDays(days, state.pointer, recovery).filter((r) => r.index !== tp.dayIndex);
   const others = days.map((_, i) => i).filter((i) => i !== tp.dayIndex);
 
@@ -296,6 +298,7 @@ export default function TodayPage() {
   const train = !doneToday && (tp.kind === 'train' || tp.kind === 'suggest') && day !== undefined && tp.dayIndex !== undefined;
   const restOverrides = () => ({ ...state.overrides, ...restShift(effective, today) });
   const restToday = () => void plan.patchState({ overrides: restOverrides() });
+  const restFromHero = () => void (noteShown ? finishHint({ overrides: restOverrides() }) : restToday());
   const label = tp.deload ? t('sc.deload.banner') : t('page.today.title');
 
   const lines = (
@@ -314,6 +317,7 @@ export default function TodayPage() {
           {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <p class="sf-rt__meta">{names.length > 0 ? t(tp.kind === 'active' ? 'sc.today.recovery' : 'sc.today.mobility', { names: names.join(', ') }) : t('sc.today.recovery.none')}</p>}
     </>
   );
+  const hintNames = hint ? hint.muscles.slice(0, MAX_NAMED).map(muscleLabel).join(', ') + (hint.muscles.length > MAX_NAMED ? ` ${t('sc.hint.more', { n: hint.muscles.length - MAX_NAMED })}` : '') : '';
   const notice = (
     <>
           {doneToday ? null : welcome ? (
@@ -327,16 +331,16 @@ export default function TodayPage() {
           ) : (
             hint && (
               <div class="sf-sc__hint" role="status">
-                <p class="sf-rt__hint-text">
-                  {t('sc.hint.text', {
-                    muscles: hint.muscles.slice(0, MAX_NAMED).map(muscleLabel).join(', ') + (hint.muscles.length > MAX_NAMED ? ` ${t('sc.hint.more', { n: hint.muscles.length - MAX_NAMED })}` : ''),
-                  })}
-                </p>
-                <div class="sf-rt__row">
-                  <Button variant="secondary" onPress={() => void finishHint()}>{t('sc.hint.train')}</Button>
-                  <Button variant="secondary" onPress={() => setSwap(true)}>{t('sc.hint.swap')}</Button>
-                  <Button variant="secondary" onPress={() => void finishHint({ overrides: restOverrides() })}>{t('sc.hint.rest')}</Button>
-                </div>
+                <p class="sf-rt__hint-text">{t(premium ? 'sc.hint.short' : 'sc.hint.text', { muscles: hintNames })}</p>
+                {premium ? (
+                  <Button variant="secondary" fullWidth onPress={() => void finishHint()}>{t('sc.hint.train')}</Button>
+                ) : (
+                  <div class="sf-rt__row">
+                    <Button variant="secondary" onPress={() => void finishHint()}>{t('sc.hint.train')}</Button>
+                    <Button variant="secondary" onPress={() => setSwap(true)}>{t('sc.hint.swap')}</Button>
+                    <Button variant="secondary" onPress={() => void finishHint({ overrides: restOverrides() })}>{t('sc.hint.rest')}</Button>
+                  </div>
+                )}
               </div>
             )
           )}
@@ -368,7 +372,7 @@ export default function TodayPage() {
       {train && (
         <div class="sf-today-hero__sec">
           <Button variant="secondary" onPress={() => setSwap(true)}>{t('ux.swapDay')}</Button>
-          <Button variant="secondary" onPress={restToday}>{t('ux.restToday')}</Button>
+          <Button variant="secondary" onPress={restFromHero}>{t('ux.restToday')}</Button>
         </div>
       )}
       {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <Button variant="secondary" onPress={restToday}>{t('sc.today.skip')}</Button>}
@@ -423,7 +427,7 @@ export default function TodayPage() {
             {(swapList.length > 0 ? swapList.map((r) => ({ index: r.index, score: r.score as number | undefined })) : others.map((index) => ({ index, score: undefined as number | undefined }))).map((r) => (
               <li key={r.index} class="sf-rt__row">
                 <span class="sf-rt__grow sf-rt__name">{days[r.index]!.name}{r.score !== undefined ? ` · ${t('sc.swap.ready', { n: r.score.toFixed(1) })}` : ''}</span>
-                <Button onPress={() => { setSwap(false); startDay(r.index); }}>{t('sc.today.start')}</Button>
+                <Button onPress={() => { setSwap(false); if (noteShown) void finishHint(); startDay(r.index); }}>{t('sc.today.start')}</Button>
               </li>
             ))}
           </ul>

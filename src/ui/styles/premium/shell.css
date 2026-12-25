@@ -118,37 +118,60 @@
   }
 }
 
-/* Phase 124: the "i" tip button lives in the page header (Premium). A 32 px control at the top right, in the header band, above the sticky bar (15)
-   and below sheets (50). It no longer floats over Log set or rows. Headers keep room for it so their own right-hand controls are not covered.
-   Classic keeps the old floating button (pagetip.css). The tap area stays 44 px through ::after. */
+/* Phase 124, 172: the "i" tip button is a header action (Premium): the same 44 px box as back, at the right edge, on the same centre line
+   (16 px top padding + 22). Above the sticky bar (15), below sheets (50). Classic keeps the old floating button (pagetip.css).
+   Headers keep room for it only while it is shown (`data-pagetip`, set by PageTip). */
 :root[data-ux-layout='premium'] .sf-pagetip {
-  top: calc(var(--safe-top) + var(--sp-3));
+  top: calc(var(--safe-top) + var(--sp-4));
   bottom: auto;
   right: calc(var(--safe-right) + var(--sp-3));
   z-index: 16;
-  width: 32px;
-  height: 32px;
-  min-width: 32px; /* beats .sf-press (44 px); the tap area below stays 44 px */
-  min-height: 32px;
-  box-shadow: none;
-  background: var(--bg-raised);
-  color: var(--text-muted);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: var(--hl-top);
 }
-:root[data-ux-layout='premium'] .sf-pagetip::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
+:root[data-ux-layout='premium'] .sf-pagetip .sf-icon {
+  width: 24px;
+  height: 24px;
 }
-:root[data-ux-layout='premium'] .sf-subheader__bar,
+:root[data-ux-layout='premium'][data-timer-bar='on'] .sf-pagetip {
+  top: calc(var(--timer-h) + var(--sp-4));
+}
+/* The small bar of a scrolled top-level page is 44 px high from the top edge: the "i" moves up into it. */
+:root[data-ux-layout='premium'] .sf-collapsebar.is-on ~ .sf-pagetip {
+  top: var(--safe-top);
+}
+:root[data-ux-layout='premium'][data-timer-bar='on'] .sf-collapsebar.is-on ~ .sf-pagetip {
+  top: var(--timer-h);
+}
+/* 44 px button + 8 px gap; the 4 px the header reaches into the page padding makes the edge gap 12 px. */
+:root[data-ux-layout='premium'][data-pagetip] .sf-subheader__bar,
+:root[data-ux-layout='premium'][data-pagetip] .sf-subheader--tidy {
+  padding-inline-end: 52px;
+}
+:root[data-ux-layout='premium'][data-pagetip] .sf-page-title,
+:root[data-ux-layout='premium'][data-pagetip] h1.sf-st__title {
+  padding-inline-end: 48px;
+}
+:root[data-ux-layout='premium'][data-pagetip] .sf-collapsebar {
+  padding-inline-end: calc(var(--safe-right) + 64px);
+}
+/* Page titles: the first line is centred on the same line as the header buttons. */
 :root[data-ux-layout='premium'] .sf-page-title,
-:root[data-ux-layout='premium'] .sf-st__title,
-:root[data-ux-layout='premium'] .sf-subheader--tidy {
-  padding-inline-end: calc(var(--safe-right) + 40px);
+:root[data-ux-layout='premium'] h1.sf-st__title {
+  line-height: 1.15;
+  padding-top: max(0px, calc((44px - 1.15em) / 2));
 }
-:root[data-ux-layout='premium'] .sf-collapsebar {
-  padding-inline-end: calc(var(--safe-right) + 48px);
+/* Sticky sub-page bar (tidy layout off): 12 px edges and the same centre line. */
+:root[data-ux-layout='premium'][data-ux-headers='premium'] .sf-subheader__bar {
+  margin-inline: calc(-1 * var(--sp-1));
 }
-/* Phase 161: the tidy header has no room kept for the "i" tip, which covered History's Customise button. */
-:root[data-ux-layout='premium'] .sf-hs-page .sf-subheader__right {
-  margin-inline-end: 40px;
+:root[data-ux-layout='premium'][data-ux-headers='premium'] .sf-subheader__bar::before {
+  left: calc(-1 * (var(--sp-3) + var(--safe-left)));
+  right: calc(-1 * (var(--sp-3) + var(--safe-right)));
+}
+:root[data-ux-layout='premium'][data-ux-headers='premium'] .sf-subheader--large:first-child > .sf-subheader__bar {
+  min-height: calc(var(--safe-top) + var(--sp-4) + 52px);
+  padding-bottom: var(--sp-2);
 }

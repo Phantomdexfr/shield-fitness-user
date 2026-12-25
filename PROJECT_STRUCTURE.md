@@ -335,6 +335,7 @@ shield-fitness-user/
 - `tests/shared/recapPlayer129.test.ts`: one test per data row of the plan 4.5 edge-case table, plan-week IST boundaries, load-share maths, records, week extras, advice, purity (Phase 129)
 - `src/atlas/recapSequence.ts`: pure recap auto-play for the Holo Lab: `buildSequence(recap)` (overview, a stop per top muscle, grouped, untouched, summary; 60-90 s), `heatFor` (atlas unit shade 0..1), `stepAt`, `playSequence` (timers passed in) (Phase 130-a)
 - `tests/atlas/recapSequence130.test.ts`: sequence order and length, heat, stepAt, driver, purity (Phase 130-a)
+- `tests/atlas/replayColours177.test.ts`: replay step colours (now / earlier), flat bands, F4b (Phase 177)
 - `tests/shared/loadModel.test.ts`: assisted direction, bodyweight rule, last time, warm-ups, normal lifts unchanged (Phase 118)
 - `tests/shared/assistedRecords.test.ts`: assisted records, board, chart points, plateau, recap use the lifted load; normal lifts unchanged (Phase 118-b)
 - `src/app/timers.ts`: app-level rest and hold timer store (timestamps, persisted in localStorage `sf.timers.v1`, `useTimers`, `setRest`, `setHold`, `clearTimers`, `parseTimers`) (Phase 119)
@@ -555,6 +556,7 @@ shield-fitness-user/
 - Phase 107-b: `tests/app/logger107b.test.tsx` (swipe with Undo in Premium and Classic, pure `swipeFollow`). Edited in place: `src/shared/logger.ts` (`swipeFollow`), `src/pages/session/SetLogger.tsx` (finger-follow, rest progress), `src/pages/session/SessionPage.tsx` (finish summary), `src/ui/styles/premium/logger.css` (swipe layer, docked rest timer, `.sf-fin`), `src/i18n/en.ts`.
 - Phase 111: `tests/guard/release130.test.ts` (gate guard for 1.3.0), `docs/OWNER_CHECKLIST_1.3.0.md`. Edited in place: `package.json` / `package-lock.json` (1.3.0), `tests/guard.test.ts` (index.html page colour), `tests/guard/release120.test.ts` (version at least 1.2.0), `src/ui/styles/premium/controls.css` (chip 44 px).
 - Phase 110: `src/ui/styles/premium/today.css` (Today in Premium: date line, hero + ring, liquid-gold `.sf-start`, week strip, Next up, Quick tiles, empty state; imported from `premium/index.css`), `tests/app/today110.test.tsx`. Edited in place: `src/pages/today/TodayPage.tsx`, `src/ui/styles/tokens.css` (3 tokens), `src/i18n/en.ts` (`tp.*`).
+- Phase 173: `tests/app/today173.test.tsx` (Today recovery note). Edited in place: `src/pages/today/TodayPage.tsx`, `src/i18n/en.ts` (`sc.hint.short`).
 - Phase 108: `src/ui/styles/premium/onboarding.css` (gold selection, /welcome polish; imported from `premium/index.css`), `tests/app/launch108.test.ts`. Edited in place: `index.html` (theme-color, color-scheme, `#splash`), `src/pages/welcome/WelcomePage.tsx` (`key={step}`).
 - Phase 113 (Tidy layout, owner-approved UI clutter pass): `src/ui/styles/premium/tidy.css` (every rule under `:root[data-ux-tidy='premium']`; imported from `premium/index.css`). Edited in place: `src/shared/ux.ts` + `index.html` (tenth key `tidy`, last), `src/pages/settings/InterfaceStyle.tsx`, `src/ui/components/SubPageHeader.tsx`, `src/ui/components/Form.tsx` (`hideLabel`), `src/ui/search/SearchBox.tsx`, `src/ui/body/BodyPicker.tsx`, `src/pages/library/LibraryPage.tsx`, `src/pages/machines/MachineIndexPage.tsx`, `src/pages/progress/ProgressHub.tsx`, `src/ui/styles/tokens.css` (`--text-muted-tidy`), `src/i18n/en.ts` (`ux.sw.tidy`, `ux.sw.tidy.hint`, `mi.sort.reach.short`), tests `ux96`, `shell99`, `premium`.
 - Phase 114: `tests/shared/dayPicks114.test.ts`. Edited in place: `src/shared/schedule.ts` (`dayPicks`), `src/data/repos/schedule.ts` (`PlanState.dayPicks`), `src/pages/routines/usePlan.ts` + `WeekView.tsx` (day picker), `src/pages/session/TrainPage.tsx` (today's pick, `LoggerChoice`), `src/pages/session/SetLogger.tsx` + `src/ui/components/haptics.ts` / `index.ts` (`logged()`), `src/ui/components/WheelPicker.tsx` (arming), `src/pages/body/MuscleLab.tsx` (collapsible list, link chips), `src/pages/history/SessionViewPage.tsx` + `SessionEditor.tsx` (Change date), `src/ui/styles/premium/tidy.css` (slidable rows, wheel idle/armed), tests `wheel101`, `premium`.
@@ -637,3 +639,27 @@ shield-fitness-user/
 - `docs/design/M17_MOCKUPS.md` (Phase 160, docs only): wireframes for every M17 screen and sheet; PROPOSED until the owner approves
 
 - Phase 169: `docs/OWNER_CHECKLIST_1.8.0.md` (owner's device checklist), `tests/guard/release180.test.ts` (version and checklist guard).
+
+- `docs/MILESTONE_18_PLAN.md`: Milestone 18 spec and findings (planned 2026-12-25).
+- `public/atlas/fit3.bin` + `meta3.json` (179): the model files the app loads now, with `body.bin` (replaces `fit2.bin` / `meta2.json`, which are the merge inputs).
+- `scripts/extract-zanatomy-abs.mjs`, `scripts/simplify-zanatomy-abs.py`, `scripts/merge-zanatomy-abs.mjs`, `docs/handoff/zanatomy_abs.{json,bin}` (179): real abs and internal oblique from Z-Anatomy.
+- `tests/atlas/repair178.test.ts` (178): made-up shapes, chest-tip tuck and front midline strip on the real model (`atlas/logic.ts`).
+- `docs/design/M18_FINDINGS.jpg`: reproduced faults in 1.8.0.
+- `docs/design/M18_SYMMETRY_BASELINE.md`: symmetry checker report on 1.8.0.
+- `docs/design/M18_MOCKUPS.md` (Phase 170, docs only): wireframes for every M18 screen; PROPOSED until the owner approves
+- `docs/design/M18_REPLAY_COLOURS.svg` (Phase 170): the three replay colours
+- `tests/shared/symmetry171.test.ts` (171): header-button rule and variant passes (`shared/symmetry.ts`, `scripts/symmetry-check.mjs`)
+- `docs/design/M18_SYMMETRY_171.md` (171): checker findings for the Today recovery warning and `/history` (not a full sweep)
+- `src/ui/styles/premium/sweep.css`: Phase 174 symmetry fixes (Premium only).
+- `src/shared/dayMatch.ts` (180): similar-day sets, match rule, links (pure); combined history is in `shared/tracker.ts`
+- `tests/shared/dayMatch180.test.ts` (180): plan section 4 and 8.4 fixtures
+- `src/data/repos/dayLinks.ts` (181): stored Combine / Not the same rows in `prefs`
+- `src/pages/routines/similarDays.tsx` (181): suggestion card, combined line and sheet
+- `tests/data/dayLinks181.test.ts` (181): combine, refuse, separate, backup round trip
+- `src/pages/routines/trackerCharts.tsx` (182): volume line, muscle map, days grid
+- `tests/shared/trackerCharts182.test.ts` (182): chart data and the `hide` switches
+- `src/pages/history/trackerLink.ts` (183): which tracker day a workout opens
+- `src/pages/routines/WeekPick.tsx` (183): "Week to compare" row and calendar sheet
+- `tests/pages/trackerAccess183.test.ts` (183): tracker day of a workout
+- `docs/OWNER_CHECKLIST_1.9.0.md` (184): phone checks for release 1.9.0
+- `tests/guard/release190.test.ts` (184): version and checklist

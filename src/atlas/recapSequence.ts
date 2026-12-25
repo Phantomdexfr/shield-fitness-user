@@ -65,6 +65,45 @@ export function heatFor(recap: Pick<Recap, 'stops' | 'grouped'>, rows: readonly 
   return out;
 }
 
+/** Phase 177: what a step shows in the Premium replay. `now` = full gold, `earlier` = bronze, everything else grey. */
+export interface ReplayLook { now: string[]; earlier: string[] }
+
+/** `ofStep` gives a stop's or group's ids (atlas units in 3D, taxonomy ids on the flat figure); `trained` is every trained id. */
+export function replayLook(steps: readonly SeqStep[], index: number, trained: readonly string[], ofStep: (s: SeqStep) => readonly string[]): ReplayLook {
+  const step = steps[index];
+  if (!step) return { now: [], earlier: [] };
+  if (step.kind === 'overview' || step.kind === 'summary') return { now: [...trained], earlier: [] };
+  if (step.kind === 'untouched') return { now: [], earlier: [...trained] };
+  const now = [...new Set(ofStep(step))];
+  const shown = steps.slice(0, index).filter((s) => s.kind === 'stop' || s.kind === 'grouped').flatMap(ofStep);
+  return { now, earlier: [...new Set(shown)].filter((id) => !now.includes(id)) };
+}
+
+const flatIds = (s: SeqStep): readonly string[] => (s.stop ? [s.stop.id] : s.grouped?.ids ?? []);
+
+/** Heat bands for the 2D figure. Premium: 5 = now, 1 = earlier (CSS paints them gold and bronze). Classic: shaded by load. */
+export function flatBands(recap: Pick<Recap, 'stops' | 'grouped'>, steps: readonly SeqStep[], index: number, premium: boolean): Record<string, 1 | 2 | 3 | 4 | 5> {
+  const out: Record<string, 1 | 2 | 3 | 4 | 5> = {};
+  const step = steps[index];
+  if (!step) return out;
+  if (premium) {
+    const look = replayLook(steps, index, [...recap.stops.map((s) => s.id), ...(recap.grouped?.ids ?? [])], flatIds);
+    for (const id of look.earlier) out[id] = 1;
+    for (const id of look.now) out[id] = 5;
+  } else if (step.kind === 'stop' && step.stop) out[step.stop.id] = 5;
+  else if (step.kind === 'grouped' && step.grouped) for (const id of step.grouped.ids) out[id] = 3;
+  else if (step.kind === 'untouched') for (const id of step.ids ?? []) out[id] = 1;
+  else {
+    // Share when any kg were carried, otherwise sets (never a set count measured against shares).
+    const anyKg = recap.stops.some((s) => s.share > 0) || (recap.grouped?.share ?? 0) > 0;
+    const weight = (s: MuscleStop) => (anyKg ? s.share : s.sets);
+    const max = Math.max(0, ...recap.stops.map(weight)) || 1;
+    for (const id of recap.grouped?.ids ?? []) out[id] = 1;
+    for (const s of recap.stops) out[s.id] = Math.max(1, Math.round((weight(s) / max) * 5)) as 1 | 2 | 3 | 4 | 5;
+  }
+  return out;
+}
+
 /** The ordered, timed steps for one recap. An empty or not-finished recap gives no steps (the page shows no Play button). */
 export function buildSequence(recap: Recap, rows: readonly AtlasRow[] = ATLAS): RecapSequence {
   const heat = heatFor(recap, rows);

@@ -55,8 +55,8 @@ describe('source rules', () => {
     expect(premiumPart).not.toContain("href=\"/history\" />\n            <Row label={t('fs.train.progress')}");
     expect(premiumPart).not.toContain("t('fs.train.progress')");
   });
-  it('the tip button is a 32 px header control in Premium and Classic keeps the floating one', () => {
-    expect(read('src/ui/styles/premium/shell.css')).toMatch(/\.sf-pagetip \{[^}]*top: calc\(var\(--safe-top\)[^}]*width: 32px;[^}]*height: 32px;/s);
+  it('the tip button is a 44 px header control (Phase 172) in Premium and Classic keeps the floating one', () => {
+    expect(read('src/ui/styles/premium/shell.css')).toMatch(/\.sf-pagetip \{[^}]*top: calc\(var\(--safe-top\)[^}]*width: 44px;[^}]*height: 44px;/s);
     expect(read('src/ui/styles/pagetip.css')).toContain('position: fixed');
     expect(read('src/ui/styles/premium/logger.css')).not.toMatch(/data-fx-bar='on'\] \.sf-pagetip/);
   });

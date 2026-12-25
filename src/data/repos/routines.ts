@@ -17,6 +17,11 @@ export async function listRoutines(): Promise<Routine[]> {
   return sortRoutines(rows.map(asRoutine));
 }
 
+/** Phase 181: deleted routines too, so a combined day can still be named. */
+export async function listRoutinesWithDeleted(): Promise<Routine[]> {
+  return ((await routinesRepo.list({ includeDeleted: true })) as unknown[]).map(asRoutine);
+}
+
 export async function getRoutine(id: string): Promise<Routine | undefined> {
   const row = await routinesRepo.get(id);
   return row ? asRoutine(row) : undefined;

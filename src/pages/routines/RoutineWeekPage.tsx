@@ -40,6 +40,7 @@ export default function RoutineWeekPage() {
   const [rename, setRename] = useState<string | null>(null);
   const [renameErr, setRenameErr] = useState<string | null>(null);
   const [daysOpen, setDaysOpen] = useState(false);
+  const premium = useUx('layout') === 'premium';
   const tidy = useUx('tidy') === 'premium'; // Phase 115: Up / Down / Remove as three small icon buttons
   const [confirmDay, setConfirmDay] = useState<RoutineDay | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -238,7 +239,8 @@ export default function RoutineWeekPage() {
         onCancel={() => setConfirmDel(false)}
         onConfirm={() => { setConfirmDel(false); void deleteRoutine(r.id).then(back); }}
       />
-      {r.active && <Badge tone="gold" icon="check">{t('rb.active')}</Badge>}
+      {/* Phase 174: Premium already shows this with the "Active routine" switch above. */}
+      {r.active && !premium && <Badge tone="gold" icon="check">{t('rb.active')}</Badge>}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+> **PLANNED (2026-12-25): Milestone 18 "Straight and clear", User app Phases 170-184 (docs only, nothing built). This is the current work.** Read `docs/MILESTONE_18_PLAN.md` first. Premium only. Start at Phase 170.
+
 > **PLANNED (2026-12-24): Milestone 17, User app Phases 160-169 (docs only, nothing built).** History pages, routine tracker, Deload/Cut, smart trimming, time budget, daily cardio. Read `docs/MILESTONE_17_PLAN.md` first. Binding: everything customisable, no UI clutter, nothing outside the plan. Start at Phase 160.
 
 > **PLANNED (2026-12-24): Milestone 16 "Solid muscles and daily friction", User app Phases 151-159 (docs only, nothing built).** Read `docs/MILESTONE_16_PLAN.md` before any phase of this milestone; entries are in `PHASES.md` Milestone 16. Start at Phase 151. Classic is never removed or restyled. Sheet dragging is the one new gesture the owner asked for.

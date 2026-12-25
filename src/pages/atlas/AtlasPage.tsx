@@ -71,13 +71,13 @@ export default function AtlasPage() {
     const ac = new AbortController();
     abortRef.current = ac;
     const timer = window.setTimeout(() => { if (abortRef.current === ac) toFallback('slow'); }, FIRST_FRAME_MS);
-    const fetchBuffer = async (file: 'body.bin' | 'fit2.bin') => {
+    const fetchBuffer = async (file: 'body.bin' | 'fit3.bin') => {
       const r = await fetch(modelUrl(file), { signal: ac.signal });
       if (!r.ok) throw new Error(`atlas ${file} ${r.status}`);
       return r.arrayBuffer();
     };
     (async () => {
-      const [mod, metaRes, saved] = await Promise.all([import('../../atlas/scene'), fetch(modelUrl('meta2.json'), { signal: ac.signal }), readPref('appearance.atlasLook')]);
+      const [mod, metaRes, saved] = await Promise.all([import('../../atlas/scene'), fetch(modelUrl('meta3.json'), { signal: ac.signal }), readPref('appearance.atlasLook')]);
       if (!metaRes.ok) throw new Error(`atlas meta ${metaRes.status}`);
       const meta = await metaRes.json();
       if (ac.signal.aborted || !host.current) throw new DOMException('aborted', 'AbortError');

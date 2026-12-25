@@ -55,7 +55,7 @@ The two prototypes use cyan/orange. In the app they are re-themed: figure outlin
 
 
 ## Solid 3D muscle look (Phase 156, Premium)
-`--atlas-hot #DEAA30` · `--atlas-muscle #4A4844` · `--atlas-rim-hot #966E1E` · `--atlas-rim #5F4E23` · `--atlas-spec #FFEBB8`; background is `--bg-base`. Lighting: `docs/handoff/HANDOFF_M16.md` visual spec. Classic keeps the hologram.
+`--atlas-hot #DEAA30` · `--atlas-muscle #4A4844` · `--atlas-done #8C6650` (replay: earlier) · `--atlas-rim-hot #966E1E` · `--atlas-rim #5F4E23` · `--atlas-spec #FFEBB8`; background is `--bg-base`. Lighting: `docs/handoff/HANDOFF_M16.md` visual spec. Classic keeps the hologram.
 
 ## Phase 2 implementation notes (2026-11-19)
 Tokens are in `src/ui/styles/tokens.css`. Fonts picked: **Inter Variable** (UI) and **Barlow Condensed 500/600/700** (display/numerals), self-hosted latin woff2. The general tier colours above are `--rank-*`; the muscle-badge set below is `--tier-*`. Loss ramp `--loss-1..5` (steel) was added for compare mode. Guard rules live in `tests/guard/`.

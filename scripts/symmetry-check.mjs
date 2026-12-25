@@ -5,6 +5,10 @@
 //
 //   npx vite --port 5199 --host 127.0.0.1 &        # dev server only, never a build
 //   node scripts/symmetry-check.mjs --out /some/dir [--base http://127.0.0.1:5199] [--widths 360,390] [--only /progress] [--no-sheets]
+//        [--tips on,off] [--text 100,125] [--sheets-all]      (--only warning = just the Today recovery warning)
+//
+// Phase 171: every route is also read with page tips off and with larger text (root font 125%); sheets are opened only in the
+// base pass unless --sheets-all. The Today recovery warning is seeded in its own context with a fixed clock (noon IST today).
 //
 // Playwright is not a project dependency: it is found in the global node_modules (see docs/BROWSER_CHECK.md).
 import { createRequire } from 'node:module';
@@ -28,6 +32,13 @@ const BASE = arg('base', 'http://127.0.0.1:5199');
 const WIDTHS = arg('widths', '360,390').split(',').map(Number);
 const ONLY = arg('only', '');
 const SHEETS = !flag('no-sheets');
+const SHEETS_ALL = flag('sheets-all');
+const TIPS = arg('tips', 'on,off').split(',').map((s) => s !== 'off');
+const TEXT = arg('text', '100,125').split(',').map(Number);
+const VARIANTS = TIPS.flatMap((tips) => TEXT.map((text) => ({
+  tips, text, base: tips && text === 100,
+  tags: [...(tips ? [] : ['tips off']), ...(text === 100 ? [] : ['large text'])],
+})));
 const MAX_BUTTONS = Number(arg('buttons', '4'));
 mkdirSync(OUT, { recursive: true });
 
@@ -104,10 +115,30 @@ window.__sym = (() => {
     }
     return { nodes, tokens };
   };
+  const header = () => {
+    const box = (el) => { const r = el.getBoundingClientRect(); return { element: label(el), rect: { top: r.top, left: r.left, width: r.width, height: r.height } }; };
+    const shown = (el) => !hiddenEl(el, el.getBoundingClientRect());
+    const head = document.querySelector('.sf-subheader');
+    const back = head && head.querySelector(':scope > .sf-iconbtn, :scope > .sf-subheader__bar > .sf-iconbtn');
+    const actions = head ? [...head.querySelectorAll('.sf-subheader__right button, .sf-subheader__right a')].filter(shown).map(box) : [];
+    const tip = document.querySelector('.sf-pagetip');
+    if (tip && shown(tip) && tip.getBoundingClientRect().top < 120) actions.push(box(tip));
+    const out = { viewportWidth: document.documentElement.clientWidth, actions };
+    if (back) out.back = box(back);
+    else {
+      const title = document.querySelector('.sf-page-title, .sf-st__title, .sf-collapsebar__title');
+      if (title && shown(title)) {
+        const rg = document.createRange(); rg.selectNodeContents(title);
+        const line = rg.getClientRects()[0];
+        if (line) out.titleLine = { top: line.top, left: line.left, width: line.width, height: line.height };
+      }
+    }
+    return out;
+  };
   const run = async (route, width, root) => {
     const S = await import('/src/shared/symmetry.ts');
     const c = capture(root);
-    return S.checkScreen(route, width, c.nodes, c.tokens);
+    return S.checkScreen(route, width, c.nodes, c.tokens, root ? undefined : header());
   };
   const buttons = () => [...document.querySelectorAll('button')].filter((b) => {
     const r = b.getBoundingClientRect();
@@ -171,6 +202,27 @@ const SEED = `
 })()
 `;
 
+// Phase 171: a routine day planned for today and a heavy workout of the same muscles yesterday evening, so Today shows the warning.
+const WARN_SEED = `
+(async () => {
+  const { createAndSave, setActiveRoutine, putRoutine } = await import('/src/data/repos/routines.ts');
+  const { putSession } = await import('/src/data/repos/sessions.ts');
+  const ist = new Date(Date.now() + 19800000);
+  const res = await createAndSave({ name: 'Warning check routine', days: 2, weekdays: [(ist.getUTCDay() + 6) % 7, (ist.getUTCDay() + 2) % 7].sort((a, b) => a - b), splitStyle: 'ppl' });
+  if (!res.ok) return { error: 'routine not created: ' + JSON.stringify(res).slice(0, 100) };
+  const r = res.routine;
+  const slugs = ['barbell-bench-press', 'push-up'];
+  r.days = r.days.map((d) => ({ ...d, items: slugs.map((slug) => ({ ref: { kind: 'lib', slug }, sets: 3, repMin: 8, repMax: 12, restSec: 90 })) }));
+  await putRoutine(r); await setActiveRoutine(r.id);
+  const start = Math.floor((Date.now() + 19800000) / 86400000) * 86400000 - 19800000 - 2 * 3600000;
+  const at = (min) => new Date(start + min * 60000).toISOString();
+  await putSession({ id: 'warn0', clientId: 'warn0', startedAt: at(0), endedAt: at(60),
+    items: slugs.map((slug, order) => ({ ref: { kind: 'lib', slug }, status: 'done', order,
+      sets: [1, 2, 3, 4, 5].map((k) => ({ weightKg: 80, reps: 10, tag: 'normal', doneAt: at(order * 20 + k * 3) })) })) });
+  return {};
+})()
+`;
+
 const fillPath = (p, ctx) =>
   p
     .replace(':slug', ctx.slugFor(p))
@@ -187,8 +239,9 @@ const notChecked = [];
 const findings = [];
 const stateFindings = [];
 
-async function newPage(browser, width) {
+async function newPage(browser, width, fixedTime) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
+  if (fixedTime) await ctx.clock.setFixedTime(fixedTime);
   await ctx.addInitScript(() => {
     const mm = window.matchMedia.bind(window);
     window.matchMedia = (q) => (q.includes('display-mode: standalone') ? { ...mm(q), matches: true, media: q } : mm(q));
@@ -200,7 +253,7 @@ async function newPage(browser, width) {
   for (let i = 0; i < 8; i++) {
     const sk = p.locator('button,a').filter({ hasText: /^Skip for now$|^Start training$/ }).first();
     if (!(await sk.count())) break;
-    await sk.click({ timeout: 3000 });
+    await sk.click({ timeout: 15000 }); // the opening animation covers the button for a few seconds
     await p.waitForTimeout(300);
   }
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
@@ -217,10 +270,48 @@ const go = async (p, path) => {
   await p.evaluate(() => window.scrollTo(0, 0));
 };
 
+/** Page tips and text size for one pass. The "i" must really be there (or gone), or the report says so. */
+async function setVariant(p, v, width) {
+  await p.evaluate(async (x) => {
+    const { setTipsOn } = await import('/src/app/tipsStore.ts');
+    await setTipsOn(x.tips);
+    document.documentElement.style.fontSize = x.text === 100 ? '' : `${x.text}%`;
+  }, v);
+  await go(p, '/');
+  const has = await p.evaluate(() => !!document.querySelector('.sf-pagetip'));
+  if (has !== v.tips) notChecked.push(`${width}px: page tips could not be set ${v.tips ? 'on' : 'off'}`);
+}
+
+async function warningState(browser, width) {
+  const noon = new Date((Math.floor((Date.now() + 19800000) / 86400000) * 86400000) - 19800000 + 12 * 3600000);
+  const { ctx, p } = await newPage(browser, width, noon);
+  const seed = await p.evaluate(WARN_SEED);
+  if (seed.error) notChecked.push(`${width}px recovery warning: ${seed.error}`);
+  for (const v of VARIANTS) {
+    await setVariant(p, v, width);
+    await go(p, '/train');
+    await go(p, '/');
+    const route = `/ (recovery warning)${v.tags.length ? ` [${v.tags.join(', ')}]` : ''}`;
+    // The welcome-back note takes the same slot: put it away first, then insist on the recovery text itself.
+    const later = p.locator('.sf-sc__hint button').filter({ hasText: /^Decide later$/ }).first();
+    if (await later.count()) { await later.click(); await p.waitForTimeout(600); }
+    if (!(await p.evaluate(() => /still recovering/i.test(document.querySelector('.sf-sc__hint')?.textContent || '')))) {
+      notChecked.push(`${route} (${width}px): the recovery warning did not appear`);
+      continue;
+    }
+    findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w), [route, width])));
+    if (v.base) await p.screenshot({ path: join(OUT, `today-warning-${width}.png`) });
+    log(width, route, findings.length);
+  }
+  await ctx.close();
+}
+
 async function main() {
   const browser = await chromium.launch();
   let routes = [];
   for (const width of WIDTHS) {
+    if (!ONLY || ONLY === 'warning') await warningState(browser, width);
+    if (ONLY === 'warning') continue;
     const { ctx, p } = await newPage(browser, width);
     const seed = await p.evaluate(SEED);
     if (seed.bodyError) notChecked.push(`seed: body data failed (${seed.bodyError.slice(0, 80)})`);
@@ -255,16 +346,19 @@ async function main() {
       if (logBtn.some((x) => x.height === null)) notChecked.push(`${width}px: Log set button not found in one state`);
       for (const f of S) stateFindings.push({ route: '/session/:id (3 states)', width, ...f });
     }
+    for (const v of VARIANTS) {
+    await setVariant(p, v, width);
     for (const r of routes) {
       if (ONLY && !r.path.startsWith(ONLY)) continue;
       const path = fillPath(r.path, ctxo);
+      const tagged = v.tags.length ? `${path} [${v.tags.join(', ')}]` : path;
       if (path.includes(':')) { notChecked.push(`${r.path}: params not filled`); continue; }
       try {
         await go(p, path);
         const loc = await p.evaluate(() => location.pathname);
         if (loc !== path) notChecked.push(`${path} (${width}px): the app moved to ${loc} (feature off, redirect or gate); screen at ${loc} was checked instead`);
-        findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w), [path, width])));
-        if (SHEETS) {
+        findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w), [tagged, width])));
+        if (SHEETS && (v.base || SHEETS_ALL)) {
           const btns = (await p.evaluate(() => window.__sym.buttons())).filter((b) => b.text && !DESTRUCTIVE.test(b.text)).slice(0, MAX_BUTTONS);
           for (const b of btns) {
             try {
@@ -275,25 +369,27 @@ async function main() {
               await p.waitForTimeout(600);
               const open = await p.evaluate(() => !!document.querySelector('[role=dialog]:not(.sf-tour__card)'));
               if (open) {
-                findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w, document.querySelector('[role=dialog]:not(.sf-tour__card)')), [`${path} [sheet: ${b.text}]`, width])));
+                findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w, document.querySelector('[role=dialog]:not(.sf-tour__card)')), [`${path} [sheet: ${b.text}]${v.tags.length ? ` [${v.tags.join(', ')}]` : ''}`, width])));
               }
             } catch (e) { /* a button that cannot be pressed is simply skipped */ }
           }
         }
-        log(width, path, findings.length);
+        log(width, tagged, findings.length);
       } catch (e) {
         notChecked.push(`${path} (${width}px): ${String(e).slice(0, 100)}`);
       }
     }
+    }
     await ctx.close();
   }
+  if (VARIANTS.length > 1 && SHEETS && !SHEETS_ALL) notChecked.push('sheets with tips off or larger text (use --sheets-all)');
   notChecked.push('gym mode (connected screens need a real gym link: only the standalone version of /gym routes was reached)', 'a real phone, iPhone Safari, lb mode, 320 px');
   // dedupe, allow-list and markdown are the pure functions of src/shared/symmetry.ts, loaded through the dev server
   const rp = await browser.newPage();
   await rp.goto(`${BASE}/welcome`, { waitUntil: 'domcontentloaded' });
   const rep = await rp.evaluate(async ([raw, allowList, nc]) => {
     const S = await import('/src/shared/symmetry.ts');
-    const d = S.dedupe(raw);
+    const d = S.dropRepeats(S.dedupe(raw));
     const { open, allowed } = S.applyAllow(d, allowList);
     return { open, allowed, md: S.toMarkdown(open, [...new Set(nc)], allowed.length) };
   }, [[...findings, ...stateFindings], allow, notChecked]);

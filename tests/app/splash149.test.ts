@@ -217,8 +217,19 @@ describe('Phase 149 player', () => {
     expect(localStorage.getItem('sf.splash')).toBeNull();
   });
 
-  test('reduced motion (phone or in-app): the still logo, no animation, rotation does not advance', () => {
+  test('Phase 176: the phone\'s reduced-motion setting does not stop the animation, and base.css exempts #splash', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    startSplash();
+    expect(host()?.getAttribute('data-n')).toBe('1');
+    expect(host()?.querySelectorAll('img.sp-l')).toHaveLength(8);
+    expect(localStorage.getItem('sf.splash')).toBe('1');
+    const phone = read('src/ui/styles/base.css').match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)![0];
+    expect(phone).toContain('*:not(:where(#splash, #splash *))::after');
+    expect(phone).not.toMatch(/^\s*\*(::before|::after)?\s*[,{]/m);
+  });
+
+  test('the app\'s own Motion = Reduced: the still logo, no animation, rotation does not advance', () => {
+    document.documentElement.setAttribute('data-motion', 'reduced');
     startSplash();
     expect(host()?.getAttribute('data-n')).toBe('still');
     expect(host()?.querySelectorAll('img.sp-l')).toHaveLength(1);
@@ -226,11 +237,6 @@ describe('Phase 149 player', () => {
     expect(localStorage.getItem('sf.splash')).toBeNull();
     vi.advanceTimersByTime(7000);
     expect(host()).toBeNull();
-    vi.unstubAllGlobals();
-    document.body.innerHTML = '<div id="app"></div><div id="splash"></div>';
-    document.documentElement.setAttribute('data-motion', 'reduced');
-    startSplash();
-    expect(host()?.getAttribute('data-n')).toBe('still');
   });
 
   test('storage that throws still gives animation 1 and never breaks the start', () => {

@@ -63,7 +63,7 @@ describe('2D player page', () => {
     const { default: Page } = await import('../../src/pages/atlas/RecapPlayerPage');
     await act(async () => { render(<Page />, root); });
     await settle();
-    expect(root.textContent).toContain('Your whole body, shaded by load');
+    expect(root.textContent).toContain('Everything you trained');
     expect(root.textContent).toContain('cannot show the 3D view');
     await press('Next');
     expect(root.textContent).toContain('Chest');

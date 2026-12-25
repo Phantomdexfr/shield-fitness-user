@@ -168,3 +168,13 @@ Spec: `docs/SYNC_SPEC.md` PHASE 74 SPEC, `docs/GYM_CONNECTION.md` PHASE 74 SPEC.
 | M17-3 | [x] Deload and Cut phases (164 switch, 165 sets and weight; cardio is M17-5) | 164, 165 |
 | M17-4 | [x] Smart set trimming and time budget | 166, 167 |
 | M17-5 | [x] Daily cardio plan | 168 |
+
+## Milestone 18 feature ids (planned 2026-12-25, all unticked; plan: `docs/MILESTONE_18_PLAN.md`)
+- [x] U-M18-01: matching header actions (172)
+- [x] U-M18-02: decluttered recovery note (173)
+- [x] U-M18-03: symmetry sweep (174, 175)
+- [x] U-M18-04: opening animation ignores battery and power mode (176)
+- [x] U-M18-05: clear replay colours and 2D shading fix (177)
+- [x] U-M18-06: repaired 3D muscles (178, 179)
+- [x] U-M18-07: similar days: suggest and confirm (180, 181)
+- [x] U-M18-08: tracker charts, map, History access (182, 183)

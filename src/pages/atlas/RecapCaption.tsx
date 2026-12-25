@@ -6,7 +6,7 @@ import type { Recap } from '../../shared/recapPlayer';
 
 const LIST_MAX = 8;
 
-export function RecapCaption({ step, recap, names }: { step: SeqStep; recap: Recap; names: Record<string, string> }) {
+export function RecapCaption({ step, recap, names, marks = false }: { step: SeqStep; recap: Recap; names: Record<string, string>; marks?: boolean }) {
   const unit = recap.unit;
   const name = (id: string) => names[id] ?? id;
   const list = (ids: readonly string[]) => ids.slice(0, LIST_MAX).map(name).join(', ') + (ids.length > LIST_MAX ? ` ${t('rp.more', { n: ids.length - LIST_MAX })}` : '');
@@ -51,7 +51,7 @@ export function RecapCaption({ step, recap, names }: { step: SeqStep; recap: Rec
   if (step.kind === 'overview') {
     return (
       <>
-        <h2 class="sf-rp__h">{t('rp.overview')}</h2>
+        <h2 class="sf-rp__h">{t(marks ? 'rp.overview.marks' : 'rp.overview')}</h2>
         {totals}
         <p class="sf-rp__muted">{t('rp.estimated')}</p>
       </>

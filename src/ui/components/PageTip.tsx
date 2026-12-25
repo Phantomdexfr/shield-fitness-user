@@ -1,6 +1,6 @@
 // Phase 117: the page-tip "i" button (Shell, once) and its small sheet. Tapping it explains the current page; the sheet has the app-wide switch,
 // so tips can be turned off right there. Hidden while the walkthrough runs, on pages with no tip, and when tips are off.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { t } from '../../i18n';
 import { Icon } from './Icon';
@@ -30,7 +30,13 @@ export function PageTip() {
   }, [path]);
 
   const tip = tipForPath(path);
-  if (!tip || on !== true || touring || missing) return null;
+  const shown = !!tip && on === true && !touring && !missing;
+  // Phase 172: headers keep room for the button only while it is there (premium/shell.css).
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-pagetip', shown);
+    return () => document.documentElement.removeAttribute('data-pagetip');
+  }, [shown]);
+  if (!tip || !shown) return null;
   const turnOff = (next: boolean) => {
     void setTipsOn(next);
     if (!next) {

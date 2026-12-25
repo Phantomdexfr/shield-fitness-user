@@ -4,7 +4,6 @@
 import './splash.css';
 import { t } from '../../i18n';
 import { nextSplash, SPLASH_STORE_KEY } from '../../shared/splash';
-import { motionAllowed } from '../components/motion';
 import { LAYERS, SPLASH_ANIMS } from './anims';
 
 const HARD_MS = 6000;
@@ -88,7 +87,8 @@ export function startSplash(): void {
   );
   try {
     const base = import.meta.env.BASE_URL;
-    const still = !motionAllowed(root.getAttribute('data-motion')) || root.getAttribute('data-ux-motion') === 'classic';
+    // Phase 176: battery, power mode and the phone's reduced-motion setting never stop it; only the app's own two Motion choices do.
+    const still = root.getAttribute('data-motion') === 'reduced' || root.getAttribute('data-ux-motion') === 'classic';
     const anim = still ? null : SPLASH_ANIMS[advance() - 1];
     host.setAttribute('data-n', anim ? String(anim.n) : 'still');
     host.style.setProperty('--sp-full', `url("${base}icons/splash/full.png")`);

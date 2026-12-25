@@ -6,8 +6,8 @@ Abdominal part of pectoralis major,bodyparts3d,LR,pectoralis_major
 Pectoralis minor,bodyparts3d,LR,pectoralis_minor
 Serratus anterior,bodyparts3d,LR,serratus_anterior
 External oblique,bodyparts3d,LR,external_oblique
-Internal oblique,fitted,LR,internal_oblique
-Rectus abdominis,fitted,LR,rectus_abdominis
+Internal oblique,zanatomy,LR,internal_oblique
+Rectus abdominis,zanatomy,LR,rectus_abdominis
 Transversus abdominis,fitted,LR,transversus_abdominis
 Latissimus dorsi,zanatomy,LR,latissimus_dorsi
 Multifidus,fitted,LR,multifidus

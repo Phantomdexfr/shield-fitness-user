@@ -19,6 +19,9 @@ import { PromotionBanner } from '../badges/PromotionBanner';
 import { setLine } from '../session/SetLogger';
 import { dayLabel } from './dayText';
 import { goBack } from '../../app/navBack';
+import { listRoutines } from '../../data/repos/routines';
+import { readDayLinks } from '../../data/repos/dayLinks';
+import { trackerPath } from './trackerLink';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } | { status: 'ready'; view: SessionView };
 
@@ -71,8 +74,20 @@ export default function SessionViewPage() {
   const [draft, setDraft] = useState<Session | null>(null);
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
   const [askDelete, setAskDelete] = useState(false);
+  const premium = useUx('layout') === 'premium';
   const tidy = useUx('tidy') === 'premium'; // Phase 114: a direct "Change date" button; the same editor, "When" already open
   const [figureSex] = useFigureSex();
+  // Phase 183 (Premium, History only): the tracker day this workout belongs to.
+  const routinesOn = useFeature('routine_builder');
+  const [dayPath, setDayPath] = useState<string>();
+  const shown = load.status === 'ready' ? load.view.session : undefined;
+  useEffect(() => {
+    setDayPath(undefined);
+    if (!shown || isSummary || !premium || !routinesOn) return;
+    let live = true;
+    Promise.all([listRoutines(), readDayLinks()]).then(([routines, links]) => live && setDayPath(trackerPath(shown, routines, links)), () => undefined);
+    return () => { live = false; };
+  }, [shown, isSummary, premium, routinesOn]);
 
   const read = () => {
     setLoad({ status: 'loading' });
@@ -206,8 +221,10 @@ export default function SessionViewPage() {
       {!draft && <div class="sf-sm__actions">
         {atlasOn && st.workingSets > 0 && <Button variant="secondary" onPress={() => navigate(`/atlas/recap/session/${encodeURIComponent(s.id)}`)}>{t('rp.playSession')}</Button>}
         <Button disabled={busy} onPress={() => void repeat()}>{t('sm.repeat')}</Button>
+        {dayPath && <Button variant="secondary" onPress={() => navigate(dayPath)}>{t('tk.from.workout')}</Button>}
         {aiOn && <Button variant="secondary" onPress={() => setAiOpen(true)}>{t('ai.btn.copy')}</Button>}
-        <Button variant="secondary" onPress={back}>{isSummary ? t('sm.done') : t('sm.back')}</Button>
+        {/* Phase 174: in History the header's back button does this; after Finish "Done" stays as the way to close. */}
+        {(isSummary || !premium) && <Button variant="secondary" onPress={back}>{isSummary ? t('sm.done') : t('sm.back')}</Button>}
       </div>}
       {aiOn && <AiReviewSheet open={aiOpen} onClose={() => setAiOpen(false)} scope={{ kind: 'session', id: s.id }} />}
     </section>

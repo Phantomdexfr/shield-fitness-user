@@ -968,6 +968,55 @@ Spec: `docs/MILESTONE_17_PLAN.md` (binding: fully customisable, no clutter). One
 ## Phase 169 — GATE: release 1.8.0 [G]
 **Goal:** Ship Milestone 17. **In:** Typecheck, M17 and guard tests, baseline comparison, overflow and tap targets, `docs/OWNER_CHECKLIST_1.8.0.md`, version in `package.json` and both spots in `package-lock.json`. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 169. **Owner check:** Run the checklist on iPhone and Android.
 
+## MILESTONE 18 — Straight and clear (170-184)
+
+Spec: `docs/MILESTONE_18_PLAN.md`. Premium only. Planned 2026-12-25, nothing built.
+
+## Phase 170 — Freeze rules and layouts [D]
+**Goal:** Decide everything the [E] phases need. **In:** Mockups for headers, Today note, replay colours, combine suggestion, tracker charts; freeze match numbers and link storage. Docs only. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 170. **Owner check:** Approve the mockups.
+
+## Phase 171 — Checker sees the real problems [E]
+**Goal:** The checker catches what the owner saw. **In:** Plan F6: header alignment rule, recovery-warning state, tips on and off, larger text. No app change. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 171. **Owner check:** Report lists the Today and header faults.
+
+## Phase 172 — Headers [E]
+**Goal:** Matching header buttons everywhere. **In:** Plan 3.1. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 172. **Owner check:** Back, Customise and i line up, tips on and off.
+
+## Phase 173 — Today card [E]
+**Goal:** No broken words, no duplicate buttons. **In:** Plan 3.2. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 173. **Owner check:** Warning day on your phone.
+
+## Phase 174 — Sweep A [E]
+**Goal:** Symmetry and declutter. **In:** Plan 3.3 for Today, Train, routines, session, history. Split 174-a / 174-b if long. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 174. **Owner check:** Walk those pages.
+
+## Phase 175 — Sweep B [E]
+**Goal:** Symmetry and declutter. **In:** Plan 3.3 for Body, Library, exercise, progress, Me, settings, all sheets. Split if long. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 175. **Owner check:** Walk those pages.
+
+## Phase 176 — Opening animation always plays [E]
+**Goal:** Battery and power mode never stop it. **In:** Plan 3.4 and F7. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 176. **Owner check:** Turn battery saver on, open the app.
+
+## Phase 177 — Replay colours [E]
+**Goal:** Current muscle is unmistakable. **In:** Plan 3.5, F4a, F4b. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 177. **Owner check:** Play a replay in 3D and 2D.
+
+## Phase 178 — 3D repair [E]
+**Goal:** No torn patches, specks or slit. **In:** Plan 3.6 (178), F3. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 178. **Owner check:** Light obliques, chest, abs.
+
+## Phase 179 — Real abs and internal oblique [E] (may be BLOCKED)
+**Goal:** Replace two made-up shapes. **In:** Plan 3.6 (179). **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 179. **Owner check:** Light abs; read Credits.
+
+## Phase 180 — Day matching rules [E]
+**Goal:** Find similar days. **In:** Plan 3.7 pure logic with the section 4 fixtures. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 180. **Owner check:** None (tests).
+
+## Phase 181 — Suggest and confirm [E]
+**Goal:** Combined tracking the person approves. **In:** Plan 3.7 screens and storage. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 181. **Owner check:** Combine two days, then separate.
+
+## Phase 182 — Tracker charts and map [E]
+**Goal:** Better overview. **In:** Plan 3.8 charts. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 182. **Owner check:** Open a tracked day.
+
+## Phase 183 — Tracker from History [E]
+**Goal:** Reachable from History. **In:** Plan 3.8 access. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 183. **Owner check:** Get there in two taps.
+
+## Phase 184 — GATE: release 1.9.0 [G]
+**Goal:** Ship Milestone 18. **In:** Typecheck, M18 and guard tests, symmetry report against the baseline, owner checklist, version in package.json and both spots in package-lock.json. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 184. **Owner check:** Run the checklist on your phone.
+
 ---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

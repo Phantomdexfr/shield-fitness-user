@@ -63,8 +63,17 @@ export default function TrainPage() {
         {ago(d.id) && <span class="sf-rt__meta">{ago(d.id)}</span>}
         {i === suggested && <Badge tone="gold">{doneToday ? t('fs.train.next') : t('fs.train.suggested')}</Badge>}
       </div>
-      <Button variant={i === suggested && !open && !doneToday ? 'primary' : 'secondary'} aria-label={t('fs.train.start', { day: d.name })} data-tour={i === suggested ? 'train-start' : undefined} onPress={() => start(d.id)}>{tidy ? t('fs.train.start.short') : t('fs.train.start', { day: d.name })}</Button>
-      {fitOn && d.items.length > 0 && <Button variant="secondary" aria-label={t('fit.btn.day', { day: d.name })} onPress={() => navigate(`/session/new?routine=${routine!.id}&day=${d.id}&fit=1`)}>{t('fit.btn')}</Button>}
+      {premium && fitOn && d.items.length > 0 ? (
+        <div class="sf-rt__pair">
+          <Button variant={i === suggested && !open && !doneToday ? 'primary' : 'secondary'} aria-label={t('fs.train.start', { day: d.name })} data-tour={i === suggested ? 'train-start' : undefined} onPress={() => start(d.id)}>{tidy ? t('fs.train.start.short') : t('fs.train.start', { day: d.name })}</Button>
+          <Button variant="secondary" aria-label={t('fit.btn.day', { day: d.name })} onPress={() => navigate(`/session/new?routine=${routine!.id}&day=${d.id}&fit=1`)}>{t('fit.btn')}</Button>
+        </div>
+      ) : (
+        <>
+          <Button variant={i === suggested && !open && !doneToday ? 'primary' : 'secondary'} aria-label={t('fs.train.start', { day: d.name })} data-tour={i === suggested ? 'train-start' : undefined} onPress={() => start(d.id)}>{tidy ? t('fs.train.start.short') : t('fs.train.start', { day: d.name })}</Button>
+          {fitOn && d.items.length > 0 && <Button variant="secondary" aria-label={t('fit.btn.day', { day: d.name })} onPress={() => navigate(`/session/new?routine=${routine!.id}&day=${d.id}&fit=1`)}>{t('fit.btn')}</Button>}
+        </>
+      )}
     </li>
   );
 

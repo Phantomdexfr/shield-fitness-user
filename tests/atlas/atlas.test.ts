@@ -16,7 +16,7 @@ describe('atlas.json (real file)', () => {
   it('has no validator errors', () => { expect(res.errors).toEqual([]); });
   it('matches the frozen counts and prints them', () => {
     console.log('atlas counts:', JSON.stringify(res.counts));
-    expect(res.counts).toMatchObject({ rows: 39, model: 35, fitted: 4, meshKeysOwned: 74, meshKeysBodyparts3d: 69, meshKeysFitted: 4, taxonomyIds: 34, taxonomyDetailed: 28, taxonomyParent: 4, taxonomyNoContent: 2, unreviewed: 39 });
+    expect(res.counts).toMatchObject({ rows: 39, model: 37, fitted: 2, meshKeysOwned: 74, meshKeysBodyparts3d: 69, meshKeysFitted: 2, taxonomyIds: 34, taxonomyDetailed: 28, taxonomyParent: 4, taxonomyNoContent: 2, unreviewed: 39 });
   });
   it('is not reviewed yet (owner or physio signs off)', () => { expect(atlas.every((a) => a.reviewed === false)).toBe(true); });
 });

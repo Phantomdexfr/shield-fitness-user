@@ -36,3 +36,14 @@
 .sf-rp .sf-body__bar .sf-seg__label { overflow-wrap: normal; }
 .sf-hs__weeks { display: flex; flex-direction: column; gap: var(--sp-2); }
 .sf-rp .sf-body__stage { max-width: 170px; }
+
+/* Phase 177 (Premium): now = gold, earlier = bronze, not lit = grey, the same three on the 3D model, the flat figure and the legend. */
+.sf-rp__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; list-style: none; color: var(--text-muted); }
+.sf-rp__legend li { display: flex; align-items: center; gap: var(--sp-2); }
+.sf-rp__sw { width: 12px; height: 12px; border-radius: 3px; }
+.sf-rp__sw--now { background: var(--atlas-hot); }
+.sf-rp__sw--earlier { background: var(--atlas-done); }
+.sf-rp__sw--off { background: var(--atlas-muscle); }
+:root .sf-rp--marks .sf-body__u { fill: var(--atlas-muscle); }
+:root .sf-rp--marks .sf-body__u--heat-1 { fill: var(--atlas-done); }
+:root .sf-rp--marks .sf-body__u--heat-5 { fill: var(--atlas-hot); }

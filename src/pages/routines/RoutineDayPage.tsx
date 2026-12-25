@@ -4,6 +4,7 @@ import { t, type StringKey } from '../../i18n';
 import { useFeature } from '../../app/flags';
 import { Badge, Collapsible, Button, Card, Chip, EmptyState, Input, PhotoFrame, Sheet, Stepper, SubPageHeader } from '../../ui/components';
 import { BodyPicker, MuscleChips, type Sex, type View } from '../../ui/body';
+import { useUx } from '../../ui/useUx';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { SearchBox } from '../../ui/search/SearchBox';
 import { goodFor, machineThumb, refFor, searchPicks, type Pick } from '../../data/repos/routineEdit';
@@ -40,6 +41,7 @@ export default function RoutineDayPage() {
   const dayId = params?.dayId ?? '';
   const [, navigate] = useLocation();
   const { load, info, save, saveError, refresh } = useRoutine(id);
+  const premium = useUx('layout') === 'premium';
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [nameErr, setNameErr] = useState(false);
   const [musclesOpen, setMusclesOpen] = useState(false);
@@ -180,11 +182,12 @@ export default function RoutineDayPage() {
   const patch = (p: Partial<RoutineItem>) => edit && setEdit({ index: edit.index, item: { ...edit.item, ...p } });
   const pairs = edit ? items.map((it, i) => ({ it, i })).filter(({ i }) => i !== edit.index) : [];
 
+  // Phase 174: the sheet is already titled "Add exercise"; the long label was cut off on each row with larger text.
   const PickRow = ({ p }: { p: Pick }) => (
     <li class="sf-rt__item">
       <span class="sf-rt__name sf-rt__grow">{p.name}</span>
       {inDay.has(p.custom ? `custom:${p.slug}` : p.slug) && <Badge tone="neutral">{t('rb.d.in')}</Badge>}
-      <Button variant="secondary" icon="plus" aria-label={`${t('rb.d.add')}: ${p.name}`} onPress={() => void addPick(p)}>{t('rb.d.add')}</Button>
+      <Button variant="secondary" icon="plus" aria-label={`${t('rb.d.add')}: ${p.name}`} onPress={() => void addPick(p)}>{premium ? t('rb.d.add.short') : t('rb.d.add')}</Button>
     </li>
   );
 

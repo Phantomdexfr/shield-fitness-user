@@ -3,7 +3,6 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { solidHeat } from '../../src/atlas/logic';
 import { defaultOf, parsePref } from '../../src/shared/settings';
 import { rowsFor } from '../../src/pages/settings/SettingsGroupPage';
 import { buildRecap } from '../../src/shared/recapPlayer';
@@ -31,7 +30,7 @@ vi.mock('../../src/atlas/env', () => ({ MODEL_MB_TEXT: '1', modelUrl: (f: string
 vi.mock('../../src/atlas/scene', () => ({
   createScene: vi.fn(async (o: { look: string }) => {
     h.looks.push(o.look);
-    return { setHeat: vi.fn(), focusUnits: vi.fn(), overview: vi.fn(), dispose: vi.fn() };
+    return { setHeat: vi.fn(), setReplay: vi.fn(), focusUnits: vi.fn(), overview: vi.fn(), dispose: vi.fn() };
   }),
 }));
 
@@ -41,12 +40,6 @@ describe('the setting', () => {
     expect(parsePref('appearance.atlasLook', 'striated')).toBe('striated');
     expect(parsePref('appearance.atlasLook', 'holo')).toBe('smooth');
     expect(rowsFor('appearance').some((r) => 'pref' in r && r.pref === 'appearance.atlasLook')).toBe(true);
-  });
-  it('load tint: none when untouched, rises with load, never as strong as the lit muscle', () => {
-    expect(solidHeat(0)).toBe(0);
-    expect(solidHeat(0.2)).toBeGreaterThan(0);
-    expect(solidHeat(1)).toBeGreaterThan(solidHeat(0.2));
-    expect(solidHeat(5)).toBeLessThan(1);
   });
 });
 

@@ -7,11 +7,10 @@ const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('release 1.8.0 gate', () => {
-  it('version is 1.8.0 in package.json and in both places of the lock file', () => {
-    expect(JSON.parse(read('package.json')).version).toBe('1.8.0');
-    const lock = JSON.parse(read('package-lock.json'));
-    expect(lock.version).toBe('1.8.0');
-    expect(lock.packages[''].version).toBe('1.8.0');
+  it('version is at least 1.8.0 (release190.test.ts pins the current one)', () => {
+    const v = JSON.parse(read('package.json')).version as string;
+    const [major = 0, minor = 0] = v.split('.').map(Number);
+    expect(major * 100 + minor).toBeGreaterThanOrEqual(108);
   });
   it('the owner checklist exists and covers both phones and the Milestone 17 items', () => {
     expect(existsSync(join(ROOT, 'docs/OWNER_CHECKLIST_1.8.0.md'))).toBe(true);

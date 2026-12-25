@@ -4,7 +4,7 @@
 // Phase 156: `look` picks that hologram (Classic) or a solid lit surface (Premium, docs/handoff/render_preview.py).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { DEEP_UNITS, solidHeat, type SceneSettings } from './logic';
+import { DEEP_UNITS, MIDLINE_MESHES, TUCK, UNDER_UNITS, midlineOwner, midlineStrip, tuckBehind, type SceneSettings } from './logic';
 import { fibreAttributes } from '../shared/fibres';
 
 export type ViewName = 'front' | 'back' | 'side';
@@ -16,7 +16,7 @@ export interface SceneOptions {
   host: HTMLElement;
   look: AtlasLook;
   /** Fetches a model file; the page owns progress and cancel. */
-  fetchBuffer: (file: 'body.bin' | 'fit2.bin') => Promise<ArrayBuffer>;
+  fetchBuffer: (file: 'body.bin' | 'fit3.bin') => Promise<ArrayBuffer>;
   meta: { body: Table; fit: Table };
   settings: SceneSettings;
   /** unit id -> mesh keys, from atlas.json. Meshes of a unit light up together. */
@@ -30,6 +30,8 @@ export interface AtlasScene {
   view: (v: ViewName | 'reset') => void;
   /** Phase 130-a: shade units by load, unit id -> 0..1 (null clears it). Units not listed read as untouched. */
   setHeat: (heat: Record<string, number> | null) => void;
+  /** Phase 177, solid looks only: `now` units gold, `earlier` units bronze, the rest grey (whatever is selected). */
+  setReplay: (look: { now: readonly string[]; earlier: readonly string[] } | null) => void;
   /** Phase 130-a: light several units together and fly to them (the recap stops). */
   focusUnits: (unitIds: string[]) => void;
   /** Phase 130-a: back to the whole body, nothing lit; the shading stays. */
@@ -66,7 +68,7 @@ void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(posit
 /* Phase 157: the STRIATED parts follow "Fibres: per pixel" in docs/handoff. The height gradient is per preview pixel (2308 per
    metre of screen plane, as render_preview.py measures it). Added: when zoomed out each ridge set fades to its mean height
    (fine first), so it cannot shimmer and the brightness stays the same. */
-const SOLID_FS = `varying vec3 vN;uniform float uHi,uHeat,uId;uniform vec3 uBase,uBaseHi,uRim,uRimHi,uSpec;
+const SOLID_FS = `varying vec3 vN;uniform float uHi,uDone,uId;uniform vec3 uBase,uBaseDone,uBaseHi,uRim,uRimHi,uSpec;
 #ifdef STRIATED
 varying vec2 vFib;varying vec3 vPos;uniform vec3 uTendon;
 float ridge(float phase,float wob,float power,float mean,float period,float px){
@@ -75,14 +77,14 @@ float heightAt(vec2 f,float px){float wob=sin(f.y*9.+f.x*140.)*.9;
  return ridge(f.x,wob,.45,.7796,.0085,px)*.8+ridge(f.x,wob*2.3,.6,.7319,.0031,px)*.2;}
 #endif
 void main(){vec3 N=normalize(vN);if(N.z<0.)N=-N;
- float tint=max(uHi,uHeat); // replay load (Phase 158) colours the muscle; only the lit one also gets the bright rim and shine
- vec3 base=mix(uBase,uBaseHi,tint);float groove=1.;vec3 Nb=N;
+ float tint=max(uHi,uDone*.5); // fibre depth: earlier muscles show half; only gold ones get the bright rim and shine
+ vec3 base=mix(mix(uBase,uBaseDone,uDone),uBaseHi,uHi);float groove=1.;vec3 Nb=N;
 #ifdef STRIATED
  float ac=vFib.x,al=vFib.y,px=fwidth(ac);
  float height=heightAt(vFib,px);
  float tendon=clamp((abs(al-.5)-.37)/.12,0.,1.);
  float amp=mix(.22,1.,tint)*(1.-tendon*.7);
- base=mix(base,uTendon,tendon*.55*tint);
+ base=mix(base,uTendon,tendon*.55*uHi);
  groove=1.-amp*(1.-height)*.6;
  // A centred difference, like the script: dFdx(height) itself is one-sided and speckles the sharp groove bottoms.
  vec2 dx=dFdx(vFib),dy=dFdy(vFib);
@@ -116,7 +118,7 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   const solid = o.look !== 'holo';
   const bg = new THREE.Color(css(solid ? '--bg-base' : '--bg-void'));
   const token = (name: string) => ({ value: new THREE.Color(css(name)) });
-  const paint = { uBase: token('--atlas-muscle'), uBaseHi: token('--atlas-hot'), uRim: token('--atlas-rim'), uRimHi: token('--atlas-rim-hot'), uSpec: token('--atlas-spec'), uTendon: token('--atlas-tendon') };
+  const paint = { uBase: token('--atlas-muscle'), uBaseDone: token('--atlas-done'), uBaseHi: token('--atlas-hot'), uRim: token('--atlas-rim'), uRimHi: token('--atlas-rim-hot'), uSpec: token('--atlas-spec'), uTendon: token('--atlas-tendon') };
 
   const renderer = new THREE.WebGLRenderer({ antialias: !solid && o.settings.pixelRatio > 1, alpha: false, premultipliedAlpha: !solid });
   renderer.setClearColor(bg, solid ? 0 : 1); // solid: alpha 0 marks the background for the seam pass
@@ -164,7 +166,7 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   const UF = { value: settings.flicker ? 1 : 0 };
   const makeMat = () =>
     solid
-      ? new THREE.ShaderMaterial({ uniforms: { uHi: { value: 0 }, uHeat: { value: 0 }, uId: { value: 1 }, ...paint }, vertexShader: SOLID_VS, fragmentShader: SOLID_FS, side: THREE.DoubleSide, defines: striated ? { STRIATED: '' } : {}, extensions: { derivatives: striated } })
+      ? new THREE.ShaderMaterial({ uniforms: { uHi: { value: 0 }, uDone: { value: 0 }, uId: { value: 1 }, ...paint }, vertexShader: SOLID_VS, fragmentShader: SOLID_FS, side: THREE.DoubleSide, defines: striated ? { STRIATED: '' } : {}, extensions: { derivatives: striated } })
       : new THREE.ShaderMaterial({
       uniforms: { uT: UT, uF: UF, uC: { value: gold.clone() }, uR: { value: ivory.clone() }, uI: { value: 0.2 }, uRim: { value: 0.9 }, uHatch: { value: 0 }, uPulse: { value: 0 }, uScan: { value: 1 } },
       vertexShader: VS,
@@ -188,6 +190,7 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   }
   const disposables: Array<{ dispose: () => void }> = [renderer, occMat, ...extras];
   const deepKeys = new Set([...DEEP_UNITS].flatMap((u) => keysOf.get(u) ?? []));
+  const underKeys = new Set([...UNDER_UNITS].flatMap((u) => keysOf.get(u) ?? []));
   let meshNo = 0;
 
   async function unpack(buf: ArrayBuffer, table: Table) {
@@ -254,11 +257,32 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
       g.setIndex(new THREE.BufferAttribute(index, 1));
     });
   }
-  const [bodyBuf, fitBuf] = await Promise.all([o.fetchBuffer('body.bin'), o.fetchBuffer('fit2.bin')]);
+  /* Phase 178, solid looks only: hide the chest tip that pokes through the obliques, and close the slit down the front. */
+  function repair() {
+    const of = (key: string) => (byKey.get(key) ?? []) as THREE.Mesh<THREE.BufferGeometry>[];
+    const xyz = (m: THREE.Mesh<THREE.BufferGeometry>) => m.geometry.getAttribute('position').array as Float32Array;
+    const cover = of(TUCK.under).map((m) => ({ positions: xyz(m), index: m.geometry.index!.array }));
+    for (const m of of(TUCK.mesh)) if (tuckBehind(xyz(m), cover)) m.geometry.computeVertexNormals();
+    const strip = midlineStrip(MIDLINE_MESHES.flatMap((k) => of(k).map(xyz)));
+    if (!strip.index.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(strip.positions, 3));
+    g.setIndex(new THREE.BufferAttribute(strip.index, 1));
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, makeMat());
+    (mesh.material as THREE.ShaderMaterial).uniforms.uId!.value = ((meshNo++ % 254) + 1) / 255;
+    mesh.renderOrder = 2;
+    mesh.userData = { key: '', id: 'midline', side: '' }; // never lit (not in byKey); pick() names it by height
+    disposables.push(g, mesh.material as THREE.Material);
+    group.add(mesh);
+    pickables.push(mesh);
+  }
+  const [bodyBuf, fitBuf] = await Promise.all([o.fetchBuffer('body.bin'), o.fetchBuffer('fit3.bin')]);
   if (o.signal.aborted) throw new DOMException('aborted', 'AbortError');
   await unpack(bodyBuf, o.meta.body);
   await unpack(fitBuf, o.meta.fit);
   if (striated) addFibres(pickables);
+  if (solid) repair(); // after the fibres: the strip has none, so it stays flat
   if (o.signal.aborted) throw new DOMException('aborted', 'AbortError');
 
   /* projector base: rings, grid disc, soft cone (gold, additive) */
@@ -296,19 +320,23 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
   let selected: Set<string> = new Set();
   /* recap shading (Phase 130-a): mesh key -> 0..1, null = off */
   let heatByKey: Map<string, number> | null = null;
+  let replay: { now: Set<string>; earlier: Set<string> } | null = null; // solid looks, mesh keys
   const colHi = goldHi;
   const tmpCol = new THREE.Color();
   function applyStyles(snap: boolean) {
     for (const [k, ms] of byKey) {
       const on = selected.has(k);
       if (solid) {
-        // Lit or not, over the replay's load shading (grey mixed toward gold).
-        const load = solidHeat(heatByKey?.get(k) ?? 0);
+        // In the replay the colour follows the step (gold / bronze / grey); elsewhere the selection is gold.
+        const hi = replay ? replay.now.has(k) : on;
+        const done = !hi && !!replay?.earlier.has(k);
         for (const m of ms) {
-          const { uHi, uHeat } = (m.material as THREE.ShaderMaterial).uniforms;
-          uHi!.value += ((on ? 1 : 0) - uHi!.value) * (snap ? 1 : 0.22);
-          uHeat!.value += (load - uHeat!.value) * (snap ? 1 : 0.22);
-          m.layers.set(on && deepKeys.has(k) ? 1 : 0); // layer 1 is drawn after a depth clear: on top
+          const { uHi, uDone } = (m.material as THREE.ShaderMaterial).uniforms;
+          uHi!.value += ((hi ? 1 : 0) - uHi!.value) * (snap ? 1 : 0.22);
+          uDone!.value += ((done ? 1 : 0) - uDone!.value) * (snap ? 1 : 0.22);
+          const top = on && hi && deepKeys.has(k);
+          m.layers.set(top ? 1 : 0); // layer 1 is drawn after a depth clear: on top
+          if (underKeys.has(k)) m.visible = top;
         }
         continue;
       }
@@ -371,13 +399,16 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
     const r = el.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(pickables, false);
+    const all = ray.intersectObjects(pickables, false); // the raycaster also hits hidden meshes
+    const h = all.filter((x) => x.object.visible);
     if (!h.length) return null;
     const top = h.find((x) => x.object.layers.mask === 2); // a deep muscle drawn on top is what the finger is on
     if (top) return owners.get(top.object.userData.key as string) ?? null;
     let k = h[0]!.object.userData.key as string;
+    if (h[0]!.object.userData.id === 'midline') return midlineOwner(h[0]!.point.y);
     if (k === 'External oblique') {
-      const r2 = h.find((x) => x.object.userData.key === 'Rectus abdominis' && x.distance - h[0]!.distance < 0.04);
+      // The abs lie under the obliques (and are hidden until lit), so this one looks at the hidden hits too.
+      const r2 = all.find((x) => x.object.userData.key === 'Rectus abdominis' && x.distance - h[0]!.distance < 0.04);
       if (r2) k = 'Rectus abdominis';
     }
     return owners.get(k) ?? null;
@@ -475,6 +506,11 @@ export async function createScene(o: SceneOptions): Promise<AtlasScene> {
         heatByKey = new Map();
         for (const [unitId, v] of Object.entries(heat)) for (const k of keysOf.get(unitId) ?? []) heatByKey.set(k, Math.max(heatByKey.get(k) ?? 0, v));
       }
+      applyStyles(false);
+    },
+    setReplay(look) {
+      const keys = (ids: readonly string[]) => new Set(ids.flatMap((u) => keysOf.get(u) ?? []));
+      replay = look && { now: keys(look.now), earlier: keys(look.earlier) };
       applyStyles(false);
     },
     focusUnits(unitIds) {

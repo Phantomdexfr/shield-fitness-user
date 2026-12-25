@@ -2,7 +2,7 @@
 // The Playwright script (scripts/symmetry-check.mjs) only COLLECTS rectangles and flags; every decision is made here so it is unit-tested.
 // Dev tool: nothing in the app imports this file.
 
-export type RuleId = 'sibling-size' | 'broken-token' | 'ellipsis' | 'clipped' | 'tap-size' | 'state-change';
+export type RuleId = 'sibling-size' | 'broken-token' | 'ellipsis' | 'clipped' | 'tap-size' | 'state-change' | 'header-align';
 
 export interface Rect {
   top: number;
@@ -131,7 +131,7 @@ export function brokenTokenFindings(tokens: readonly TokenInfo[]): Core[] {
 
 /** (c) Ellipsis or line clamp anywhere. */
 export function ellipsisFindings(nodes: readonly NodeInfo[]): Core[] {
-  return nodes.filter((n) => n.ellipsis && visible(n)).map((n) => ({ rule: 'ellipsis' as const, element: n.element, expected: 'no ellipsis and no line clamp', found: 'text-overflow: ellipsis or a line clamp' }));
+  return nodes.filter((n) => n.ellipsis && visible(n)).map((n) => ({ rule: 'ellipsis' as const, element: n.element, expected: 'no ellipsis and no line clamp', found: 'an ellipsis or a line clamp' }));
 }
 
 /** (d) Content wider than its box inside a container that clips or scrolls sideways, unless it is a marked scroller. */
@@ -168,9 +168,77 @@ export function stateChangeFindings(element: string, samples: readonly StateSamp
   return [{ rule: 'state-change', element, expected: `the same height in every state (within ${STATE_TOL} px)`, found: samples.map((s) => `${s.state}: ${px(s.height)}`).join('; ') }];
 }
 
-/** All four per-screen rules on one capture. */
-export function checkScreen(route: string, width: number, nodes: readonly NodeInfo[], tokens: readonly TokenInfo[]): Finding[] {
-  const core = [...siblingSizeFindings(nodes), ...brokenTokenFindings(tokens), ...ellipsisFindings(nodes), ...clippedFindings(nodes), ...tapSizeFindings(nodes)];
+/** (g) Header buttons (Phase 171, plan 8.1). Rectangles are in viewport coordinates, measured unscrolled. */
+export const HEADER_SIZE = TAP_MIN;
+export const HEADER_EDGE = 12;
+export const HEADER_GAP = 8;
+export const HEADER_TOL = 1;
+
+export interface HeaderBox {
+  element: string;
+  rect: Rect;
+}
+
+export interface HeaderInfo {
+  viewportWidth: number;
+  /** The back button, when the page has one. */
+  back?: HeaderBox;
+  /** Buttons on the right, the "i" included. */
+  actions: HeaderBox[];
+  /** The first line of the title, for pages without a back button. */
+  titleLine?: Rect;
+}
+
+const midY = (r: Rect): number => r.top + r.height / 2;
+const off = (a: number, b: number): boolean => Math.abs(a - b) > HEADER_TOL;
+
+/** Same 44 px boxes, one centre line, equal 12 px edge gaps, 8 px between actions. No space kept for an absent button. */
+export function headerFindings(h: HeaderInfo): Core[] {
+  const actions = [...h.actions].sort((a, b) => a.rect.left - b.rect.left);
+  const all = h.back ? [h.back, ...actions] : actions;
+  if (!all.length) return [];
+  const out: Core[] = [];
+  const add = (element: string, expected: string, found: string) => out.push({ rule: 'header-align', element, expected, found });
+
+  const wrong = all.find((b) => off(b.rect.width, HEADER_SIZE) || off(b.rect.height, HEADER_SIZE));
+  if (wrong) add(wrong.element, `every header button ${HEADER_SIZE} x ${HEADER_SIZE} px`, all.map((b) => `${px(b.rect.width)} x ${px(b.rect.height)}`).join(', '));
+
+  const last = actions[actions.length - 1];
+  const centres = all.map((b) => midY(b.rect));
+  if (!h.back && h.titleLine) centres.push(midY(h.titleLine));
+  if (off(Math.max(...centres), Math.min(...centres))) add((last ?? all[0]!).element, h.back ? 'header buttons on one centre line' : 'the button centred on the title line', `centres at ${centres.map(px).join(', ')}`);
+
+  const rightGap = last ? h.viewportWidth - last.rect.left - last.rect.width : null;
+  if (h.back && off(h.back.rect.left, HEADER_EDGE)) add(h.back.element, `${HEADER_EDGE} px from the left edge`, `${px(h.back.rect.left)} from the left edge`);
+  if (last && rightGap !== null) {
+    const want = h.back ? h.back.rect.left : HEADER_EDGE;
+    if (off(rightGap, want)) add(last.element, `${px(want)} from the right edge, like the left side`, `${px(rightGap)} from the right edge`);
+  }
+
+  for (let i = 1; i < actions.length; i++) {
+    const gap = actions[i]!.rect.left - (actions[i - 1]!.rect.left + actions[i - 1]!.rect.width);
+    if (off(gap, HEADER_GAP)) add(actions[i]!.element, `${HEADER_GAP} px between header actions`, px(gap));
+  }
+  return out;
+}
+
+/** The tag a variant pass or state adds to a route, so its findings can be told apart. */
+export function variantRoute(route: string, tags: readonly string[]): string {
+  return tags.length ? `${route} [${tags.join(', ')}]` : route;
+}
+
+const VARIANT_TAG = / \[(tips off|large text|tips off, large text)\]$/;
+
+/** Drops a variant finding that the base pass (tips on, normal text) already has, so only what the variant adds is listed. */
+export function dropRepeats(findings: readonly Finding[]): Finding[] {
+  const key = (f: Finding, route: string) => `${route}|${f.width}|${f.rule}|${f.element}|${f.found}`;
+  const base = new Set(findings.filter((f) => !VARIANT_TAG.test(f.route)).map((f) => key(f, f.route)));
+  return findings.filter((f) => !VARIANT_TAG.test(f.route) || !base.has(key(f, f.route.replace(VARIANT_TAG, ''))));
+}
+
+/** All per-screen rules on one capture. */
+export function checkScreen(route: string, width: number, nodes: readonly NodeInfo[], tokens: readonly TokenInfo[], header?: HeaderInfo): Finding[] {
+  const core = [...siblingSizeFindings(nodes), ...brokenTokenFindings(tokens), ...ellipsisFindings(nodes), ...clippedFindings(nodes), ...tapSizeFindings(nodes), ...(header ? headerFindings(header) : [])];
   return core.map((f) => ({ route, width, ...f }));
 }
 

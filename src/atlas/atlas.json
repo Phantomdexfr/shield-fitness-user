@@ -162,7 +162,7 @@
     "muscleId": "internal_oblique",
     "name": "Internal oblique",
     "group": "Core",
-    "shape": "fitted",
+    "shape": "model",
     "meshKeys": [
       "Internal oblique"
     ],
@@ -193,7 +193,7 @@
     "muscleId": "rectus_abdominis",
     "name": "Rectus abdominis (abs)",
     "group": "Core",
-    "shape": "fitted",
+    "shape": "model",
     "meshKeys": [
       "Rectus abdominis"
     ],

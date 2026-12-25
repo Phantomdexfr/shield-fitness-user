@@ -1,6 +1,11 @@
 {
-  "_help": "Intentional exceptions to the symmetry checker (scripts/symmetry-check.mjs). Each entry needs a written reason or it is ignored. rule: sibling-size | broken-token | ellipsis | clipped | tap-size | state-change (omit for any). route: part of the route text (omit for any). element: part of the element locator in the report (omit for any).",
+  "_help": "Intentional exceptions to the symmetry checker (scripts/symmetry-check.mjs). Each entry needs a written reason or it is ignored. rule: sibling-size | broken-token | ellipsis | clipped | tap-size | state-change | header-align (omit for any). route: part of the route text (omit for any). element: part of the element locator in the report (omit for any).",
   "entries": [
+    {
+      "rule": "clipped",
+      "element": "\"Start workout\"",
+      "reason": "Premium Start button: the decorative sheen (.sf-start::before) starts 60% left of the button and is hidden by overflow. No content is cut; a broken label would still be reported as broken-token."
+    },
     {
       "rule": "tap-size",
       "element": "sf-pagetip",
@@ -93,6 +98,24 @@
       "route": "/settings/credits",
       "element": "sf-st__link",
       "reason": "A long source URL cannot fit one line at 360 px; breaking it is the only alternative to sideways overflow."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/history",
+      "element": "sf-hs__month-name",
+      "reason": "Phase 174: month bar. The two arrows are equal (52 px) and the month name takes the rest, so the name stays centred between matching buttons."
+    },
+    {
+      "rule": "sibling-size",
+      "route": "/session",
+      "element": "\"All exercises\"",
+      "reason": "Phase 174: the same owner-approved pinned bar as the 'Log set' entry (mockup A1); with larger text the checker names 'All exercises'. Heights are equal and no word breaks."
+    },
+    {
+      "rule": "broken-token",
+      "route": "/atlas [sheet: Credits and licences]",
+      "element": "sf-atlas__note",
+      "reason": "Phase 175: licence credits quote web addresses, repository names and ids that are longer than a line; they must wrap to stay readable and complete."
     }
   ]
 }
