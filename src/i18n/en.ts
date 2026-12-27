@@ -565,7 +565,7 @@ export const en = {
   'ai.mode.anything': 'Anything',
   'ai.build.share': 'Share as file',
   'ai.build.saved': 'File saved. Attach it in your chatbot and say: follow this file.',
-  'ai.build.privacy': 'This text includes your gender and body weight, if set. Your chatbot’s privacy rules apply.',
+  'ai.build.privacy': 'This text includes your gender, height and body weight, if set. Your chatbot’s privacy rules apply.',
   'ai.build.copy': 'Copy prompt',
   'ai.build.copied': 'Copied. Paste it into your chatbot.',
   'ai.build.selected': 'Could not copy. The text is selected: copy it by hand.',

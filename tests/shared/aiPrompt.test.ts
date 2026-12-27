@@ -41,9 +41,10 @@ describe('AI prompt', () => {
     expect(text).not.toMatch(/Ravi|82\.5|Iron House|bad knee/);
   });
   it('sends gender and weight when known, and asks for them when not', () => {
-    const known = buildPrompt({ ...small, about: { sex: 'f', weightKg: 61.5 } });
+    const known = buildPrompt({ ...small, about: { sex: 'f', weightKg: 61.5, heightCm: 164 } });
     expect(known).toContain('Gender: female');
     expect(known).toContain('Body weight: 61.5 kg');
+    expect(known).toContain('Height: 164 cm');
     expect(buildPrompt(small)).toContain('Body weight: not given, ask me');
   });
   it('tells the chatbot to ask for code or QR', () => {

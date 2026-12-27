@@ -1,4 +1,4 @@
-// The new-plan prompt (Phase 187, MILESTONE_19_PLAN 3.2, 3.8, 3.9, 8.3, 8.4). Pure. Of the person it takes only gender and body
+// The new-plan prompt (Phase 187, MILESTONE_19_PLAN 3.2, 3.8, 3.9, 8.3, 8.4). Pure. Of the person it takes only gender, height and body
 // weight (`about`); it has no name, other body stats, photo, gym or account fields. With `routine` it is the change-routine wording (8.5, Phase 192).
 
 import { isTimedSlug } from '../timed';
@@ -15,7 +15,7 @@ export interface PromptInput {
   own?: readonly AiOwnExercise[];
   settings: AiMachines;
   /** What the app knows; a missing value is asked for. */
-  about?: { sex?: 'm' | 'f'; weightKg?: number };
+  about?: { sex?: 'm' | 'f'; weightKg?: number; heightCm?: number };
   /** Gym-hidden, in maintenance or "avoid": never sent. */
   never?: ReadonlySet<string>;
   muscleIds: readonly string[];
@@ -53,9 +53,10 @@ function aboutText(about: PromptInput['about']): string {
   return `ABOUT ME
 - Gender: ${gender}
 - Body weight: ${weight}
-In your first questions, confirm these two (or ask for any that is missing; I may choose not to say), and ask my age, height,
+- Height: ${about?.heightCm ? `${about.heightCm} cm` : 'not given, ask me'}
+In your first questions, confirm these three (or ask for any that is missing; I may choose not to say), and ask my age,
 current working weights for the main lifts, and which muscles I want to focus on.
-Use my answers, gender and body weight to choose exercises, sets, reps and starting loads. Do not assume my goal or focus from my
+Use my answers, gender, height and body weight to choose exercises, sets, reps and starting loads. Do not assume my goal or focus from my
 gender. For bodyweight moves, check that I can do the reps at my weight, or give an easier one. Put a suggested starting weight
 in the exercise note when it helps.`;
 }

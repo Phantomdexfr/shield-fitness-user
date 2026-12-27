@@ -5,6 +5,7 @@
 > Update this file at the end of EVERY phase (see CLAUDE_MUST_READ). Statuses: TODO / IN PROGRESS / DONE / BLOCKED.
 
 ## Current state
+- **2026-12-27: 1.11.3: the AI prompt also sends height.** Typecheck, `aiPrompt`, `release1110` only.
 - **2026-12-27: 1.11.2 (owner request): "Share as file" button on Build with AI (`sharePromptFile.ts`), Copy kept.** Typecheck, `aiPrompt`, `release1110` only. NOT tried on a phone, in a chatbot, or at 360 px.
 - **2026-12-27: 1.11.1 (owner request, not a phase): the AI prompt now sends gender and latest body weight, and tells the chatbot to ask about them, age, height, lifts and focus.** 1.11.0 is live with Spectate (A11 and `spec_*` deployed by the owner). Tests run: `aiPrompt`, `aiChange`, `release1110`, typecheck once. Not tried with a chatbot.
 - **2026-12-27: Spectate is HIDDEN for the 1.11.0 release** (owner: Phase 197 not deployed). After 197 is deployed, set `SPECTATE_LIVE = true` in `src/data/relay/spectateClient.ts`, bump the version and deploy. Checklist sections B to D wait until then. Deploy is Actions -> Deploy -> Run workflow (no tags).
