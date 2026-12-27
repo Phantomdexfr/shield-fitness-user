@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8');
 
 describe('release 1.11.0 gate', () => {
-  it('version is 1.11.0 in package.json and in both places of the lock file', () => {
-    expect(JSON.parse(read('package.json')).version).toBe('1.11.0');
+  it('version is a 1.11 release in package.json and in both places of the lock file', () => {
+    expect(JSON.parse(read('package.json')).version).toMatch(/^1\.11\./);
     const lock = JSON.parse(read('package-lock.json'));
-    expect(lock.version).toBe('1.11.0');
-    expect(lock.packages[''].version).toBe('1.11.0');
+    expect(lock.version).toMatch(/^1\.11\./);
+    expect(lock.packages[''].version).toBe(lock.version);
   });
   it('the owner checklist covers two phones and the Milestone 20 items', () => {
     const doc = read('docs/OWNER_CHECKLIST_1.11.0.md').toLowerCase();

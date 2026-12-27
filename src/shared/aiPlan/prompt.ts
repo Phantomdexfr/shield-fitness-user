@@ -1,5 +1,5 @@
-// The new-plan prompt (Phase 187, MILESTONE_19_PLAN 3.2, 3.8, 3.9, 8.3, 8.4). Pure. Its input has no name, body stats, photos,
-// gym or account fields, so none can reach the text. With `routine` it is the change-routine wording (8.5, Phase 192).
+// The new-plan prompt (Phase 187, MILESTONE_19_PLAN 3.2, 3.8, 3.9, 8.3, 8.4). Pure. Of the person it takes only gender and body
+// weight (`about`); it has no name, other body stats, photo, gym or account fields. With `routine` it is the change-routine wording (8.5, Phase 192).
 
 import { isTimedSlug } from '../timed';
 import { selectExercises, type AiExercise, type AiMachines } from './machines';
@@ -14,6 +14,8 @@ export interface PromptInput {
   exercises: readonly AiExercise[];
   own?: readonly AiOwnExercise[];
   settings: AiMachines;
+  /** What the app knows; a missing value is asked for. */
+  about?: { sex?: 'm' | 'f'; weightKg?: number };
   /** Gym-hidden, in maintenance or "avoid": never sent. */
   never?: ReadonlySet<string>;
   muscleIds: readonly string[];
@@ -45,6 +47,19 @@ export function exerciseList(input: PromptInput): string {
   return out.join('\n');
 }
 
+function aboutText(about: PromptInput['about']): string {
+  const gender = about?.sex ? (about.sex === 'm' ? 'male' : 'female') : 'not given, ask me';
+  const weight = about?.weightKg ? `${about.weightKg} kg` : 'not given, ask me';
+  return `ABOUT ME
+- Gender: ${gender}
+- Body weight: ${weight}
+In your first questions, confirm these two (or ask for any that is missing; I may choose not to say), and ask my age, height,
+current working weights for the main lifts, and which muscles I want to focus on.
+Use my answers, gender and body weight to choose exercises, sets, reps and starting loads. Do not assume my goal or focus from my
+gender. For bodyweight moves, check that I can do the reps at my weight, or give an easier one. Put a suggested starting weight
+in the exercise note when it helps.`;
+}
+
 export function buildPrompt(input: PromptInput): string {
   const { settings, muscleIds } = input;
   const equipment = [
@@ -69,6 +84,8 @@ Ask two or three questions at a time and wait for my answer.
 Then show the plan in plain words. Change it until I agree. Only after I agree, send the plan code.`;
 
   return `You are helping me plan my gym training. This is not medical advice; say so once.
+
+${aboutText(input.about)}
 
 ${ask}
 

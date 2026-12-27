@@ -7,7 +7,7 @@
 .sf-ai__add > :first-child { flex: 1; min-width: 0; }
 /* Phase 188: the prompt and its pinned button, above the tab bar. */
 .sf-ai__prompt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; color: var(--text-2); user-select: text; -webkit-user-select: text; min-width: 0; }
-.sf-ai--bar { padding-bottom: 128px; }
+.sf-ai--bar { padding-bottom: 184px; }
 .sf-ai__bar { position: fixed; inset-inline: 0; bottom: calc(var(--tabbar-h) + var(--safe-bottom)); z-index: 25; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) calc(var(--safe-right) + var(--sp-3)) var(--sp-2) calc(var(--safe-left) + var(--sp-3)); background: var(--bg-raised); border-top: 1px solid var(--line); }
 .sf-ai__bar > p { margin: 0; text-align: center; }
 /* Phase 188: a row label never breaks mid-word; a long value wraps instead. */

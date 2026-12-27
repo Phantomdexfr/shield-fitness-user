@@ -5,6 +5,9 @@
 > Update this file at the end of EVERY phase (see CLAUDE_MUST_READ). Statuses: TODO / IN PROGRESS / DONE / BLOCKED.
 
 ## Current state
+- **2026-12-27: 1.11.2 (owner request): "Share as file" button on Build with AI (`sharePromptFile.ts`), Copy kept.** Typecheck, `aiPrompt`, `release1110` only. NOT tried on a phone, in a chatbot, or at 360 px.
+- **2026-12-27: 1.11.1 (owner request, not a phase): the AI prompt now sends gender and latest body weight, and tells the chatbot to ask about them, age, height, lifts and focus.** 1.11.0 is live with Spectate (A11 and `spec_*` deployed by the owner). Tests run: `aiPrompt`, `aiChange`, `release1110`, typecheck once. Not tried with a chatbot.
+- **2026-12-27: Spectate is HIDDEN for the 1.11.0 release** (owner: Phase 197 not deployed). After 197 is deployed, set `SPECTATE_LIVE = true` in `src/data/relay/spectateClient.ts`, bump the version and deploy. Checklist sections B to D wait until then. Deploy is Actions -> Deploy -> Run workflow (no tags).
 - **After 207, 2026-12-27 (owner request, not a phase): the copied AI prompt now tells the chatbot to ask "code or QR?"** (`src/shared/aiPlan/prompt.ts`; new plan and change). Tests run: `aiPrompt`, `aiChange`, typecheck once. Not tried with any chatbot.
 - **Phase 207 DONE 2026-12-27 (GATE, release 1.11.0, symmetry report skipped on the owner's word; version 1.11.0; no app code; `contract/` untouched). No next phase is planned in User app `PHASES.md`; 195 (1.10.0 gate) and 197 (server, Admin zip) are still TODO.** **Do not publish until 197 is deployed.** This supersedes the "Next phase" lines below.
   - Done: version in `package.json` and both lock spots; `docs/OWNER_CHECKLIST_1.11.0.md`; `tests/guard/release1110.test.ts`; `release190` version test relaxed to "at least 1.9.0".

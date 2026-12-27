@@ -35,10 +35,16 @@ describe('AI prompt', () => {
     expect(p('mine', ['Tyre'])).toContain('I also have: Tyre.');
     expect(p('mine')).not.toContain('I also have');
   });
-  it('carries no personal data even if the caller objects hold some', () => {
+  it('carries no other personal data even if the caller objects hold some', () => {
     const extra = { ...small, name: 'Ravi', bodyKg: 82.5, gym: 'Iron House', exercises: small.exercises.map((e) => ({ ...e, notes: 'bad knee' })) };
     const text = buildPrompt(extra);
     expect(text).not.toMatch(/Ravi|82\.5|Iron House|bad knee/);
+  });
+  it('sends gender and weight when known, and asks for them when not', () => {
+    const known = buildPrompt({ ...small, about: { sex: 'f', weightKg: 61.5 } });
+    expect(known).toContain('Gender: female');
+    expect(known).toContain('Body weight: 61.5 kg');
+    expect(buildPrompt(small)).toContain('Body weight: not given, ask me');
   });
   it('tells the chatbot to ask for code or QR', () => {
     const text = buildPrompt(small);

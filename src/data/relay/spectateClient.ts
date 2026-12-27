@@ -3,7 +3,9 @@
 
 import { buildRelayConfig, call, type RelayDeps } from './client';
 
-export const spectateAvailable = (): boolean => buildRelayConfig() !== null;
+/** Off until the Phase 197 server is deployed: hides the Me entry and the Spectate pages, and nothing is sent. Set true then. */
+const SPECTATE_LIVE: boolean = false;
+export const spectateAvailable = (): boolean => SPECTATE_LIVE && buildRelayConfig() !== null;
 
 const post = <T>(name: string, body: Record<string, unknown>, deps: RelayDeps): Promise<T> =>
   call<T>(name, body, { ...deps, config: deps.config === undefined ? buildRelayConfig() : deps.config });

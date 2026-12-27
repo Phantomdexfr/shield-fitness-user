@@ -15,6 +15,7 @@ import { AI_MODES, type AiMachines } from '../../shared/aiPlan/machines';
 import { buildPrompt } from '../../shared/aiPlan/prompt';
 import { copyWithFallback } from '../aiReview/copyText';
 import '../../ui/styles/aiPlan.css';
+import { sharePromptFile } from './sharePromptFile';
 
 export default function AiBuildPage() {
   const premium = useUx('layout') === 'premium';
@@ -25,7 +26,7 @@ export default function AiBuildPage() {
   const [data, setData] = useState<AiPromptData | null>(null);
   const [settings, setSettings] = useState<AiMachines | null>(null);
   const [failed, setFailed] = useState(false);
-  const [note, setNote] = useState<'ai.build.copied' | 'ai.build.selected' | 'rb.err.save' | 'ai.change.weekError' | null>(null);
+  const [note, setNote] = useState<'ai.build.copied' | 'ai.build.selected' | 'rb.err.save' | 'ai.change.weekError' | 'ai.build.saved' | null>(null);
   const [week, setWeek] = useState(false); // off every time
   const [recent, setRecent] = useState<string | null>(null);
   const textRef = useRef<HTMLPreElement>(null);
@@ -83,6 +84,11 @@ export default function AiBuildPage() {
       .then((r) => setNote(r === 'copied' ? 'ai.build.copied' : 'ai.build.selected'));
   };
 
+  const share = () => {
+    if (routine) saveAiCopy(id, routine.days).catch(() => setNote('rb.err.save'));
+    void sharePromptFile(prompt).then((r) => setNote(r === 'saved' ? 'ai.build.saved' : null));
+  };
+
   return (
     <section class={`${page} sf-ai--bar`}>
       {head}
@@ -114,6 +120,7 @@ export default function AiBuildPage() {
       <pre ref={textRef} class="sf-ai__prompt">{prompt}</pre>
       <div class="sf-ai__bar">
         {note && <p class="sf-lib__note" role="status">{t(note)}</p>}
+        <Button variant="secondary" icon="export" loading={waiting} onPress={share}>{t('ai.build.share')}</Button>
         <div class="sf-ai__pair">
           <Button variant="secondary" onPress={() => navigate(id ? `/routine/${id}/ai/paste` : '/routines/ai/paste')}>{t('ai.paste.title')}</Button>
           <Button loading={waiting} onPress={copy}>{t('ai.build.copy')}</Button>

@@ -4,6 +4,9 @@ Written in Phase 207 (gate). **Nothing here was run by Claude on a phone, on iOS
 Use two phones, Premium layout: **Phone A** (shares) and **Phone B** (watches), one iPhone and one Android if you can.
 Stop at the first failure and send me the item number.
 
+**Spectate is hidden in this release** (server not deployed). Run section A only; skip 0.1, 0.2 and B to D. No tag: use
+Actions -> Deploy -> Run workflow.
+
 ## 0. Before publishing
 - [ ] 0.1 Phase 197 (server, Admin zip) is built and deployed. **Do not publish 1.11.0 before this.**
 - [ ] 0.2 Approve the Phase 196 mockups and what is visible to a watcher.

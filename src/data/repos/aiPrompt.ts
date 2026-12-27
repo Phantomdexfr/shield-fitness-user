@@ -2,6 +2,7 @@
 import { getMuscles } from '../../dataset/loader';
 import { avoidFilter } from '../../shared/avoid';
 import type { PromptInput } from '../../shared/aiPlan/prompt';
+import { getProfile, latestBodyweight } from './badges';
 import { listCustomExercises } from './exercises';
 import { loadLabData } from './lab';
 import { loadMarks } from './marks';
@@ -10,6 +11,7 @@ export type AiPromptData = Omit<PromptInput, 'settings'> & { machineSlugs: strin
 
 export async function loadAiPromptData(): Promise<AiPromptData> {
   const [lab, marks, custom, { muscles }] = await Promise.all([loadLabData(), loadMarks(), listCustomExercises(), getMuscles()]);
+  const [sex, kg] = await Promise.all([getProfile().then((x) => x.sex, () => null), latestBodyweight().catch(() => null)]);
   const names = new Map(custom.map((c) => [c.slug, c.name]));
   const never = new Set(lab.person.hidden);
   for (const c of lab.candidates) {
@@ -18,6 +20,7 @@ export async function loadAiPromptData(): Promise<AiPromptData> {
   }
   const all = lab.candidates.map((c) => ({ slug: c.slug, machine: c.machine ?? '' }));
   return {
+    about: { ...(sex === 'm' || sex === 'f' ? { sex } : {}), ...(kg ? { weightKg: Math.round(kg * 10) / 10 } : {}) },
     exercises: all.filter((e) => !names.has(e.slug)),
     own: all.filter((e) => names.has(e.slug)).map((e) => ({ ...e, name: names.get(e.slug)! })),
     never,
