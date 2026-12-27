@@ -6,6 +6,7 @@ import { Ring } from '../../ui/charts';
 import { GOAL_KINDS, RANGE, goalProblem, milestones, parseNumber, toCelebrate, type Goal, type GoalKind, type GoalProblem } from '../../shared/goals';
 import { createGoal, deleteGoal, loadGoals, markAchieved, type GoalRow, type GoalsData } from '../../data/repos/body';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: GoalsData };
 const KIND_KEY: Record<GoalKind, StringKey> = { weight: 'goal.kind.weight', body_fat: 'goal.kind.body_fat', lift: 'goal.kind.lift', attendance: 'goal.kind.attendance', event: 'goal.kind.event' };
@@ -26,7 +27,7 @@ export function goalTitle(r: GoalRow): string {
   }
 }
 
-function GoalCard({ row, onDelete }: { row: GoalRow; onDelete: (id: string) => void }) {
+function GoalCard({ row, onDelete }: { row: GoalRow; onDelete?: (id: string) => void }) {
   const { goal: g, progress: p } = row;
   const marks = milestones(g, p.current);
   return (
@@ -48,7 +49,7 @@ function GoalCard({ row, onDelete }: { row: GoalRow; onDelete: (id: string) => v
           ))}
         </ul>
       )}
-      <Button variant="secondary" onPress={() => onDelete(g.id)}>{t('goal.delete')}</Button>
+      {onDelete && <Button variant="secondary" onPress={() => onDelete(g.id)}>{t('goal.delete')}</Button>}
     </Card>
   );
 }
@@ -66,13 +67,14 @@ export default function GoalsPage() {
   const [error, setError] = useState('');
   const [won, setWon] = useState<string[]>([]);
   const marked = useRef(new Set<string>());
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const read = () => {
     loadGoals().then(
       (data) => {
         setLoad({ status: 'ready', data });
         const map = new Map(data.rows.map((r) => [r.goal.id, r.progress]));
         const fresh = toCelebrate(data.rows.map((r) => r.goal), map).filter((g) => !marked.current.has(g.id));
-        if (fresh.length) {
+        if (fresh.length && !viewing) {
           fresh.forEach((g) => marked.current.add(g.id));
           setWon((w) => [...w, ...fresh.map((g) => goalTitle(data.rows.find((r) => r.goal.id === g.id) as GoalRow))]);
           Promise.all(fresh.map((g) => markAchieved(g.id, data.today))).catch(() => undefined);
@@ -122,12 +124,12 @@ export default function GoalsPage() {
           <p class="sf-sm__burst-line">{w}</p>
         </div>
       ))}
-      <Button onPress={() => setOpen(true)} icon="plus">{t('goal.new')}</Button>
-      {d.rows.length === 0 && <EmptyState icon="barbell" title={t('goal.empty.title')} hint={t('goal.empty.body')} />}
-      <div class="sf-rt__list">{active.map((r) => <GoalCard key={r.goal.id} row={r} onDelete={(id) => { deleteGoal(id).then(read, read); }} />)}</div>
+      {!viewing && <Button onPress={() => setOpen(true)} icon="plus">{t('goal.new')}</Button>}
+      {d.rows.length === 0 && <EmptyState icon="barbell" title={t('goal.empty.title')} hint={viewing ? undefined : t('goal.empty.body')} />}
+      <div class="sf-rt__list">{active.map((r) => <GoalCard key={r.goal.id} row={r} onDelete={viewing ? undefined : (id) => { deleteGoal(id).then(read, read); }} />)}</div>
       {done.length > 0 && (
         <Collapsible id="done" title={t('goal.done.title')} summary={String(done.length)}>
-          <div class="sf-rt__list">{done.map((r) => <GoalCard key={r.goal.id} row={r} onDelete={(id) => { deleteGoal(id).then(read, read); }} />)}</div>
+          <div class="sf-rt__list">{done.map((r) => <GoalCard key={r.goal.id} row={r} onDelete={viewing ? undefined : (id) => { deleteGoal(id).then(read, read); }} />)}</div>
         </Collapsible>
       )}
       <div class="sf-pg__links"><Row href="/progress/body">{t('goal.body.link')}</Row></div>

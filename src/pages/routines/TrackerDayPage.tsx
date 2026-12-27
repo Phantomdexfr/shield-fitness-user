@@ -4,6 +4,7 @@ import { useLocation, useRoute } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { EmptyState, IconButton, Select, SubPageHeader } from '../../ui/components';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 import { NotFound } from '../NotFound';
 import { volumeText } from '../../shared/history';
 import { earlierTops, sessionOf, sharedChange, topDir, topTrend } from '../../shared/tracker';
@@ -28,9 +29,10 @@ function Day({ id, dayId }: { id: string; dayId: string }) {
   const { premium, status, state, view, setView, read, busy, failed, combine, refuse, separate } = useTracker(id);
   const [customise, setCustomise] = useState(false);
   const [picking, setPicking] = useState(false);
+  const viewing = !!viewingId(); // Phase 203: no Customise, no combining of days
   const back = () => goBack(navigate, `/routine/${id}/tracker`);
   const day = state?.routine.days.find((d) => d.id === dayId);
-  const head = <SubPageHeader title={day?.name ?? t('tk.title')} onBack={back} backLabel={t('sm.back')} right={day && <IconButton icon="sliders-horizontal" label={t('hs.cz')} onPress={() => setCustomise(true)} />} />;
+  const head = <SubPageHeader title={day?.name ?? t('tk.title')} onBack={back} backLabel={t('sm.back')} right={day && !viewing && <IconButton icon="sliders-horizontal" label={t('hs.cz')} onPress={() => setCustomise(true)} />} />;
   const page = 'sf-page-body sf-rt sf-hs-page';
 
   if (status === 'loading') return <section class={page}>{head}<p class="sf-lib__note" role="status">{t('hs.loading')}</p></section>;
@@ -63,10 +65,10 @@ function Day({ id, dayId }: { id: string; dayId: string }) {
     <section class={page}>
       {head}
       {failed && <p class="sf-rt__meta" role="alert">{t('tk.link.failed')}</p>}
-      {card && <SimilarCard state={state} anchor={routineDayId(id, day.id)} card={card} busy={busy} onCombine={() => void combine(day.id, card.ids)} onRefuse={() => void refuse(day.id, card.ids)} />}
-      {combined && <CombinedDays state={state} anchor={routineDayId(id, day.id)} members={members} busy={busy} onSeparate={(m) => void separate(m)} />}
+      {card && !viewing && <SimilarCard state={state} anchor={routineDayId(id, day.id)} card={card} busy={busy} onCombine={() => void combine(day.id, card.ids)} onRefuse={() => void refuse(day.id, card.ids)} />}
+      {combined && !viewing && <CombinedDays state={state} anchor={routineDayId(id, day.id)} members={members} busy={busy} onSeparate={(m) => void separate(m)} />}
       {!now ? (
-        <EmptyState icon="barbell" title={t('tk.empty.title')} hint={t('tk.empty.body')} />
+        <EmptyState icon="barbell" title={t('tk.empty.title')} hint={viewing ? undefined : t('tk.empty.body')} />
       ) : (
         <>
           <p class="sf-rt__meta">{t('tk.latest', { day: dayLabel(now.day) })}</p>

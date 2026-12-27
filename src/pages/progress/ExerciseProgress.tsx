@@ -6,6 +6,7 @@ import { LineChart, StatTile } from '../../ui/charts';
 import { metricPoints, type ExerciseMetric } from '../../shared/progressSeries';
 import { loadExercise, type ExerciseData } from '../../data/repos/progress';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: ExerciseData };
 
@@ -17,6 +18,7 @@ export default function ExerciseProgress() {
   const [, navigate] = useLocation();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [metric, setMetric] = useState<ExerciseMetric>('e1rm');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const read = () => {
     setLoad({ status: 'loading' });
     loadExercise(slug).then((data) => setLoad({ status: 'ready', data }), () => setLoad({ status: 'error' }));
@@ -32,7 +34,7 @@ export default function ExerciseProgress() {
     return (
       <section class="sf-page-body sf-rt">
         {head}
-        <EmptyState icon="barbell" title={t('prog.ex.empty.title')} hint={t('prog.ex.empty.body')} />
+        <EmptyState icon="barbell" title={t('prog.ex.empty.title')} hint={viewing ? undefined : t('prog.ex.empty.body')} />
         <Row href={`/exercise/${d.slug}`}>{t('prog.ex.open')}</Row>
       </section>
     );
@@ -58,7 +60,7 @@ export default function ExerciseProgress() {
         <StatTile label={t('prog.ex.best.e1rm')} shortLabel={t('prog.ex.best.e1rm.short')} value={s.bestE1rm ?? '–'} {...(s.bestE1rm != null ? { unit: 'kg' } : {})} />
         <StatTile label={t('prog.ex.sessions')} value={s.sessions} />
       </div>
-      {d.plateau && <Card as="section" class="sf-pg__card"><p class="sf-lib__note">{t('prog.ex.plateau')}</p></Card>}
+      {d.plateau && !viewing && <Card as="section" class="sf-pg__card"><p class="sf-lib__note">{t('prog.ex.plateau')}</p></Card>}
       <p class="sf-lib__note">{t('prog.ex.note')}</p>
       <Row href={`/exercise/${d.slug}`}>{t('prog.ex.open')}</Row>
     </section>

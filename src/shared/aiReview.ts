@@ -455,3 +455,12 @@ export function aiReviewText(scope: AiScope, history: AiHistory, opts: AiReviewO
   if (scope.kind === 'range') return rangeText(scope.from, scope.to, history, opts);
   return exerciseText(scope.slug, scope.lastN ?? DEFAULT_LAST_N, history, opts);
 }
+
+/**
+ * The last 7 days for the weekly coach (Phase 194, MILESTONE_19_PLAN 8.5): no intro, and no profile at all, so no name, body
+ * weight, body stats or goal (a goal can hold a body weight) can reach the prompt.
+ */
+export function weeklyReviewText(history: AiHistory, today: DayKey, prefs: { units: AiUnit; include: Partial<AiInclude> }): string {
+  const include: AiInclude = { ...DEFAULT_INCLUDE, ...prefs.include, name: false, bodyweight: false, bodyStats: false };
+  return aiReviewText({ kind: 'range', ...rangeFor('last7', today)! }, history, { intro: null, units: prefs.units, include });
+}

@@ -23,6 +23,7 @@ import { chipMuscles } from '../../ui/movement/movementModel';
 import { paramsFromSetup } from '../../shared/movement';
 import { nice, bodyEmphasis, buildCueCard, cardPhoto, difficultyDots, groupMuscles, hasContested, repRangeText, resolveYoutubeUrl, statusTone, toggleVariation, variationAdds, type RoleGroup } from './exerciseModel';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'error' } | { status: 'ready'; data: ExercisePageData };
@@ -62,6 +63,7 @@ export default function ExercisePage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const customOn = useFeature('custom_exercises');
   const premium = useUx('layout') === 'premium';
+  const viewing = !!viewingId(); // Phase 204: read only in a view
 
   useEffect(() => {
     let live = true;
@@ -150,12 +152,12 @@ export default function ExercisePage() {
   const pick = (v: string) => {
     const next = toggleVariation(variation, v);
     setVariation(next);
-    void setChosenVariation(row.slug, next);
+    if (!viewing) void setChosenVariation(row.slug, next); // in a view a tap only previews
   };
   const changeSetup = (next: Setup) => {
     const clean = cleanSetup(next, data.setupOffer);
     setSetup(clean);
-    void setChosenSetup(row.slug, clean);
+    if (!viewing) void setChosenSetup(row.slug, clean);
   };
   const dismiss = () => {
     setCueGone(true);
@@ -195,7 +197,7 @@ export default function ExercisePage() {
         </div>
       )}
       <CollapseAll />
-      {premium ? (
+      {viewing ? null : premium ? (
         <div class="sf-ex__actions" role="group" aria-label={t('ex.mine')}>
           <ActionMenu
             primary={{ label: personal.favourite ? t('ex.fav.remove') : t('ex.fav.add'), onPress: toggleFavourite }}
@@ -221,7 +223,7 @@ export default function ExercisePage() {
         </div>
       )}
       {personal.hidden && <p class="sf-lib__note" role="status">{t('ex.hidden.note')}</p>}
-      {!premium && row.custom && customOn && (
+      {!viewing && !premium && row.custom && customOn && (
         <div class="sf-ex__pair" role="group" aria-label={t('ex.custom')}>
           <Button variant="secondary" onPress={() => navigate(`/exercise/${row.slug}/edit`)}>
             {t('cx.edit')}
@@ -231,7 +233,7 @@ export default function ExercisePage() {
           </Button>
         </div>
       )}
-      {row.custom && customOn && <ProposeToGym slug={row.slug} />}
+      {!viewing && row.custom && customOn && <ProposeToGym slug={row.slug} />}
       <Dialog
         open={confirmDelete}
         title={t('cx.delete.title')}
@@ -243,7 +245,7 @@ export default function ExercisePage() {
         onConfirm={() => void deleteCustom(row.slug).then(() => navigate('/library'), () => setConfirmDelete(false))}
       />
 
-      {cuesOn && !cueGone && <FormCueCard card={card} onDismiss={dismiss} />}
+      {cuesOn && !cueGone && !viewing && <FormCueCard card={card} onDismiss={dismiss} />}
 
       {movementOn && movement === null && <p class="sf-lib__note">{t('mm.unmapped')}</p>}
       {movementOn && movement && (
@@ -294,7 +296,7 @@ export default function ExercisePage() {
 
       {setupOn && offeredAxes(data.setupOffer).length > 0 && (
         <Collapsible id="title" title={t('setup.title')}>
-          <p class="sf-lib__note">{t('setup.hint')}</p>
+          {!viewing && <p class="sf-lib__note">{t('setup.hint')}</p>}
           <SetupPicker offer={data.setupOffer} value={setup} onChange={changeSetup} />
           <p class="sf-ex__line sf-ex__effect" role="status">
             {shown && (shown.effect.more.length > 0 || shown.effect.less.length > 0)
@@ -309,7 +311,7 @@ export default function ExercisePage() {
 
       {detail.variations.length > 0 && (
         <Collapsible id="variations" title={t('ex.variations')}>
-          <p class="sf-lib__note">{t('ex.variations.hint')}</p>
+          {!viewing && <p class="sf-lib__note">{t('ex.variations.hint')}</p>}
           <ul class="sf-ex__vars">
             {detail.variations.map((v) => {
               const adds = variationAdds(data.shift, v);
@@ -376,28 +378,32 @@ export default function ExercisePage() {
         </Collapsible>
       )}
 
-      <Collapsible id="note" title={t('ex.note')}>
-        <textarea
-          class="sf-input sf-ex__note"
-          rows={3}
-          maxLength={NOTE_MAX + 100}
-          aria-label={t('ex.note')}
-          value={noteText}
-          onInput={(e) => {
-            setNoteText((e.target as HTMLTextAreaElement).value);
-            setNoteMsg('');
-          }}
-          onBlur={saveNote}
-        />
-        <p class="sf-lib__note" role="status">
-          {noteMsg === 'error' ? t('ex.note.error') : noteMsg === 'saved' ? t('ex.note.saved') : t('ex.note.hint')}
-        </p>
-      </Collapsible>
+      {!viewing && (
+        <>
+          <Collapsible id="note" title={t('ex.note')}>
+            <textarea
+              class="sf-input sf-ex__note"
+              rows={3}
+              maxLength={NOTE_MAX + 100}
+              aria-label={t('ex.note')}
+              value={noteText}
+              onInput={(e) => {
+                setNoteText((e.target as HTMLTextAreaElement).value);
+                setNoteMsg('');
+              }}
+              onBlur={saveNote}
+            />
+            <p class="sf-lib__note" role="status">
+              {noteMsg === 'error' ? t('ex.note.error') : noteMsg === 'saved' ? t('ex.note.saved') : t('ex.note.hint')}
+            </p>
+          </Collapsible>
 
-      <Collapsible id="history" title={t('ex.history')}>
-        <p class="sf-lib__note">{t('ex.history.none')}</p>
-        {aiOn && <Button variant="secondary" onPress={() => setAiOpen(true)}>{t('ai.btn.lift')}</Button>}
-      </Collapsible>
+          <Collapsible id="history" title={t('ex.history')}>
+            <p class="sf-lib__note">{t('ex.history.none')}</p>
+            {aiOn && <Button variant="secondary" onPress={() => setAiOpen(true)}>{t('ai.btn.lift')}</Button>}
+          </Collapsible>
+        </>
+      )}
       {aiOn && <AiReviewSheet open={aiOpen} onClose={() => setAiOpen(false)} scope={{ kind: 'exercise', slug, lastN: 8 }} title={t('ai.title.lift')} />}
     </section>
   );

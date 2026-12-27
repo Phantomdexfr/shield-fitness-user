@@ -92,7 +92,7 @@ export function validateItemPatch(base: RoutineItem, patch: ItemPatch): Result<R
 // ---------- supersets ----------
 
 /** Removes supersetGroup on items that are alone in their group. */
-function tidyGroups(items: readonly RoutineItem[]): RoutineItem[] {
+export function tidyGroups(items: readonly RoutineItem[]): RoutineItem[] {
   const count = new Map<string, number>();
   for (const it of items) if (it.supersetGroup) count.set(it.supersetGroup, (count.get(it.supersetGroup) ?? 0) + 1);
   return items.map((it) => {

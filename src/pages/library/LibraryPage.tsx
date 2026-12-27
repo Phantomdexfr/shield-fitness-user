@@ -15,6 +15,7 @@ import { SearchBox } from '../../ui/search/SearchBox';
 import { BodyPicker, viewsOf, isSystem, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { useUx } from '../../ui/useUx';
+import { viewingId } from '../../data/local';
 import {
   BACK_FIRST, OTHER_GROUP, countBy, filterMachines, groupByMuscle, machineCategories, parseLibraryUrl, refineExercises, serializeLibraryUrl, sheetFilterCount,
   type LibraryState, type LibraryTab,
@@ -73,7 +74,7 @@ export default function LibraryPage() {
   const state = useMemo(() => parseLibraryUrl(search), [search]);
   const equipmentOn = useFeature('equipment_mode');
   const machineLabOn = useFeature('machine_lab');
-  const customOn = useFeature('custom_exercises');
+  const customOn = useFeature('custom_exercises') && !viewingId(); // Phase 204: no new exercise in a view
   const [preset, setPreset] = useState<EquipmentPreset>('gym');
   const [recents, setRecents] = useState<string[]>([]);
   const [hits, setHits] = useState<ExerciseRow[] | undefined>();

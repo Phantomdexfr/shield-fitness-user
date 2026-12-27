@@ -99,3 +99,27 @@
   overflow-wrap: anywhere;
   line-height: 1.1;
 }
+
+/* Phase 202: Mine / theirs switch and the view banner. The banner sits above the tab bar, so it stays on every screen and
+   never meets a sticky header; --viewbar-h keeps page content and toasts clear of it (two wrapped lines). */
+.sf-viewswitch { margin-bottom: var(--sp-4); }
+.sf-viewswitch .sf-seg__item { flex: 1 1 0; min-width: 0; min-height: var(--touch-min); }
+.sf-shell.is-viewing { --viewbar-h: 56px; --toast-offset: calc(var(--tabbar-h) + var(--viewbar-h)); }
+.sf-shell.is-viewing .sf-shell__main { padding-bottom: calc(var(--tabbar-h) + var(--viewbar-h) + var(--safe-bottom) + var(--sp-6)); }
+.sf-viewbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 32px;
+  padding: var(--sp-1) calc(var(--safe-right) + var(--sp-4)) var(--sp-1) calc(var(--safe-left) + var(--sp-4));
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line-strong);
+  color: var(--gold-500);
+  font-size: var(--text-xs);
+  text-align: center;
+  overflow-wrap: break-word;
+}

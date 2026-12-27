@@ -3,6 +3,7 @@ import { Link, useLocation } from 'wouter-preact';
 import { t } from '../../i18n';
 import { Collapsible, Card, Chip, EmptyState, PullToRefresh, SubPageHeader, Row } from '../../ui/components';
 import { useUx } from '../../ui/useUx';
+import { viewingId } from '../../data/local';
 import { BarChart, HeatGrid, LineChart, Ring, StatTile, type BarDatum } from '../../ui/charts';
 import { useFeature } from '../../app/flags';
 import { dayLabel, fmtNum } from '../../shared/chartMath';
@@ -18,6 +19,7 @@ export function WeekCard({ data, onTarget }: { data: HubData; onTarget: (n: numb
   const premium = useUx('layout') === 'premium';
   const c = data.consistency;
   const left = Math.max(0, c.target - c.thisWeek);
+  const viewing = !!viewingId(); // Phase 204: the target is theirs to set
   return (
     <Card as="section" class="sf-pg__card" aria-label={t('prog.week.title')}>
       <h2 class="sf-pg__h">{t('prog.week.title')}</h2>
@@ -44,8 +46,8 @@ export function WeekCard({ data, onTarget }: { data: HubData; onTarget: (n: numb
       <p class="sf-rt__meta">{c.keptNow ? t('prog.week.kept') : t('prog.week.left', { n: left })}</p>
       {c.graceUsed && <p class="sf-rt__meta">{t('prog.streak.grace')}</p>}
       <p class="sf-lib__note">{t('prog.streak.note')}</p>
-      <h3 class="sf-pg__h3">{t('prog.target.title')}</h3>
-      {premium ? (
+      {!viewing && <h3 class="sf-pg__h3">{t('prog.target.title')}</h3>}
+      {viewing ? null : premium ? (
         // Phase 145-b: an equal-width control, no sideways scroll: "From my routine" on its own full-width row, then 1-7 in an equal grid.
         <div class="sf-pg__target" role="group" aria-label={t('prog.target.title')}>
           <Chip class="sf-pg__target-auto" selected={data.ownTarget === null} onPress={() => onTarget(null)}>{t('prog.target.auto')}</Chip>
@@ -74,6 +76,7 @@ export default function ProgressHub() {
   const recapOn = useFeature('year_review');
   const premium = useUx('layout') === 'premium';
   const tidy = useUx('tidy') === 'premium';
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const read = () => {
     setLoad({ status: 'loading' });
@@ -81,7 +84,7 @@ export default function ProgressHub() {
   };
   useEffect(read, []);
   // Pull to refresh (Phase 104): sync when connected (a standalone phone skips at once), then re-read in place so nothing flashes back to "loading".
-  const refresh = () => Promise.allSettled([syncNow('manual'), loadHub().then((data) => setLoad({ status: 'ready', data }))]);
+  const refresh = () => Promise.allSettled([viewing ? undefined : syncNow('manual'), loadHub().then((data) => setLoad({ status: 'ready', data }))]);
   const setTarget = (n: number | null) => {
     writeOwnTarget(n).then(read, read);
   };
@@ -104,7 +107,7 @@ export default function ProgressHub() {
           <StatTile label={t('prog.hero.volume')} shortLabel={t('prog.hero.volume.short')} value={Math.round(totalVolume)} unit="kg" large />
         </div>
       )}
-      {!d.hasSessions && (tidy ? <div class="sf-pg__empty"><EmptyState icon="barbell" title={t('prog.empty.title')} hint={t('prog.empty.body')} /></div> : <EmptyState icon="barbell" title={t('prog.empty.title')} hint={t('prog.empty.body')} />)}
+      {!d.hasSessions && (tidy ? <div class="sf-pg__empty"><EmptyState icon="barbell" title={t('prog.empty.title')} hint={viewing ? undefined : t('prog.empty.body')} /></div> : <EmptyState icon="barbell" title={t('prog.empty.title')} hint={viewing ? undefined : t('prog.empty.body')} />)}
       {streaksOn && <WeekCard data={d} onTarget={setTarget} />}
       {d.hasSessions && (
         <>
@@ -126,7 +129,7 @@ export default function ProgressHub() {
           </Collapsible>
           {plateau.length > 0 && (
             <Collapsible id="prog-plateau-title" title={t('prog.plateau.title')}>
-              <p class="sf-lib__note">{t('prog.plateau.note')}</p>
+              {!viewing && <p class="sf-lib__note">{t('prog.plateau.note')}</p>}
               <ul class="sf-pg__list">
                 {plateau.map((r) => (
                   <li key={r.slug}><Row href={r.href}>{r.name}</Row></li>
@@ -148,7 +151,7 @@ export default function ProgressHub() {
       )}
       <div class="sf-pg__links">
         <Row href="/goals">{t('prog.links.goals')}</Row>
-        <Row href="/progress/photos">{t('prog.links.photos')}</Row>
+        {!viewing && <Row href="/progress/photos">{t('prog.links.photos')}</Row>}
         <Row href="/progress/records">{t('prog.links.records')}</Row>
         <Row href="/history">{t('prog.links.history')}</Row>
         {recapOn && <Row href="/progress/recap">{t('yr.link')}</Row>}

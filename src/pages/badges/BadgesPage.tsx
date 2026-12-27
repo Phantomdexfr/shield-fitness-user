@@ -13,6 +13,7 @@ import { Crest } from './Crest';
 import { ProfileForm } from './ProfileForm';
 import { TIER_IDS, confirmKeys, experienceRows, experienceTiers, figureTiers, pct, rankedRows, round1, round2, strongestWeakest, tierClass, unrankedCount, trainedRows, withTrained } from './badgesModel';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Layer = 'strength' | 'experience';
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; state: BadgeState };
@@ -62,6 +63,7 @@ function MuscleSheet({ state, result, id, onClose, onWeak, layer }: { state: Bad
   const state_ = shownTier != null ? tierName(shownTier) : worked ? t('badge.state.trained') : tierName(null);
   // Phase 154 (Premium only): one even sheet. Same facts as the Classic sheet below, in a fixed order, with the button pinned.
   const premium = useUx('layout') === 'premium';
+  const viewing = !!viewingId(); // Phase 204: nothing to train from their sheet
   if (premium) {
     const ranked = m?.tier != null;
     const next = ranked ? m.next : null;
@@ -81,7 +83,7 @@ function MuscleSheet({ state, result, id, onClose, onWeak, layer }: { state: Bad
     if (result.estimated && ranked) notes.push(t('badge.estimated.short'));
     const rusty = rust?.rusty && rust.daysSince != null ? t('badge.sheet.rusty', { n: rust.daysSince }) : null;
     return (
-      <Sheet open={id !== null} onClose={onClose} title={id ? muscleName(id) : ''} footer={id ? <Button variant="secondary" fullWidth onPress={onWeak}>{t('badge.sheet.train')}</Button> : undefined}>
+      <Sheet open={id !== null} onClose={onClose} title={id ? muscleName(id) : ''} footer={id && !viewing ? <Button variant="secondary" fullWidth onPress={onWeak}>{t('badge.sheet.train')}</Button> : undefined}>
         {id && (
           <div class="sf-bd sf-bd--sheet">
             <div class="sf-bd__head">
@@ -186,7 +188,7 @@ function MuscleSheet({ state, result, id, onClose, onWeak, layer }: { state: Bad
               </ul>
             </>
           )}
-          <Button variant="secondary" onPress={onWeak}>{t('badge.sheet.train')}</Button>
+          {!viewing && <Button variant="secondary" onPress={onWeak}>{t('badge.sheet.train')}</Button>}
         </div>
       )}
     </Sheet>
@@ -200,6 +202,7 @@ export function BadgesView({ layer }: { layer: Layer }) {
   const [sex, setSex] = useFigureSex();
   const [view, setView] = useState<View>('front');
   const [picked, setPicked] = useState<string | null>(null);
+  const viewing = !!viewingId(); // Phase 204: read only in a view
 
   const read = () => {
     setLoad({ status: 'loading' });
@@ -218,6 +221,15 @@ export function BadgesView({ layer }: { layer: Layer }) {
   if (load.status === 'loading') return <div class="sf-bd">{head}<p class="sf-bd__note" role="status">{t('badge.loading')}</p></div>;
   if (load.status === 'error' || !state) return <div class="sf-bd">{head}<p class="sf-bd__note" role="alert">{t('badge.error')}</p><Button onPress={read}>{t('badge.retry')}</Button></div>;
 
+  if (viewing && (state.profile.skipped || !result)) {
+    return (
+      <div class="sf-bd">
+        {head}
+        <EmptyState title={t('sp.view.nobadges')} />
+        <TrainedList state={state} />
+      </div>
+    );
+  }
   if (state.profile.skipped) {
     return (
       <div class="sf-bd">
@@ -253,7 +265,7 @@ export function BadgesView({ layer }: { layer: Layer }) {
   return (
     <div class="sf-bd">
       {head}
-      <Row label={t('badge.settings')} href="/settings/badges" />
+      {!viewing && <Row label={t('badge.settings')} href="/settings/badges" />}
 
       <section class="sf-bd__card" aria-label={t('badge.overall.title')}>
         {isExp ? (
@@ -278,7 +290,7 @@ export function BadgesView({ layer }: { layer: Layer }) {
         )}
       </section>
 
-      {noneRanked && <EmptyState title={t('badge.empty.title')} hint={t('badge.empty.hint')} actionLabel={t('badge.empty.go')} onAction={() => navigate('/train')} />}
+      {noneRanked && <EmptyState title={t('badge.empty.title')} {...(viewing ? {} : { hint: t('badge.empty.hint'), actionLabel: t('badge.empty.go'), onAction: () => navigate('/train') })} />}
 
       <div class="sf-rt__chips" role="group" aria-label={t('badge.layer.aria')}>
         <Chip selected={!isExp} onPress={() => { if (isExp) navigate('/profile/muscles', { replace: true }); }}>{t('badge.layer.strength')}</Chip>
@@ -359,7 +371,7 @@ export function BadgesView({ layer }: { layer: Layer }) {
         </section>
       )}
 
-      {!isExp && confirm.length > 0 && (
+      {!viewing && !isExp && confirm.length > 0 && (
         <section class="sf-bd__sec" aria-label={t('badge.confirm.title')}>
           <h2 class="sf-bd__h">{t('badge.confirm.title')}</h2>
           <p class="sf-bd__note">{t('badge.confirm.body', { n: confirm.length })}</p>

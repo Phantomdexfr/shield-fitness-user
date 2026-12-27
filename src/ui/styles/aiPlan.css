@@ -1,0 +1,29 @@
+/* Build with AI (Phase 186). */
+.sf-ai__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.sf-ai__list { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.sf-ai__typed, .sf-ai__add { display: flex; align-items: stretch; gap: var(--sp-2); min-width: 0; }
+.sf-ai__typed { align-items: center; justify-content: space-between; }
+.sf-ai__typed > span { min-width: 0; overflow-wrap: anywhere; }
+.sf-ai__add > :first-child { flex: 1; min-width: 0; }
+/* Phase 188: the prompt and its pinned button, above the tab bar. */
+.sf-ai__prompt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; color: var(--text-2); user-select: text; -webkit-user-select: text; min-width: 0; }
+.sf-ai--bar { padding-bottom: 128px; }
+.sf-ai__bar { position: fixed; inset-inline: 0; bottom: calc(var(--tabbar-h) + var(--safe-bottom)); z-index: 25; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) calc(var(--safe-right) + var(--sp-3)) var(--sp-2) calc(var(--safe-left) + var(--sp-3)); background: var(--bg-raised); border-top: 1px solid var(--line); }
+.sf-ai__bar > p { margin: 0; text-align: center; }
+/* Phase 188: a row label never breaks mid-word; a long value wraps instead. */
+.sf-ai .sf-row__main { flex: 1 0 auto; }
+.sf-ai .sf-row__value { flex: 0 1 auto; min-width: 0; text-align: right; }
+.sf-rt.sf-ai .sf-row__label { color: var(--text); }
+/* Phase 190: paste and preview. */
+.sf-ai__code { font-family: ui-monospace, monospace; }
+.sf-ai__day { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.sf-ai__day h2 { margin: 0; font-size: var(--text-md); color: var(--gold); overflow-wrap: anywhere; }
+.sf-ai__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.sf-ai__line { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.sf-ai__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
+.sf-ai__head > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.sf-ai__head > :last-child { flex: none; color: var(--text-2); }
+.sf-ai__new { margin-left: var(--sp-2); }
+.sf-ai__pair > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Phase 192: a line the change takes out. */
+.sf-ai__line--gone .sf-ai__head > * { color: var(--text-muted); }

@@ -7,6 +7,7 @@ import { Badge, Button, Card, Collapsible, EmptyState, HeroCard, Row, RowGroup }
 import { useUx } from '../../ui/useUx';
 import { activeRoutine, readState } from '../../data/repos/schedule';
 import { listSessions } from '../../data/repos/sessions';
+import { viewingId } from '../../data/local';
 import { estimateMinutes } from '../../shared/routineEdit';
 import { friendlyDay, istDayKey } from '../../shared/dates';
 import { doneHoursAgo, lastFinished, openSession, type Session } from '../../shared/session';
@@ -18,7 +19,8 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; rou
 export default function TrainPage() {
   const [, navigate] = useLocation();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const shareOn = useFeature('plan_share') && relayAvailable();
+  const viewing = !!viewingId(); // Phase 203: their days are listed; an open workout can only be watched
+  const shareOn = useFeature('plan_share') && relayAvailable() && !viewing;
   const fitOn = useFeature('rest_scheduler');
   const premium = useUx('layout') === 'premium';
   const tidy = useUx('tidy') === 'premium'; // Phase 115: one short visible "Start" on every day row (the accessible name keeps the day)
@@ -63,7 +65,7 @@ export default function TrainPage() {
         {ago(d.id) && <span class="sf-rt__meta">{ago(d.id)}</span>}
         {i === suggested && <Badge tone="gold">{doneToday ? t('fs.train.next') : t('fs.train.suggested')}</Badge>}
       </div>
-      {premium && fitOn && d.items.length > 0 ? (
+      {viewing ? null : premium && fitOn && d.items.length > 0 ? (
         <div class="sf-rt__pair">
           <Button variant={i === suggested && !open && !doneToday ? 'primary' : 'secondary'} aria-label={t('fs.train.start', { day: d.name })} data-tour={i === suggested ? 'train-start' : undefined} onPress={() => start(d.id)}>{tidy ? t('fs.train.start.short') : t('fs.train.start', { day: d.name })}</Button>
           <Button variant="secondary" aria-label={t('fit.btn.day', { day: d.name })} onPress={() => navigate(`/session/new?routine=${routine!.id}&day=${d.id}&fit=1`)}>{t('fit.btn')}</Button>
@@ -88,22 +90,22 @@ export default function TrainPage() {
       {title}
       {open && (
         <Card tone="gold" class="sf-rt__hint">
-          <p class="sf-rt__hint-text">{t('fs.progress.title')}{open.dayName ? `: ${open.dayName}` : ''}</p>
-          <Button onPress={() => navigate(`/session/${open.id}`)}>{t('fs.resume')}</Button>
+          <p class="sf-rt__hint-text">{t(viewing ? 'sp.view.live' : 'fs.progress.title')}{open.dayName ? `: ${open.dayName}` : ''}</p>
+          <Button onPress={() => navigate(`/session/${open.id}`)}>{t(viewing ? 'sp.view.watch' : 'fs.resume')}</Button>
         </Card>
       )}
 
       {doneToday && !open && (
         <Card tone="gold" class="sf-rt__hint" data-hook="train-done">
           <p class="sf-rt__hint-text">{t('sc.done.name')}{doneToday.dayName ? `: ${doneToday.dayName}` : ''}</p>
-          <p class="sf-rt__meta">{t('sc.done.line')}</p>
+          {!viewing && <p class="sf-rt__meta">{t('sc.done.line')}</p>}
         </Card>
       )}
 
       {premium ? (
         <>
           {/* Premium layout: ONE hero card holds what to do next (a free session when there is no routine), so the tab is never blank. */}
-          {!open && !doneToday && (
+          {!open && !doneToday && (!viewing || (routine && days.length > 0)) && (
             <HeroCard class="sf-tr__hero">
               {routine && days.length > 0 ? (
                 <>
@@ -129,10 +131,11 @@ export default function TrainPage() {
               <ul class="sf-rt__list">{days.map((d, i) => (i === suggested ? null : dayItem(d, i)))}</ul>
             </Collapsible>
           )}
+          {viewing && !(routine && days.length > 0) && !open && <p class="sf-rt__meta">{t('rb.empty.title')}</p>}
           {lastRow}
-          <RowGroup label={t('tr.ways')} data-tour="train-ways">
-            {routine && days.length > 0 && <Row label={t('fs.train.free')} onPress={() => navigate('/session/new?free=1')} />}
-            {last && <Row label={t('fs.train.repeat')} onPress={() => navigate('/session/new?repeat=1')} />}
+          <RowGroup label={viewing ? undefined : t('tr.ways')} data-tour="train-ways">
+            {!viewing && routine && days.length > 0 && <Row label={t('fs.train.free')} onPress={() => navigate('/session/new?free=1')} />}
+            {!viewing && last && <Row label={t('fs.train.repeat')} onPress={() => navigate('/session/new?repeat=1')} />}
             {shareOn && <Row label={t('ps.recv.open')} onPress={() => navigate('/share')} />}
             <Row label={t('fs.train.routines')} href="/routines" />
           </RowGroup>
@@ -150,14 +153,14 @@ export default function TrainPage() {
               )}
             </div>
           ) : (
-            <p class="sf-rt__meta">{t('fs.train.none')}</p>
+            <p class="sf-rt__meta">{t(viewing ? 'rb.empty.title' : 'fs.train.none')}</p>
           )}
 
-          <Collapsible id="ways" title={t('ux.otherWays')}>
+          {!viewing && <Collapsible id="ways" title={t('ux.otherWays')}>
             <Button variant="secondary" onPress={() => navigate('/session/new?free=1')}>{t('fs.train.free')}</Button>
             {last && <Button variant="secondary" onPress={() => navigate('/session/new?repeat=1')}>{t('fs.train.repeat')}</Button>}
             {shareOn && <Button variant="secondary" onPress={() => navigate('/share')}>{t('ps.recv.open')}</Button>}
-          </Collapsible>
+          </Collapsible>}
           <RowGroup data-tour="train-ways">
             <Row label={t('fs.train.routines')} href="/routines" />
             <Row label={t('fs.train.history')} href="/history" />

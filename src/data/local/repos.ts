@@ -1,4 +1,5 @@
-import { getDb } from './db';
+import { getDb, getOwnDb } from './db';
+import { isViewerPref, viewingId } from './view';
 import { enqueueInTx } from './outbox';
 import type { EntityStore, PhotoRow, Row } from './types';
 
@@ -40,13 +41,26 @@ let changeListener: ChangeListener | null = null;
 export function setChangeListener(fn: ChangeListener | null): void {
   changeListener = fn;
 }
+/** Phase 200: more listeners beside the backup one (spectate publishing). Returns the function that removes it. */
+const moreListeners = new Set<ChangeListener>();
+export function addChangeListener(fn: ChangeListener): () => void {
+  moreListeners.add(fn);
+  return () => {
+    moreListeners.delete(fn);
+  };
+}
 function notifyChange(table: EntityStore, row: Row): void {
-  try {
-    changeListener?.(table, row);
-  } catch {
-    /* a listener must never break a write */
+  for (const fn of [changeListener, ...moreListeners]) {
+    try {
+      fn?.(table, row);
+    } catch {
+      /* a listener must never break a write */
+    }
   }
 }
+
+/** In a view, preferences about this phone and its look come from the viewer's own database (Phase 202). */
+const splitPrefs = (table: EntityStore): boolean => table === 'prefs' && viewingId() !== null;
 
 export function createRepo<T extends Row = Row>(table: EntityStore): Repo<T> {
   return {
@@ -55,12 +69,17 @@ export function createRepo<T extends Row = Row>(table: EntityStore): Repo<T> {
       let rows = (opts.since !== undefined
         ? await db.getAllFromIndex(table, 'updated_at', IDBKeyRange.lowerBound(opts.since, true))
         : await db.getAll(table)) as T[];
+      if (splitPrefs(table)) {
+        const own = (await (await getOwnDb()).getAll(table)) as T[];
+        rows = [...rows.filter((r) => !isViewerPref(r.client_id)), ...own.filter((r) => isViewerPref(r.client_id))];
+      }
       if (!opts.includeDeleted) rows = rows.filter((r) => r.deleted_at == null);
       if (opts.where) rows = rows.filter(opts.where);
       return rows;
     },
     async get(clientId) {
-      const row = (await (await getDb()).get(table, clientId)) as T | undefined;
+      const db = splitPrefs(table) && isViewerPref(clientId) ? await getOwnDb() : await getDb();
+      const row = (await db.get(table, clientId)) as T | undefined;
       return row && row.deleted_at == null ? row : undefined;
     },
     async put(input) {

@@ -1,7 +1,7 @@
 import { Link, Route, Router, Switch, useLocation, useRouter } from 'wouter-preact';
 import { matchRoute } from 'wouter-preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { Icon, ToastHost, cx } from '../ui/components';
+import { EmptyState, Icon, ToastHost, cx, showToast } from '../ui/components';
 import { useTitleCollapsed } from '../ui/components/SubPageHeader';
 import type { PageDir } from '../ui/components/motion';
 import { useUx } from '../ui/useUx';
@@ -17,6 +17,10 @@ import { navIndex } from './navBack';
 import { consumePageDir, setTabDrag, useSwipeBack, useTabSwipe } from './pageMotion';
 import { watchTransition } from './tabMotion';
 import { TimerBar } from './TimerBar';
+import { takeEnded, viewingId } from '../data/local';
+import { openView } from '../data/repos/spectateView';
+import { ViewBanner, ViewSwitch } from '../pages/spectate/ViewBar';
+import { viewAllows } from './viewMode';
 
 const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.path);
 
@@ -106,6 +110,10 @@ export function CollapsedTitleBar() {
 function Gate({ route, params }: { route: RouteDef; params: Record<string, string> }) {
   const on = useFeature(route.feature);
   const C = route.component;
+  const { base } = useRouter();
+  if (viewingId() && !viewAllows(route.id, params)) {
+    return <EmptyState icon="warning" title={t('sp.view.closed')} actionLabel={t('sp.view.back')} onAction={() => openView(null, `${base}/`)} />;
+  }
   return on ? <C params={params} /> : <NotFound />;
 }
 
@@ -113,7 +121,7 @@ function Gate({ route, params }: { route: RouteDef; params: Record<string, strin
 function useFirstRun() {
   const [location, navigate] = useLocation();
   useEffect(() => {
-    if (redirectExempt(location)) return;
+    if (viewingId() || redirectExempt(location)) return;
     let live = true;
     void import('../data/repos/onboarding')
       .then((m) => m.decideOnboarding(Date.now()))
@@ -129,7 +137,7 @@ function useFirstRun() {
   }, []);
 }
 
-function Pages({ routes }: { routes: RouteDef[] }) {
+function Pages({ routes, rev }: { routes: RouteDef[]; rev: number }) {
   const [location, navigate] = useLocation();
   useFirstRun();
   const motion = useUx('motion');
@@ -146,7 +154,7 @@ function Pages({ routes }: { routes: RouteDef[] }) {
     seen.current = { loc: location, idx: navIndex(), dir: consumePageDir(seen.current.idx, navIndex()) };
   }
   return (
-    <div class="sf-page" key={location} data-dir={motion === 'premium' ? seen.current.dir : undefined}>
+    <div class="sf-page" key={`${location}#${rev}`} data-dir={motion === 'premium' ? seen.current.dir : undefined}>
       <Switch>
         {routes.map((r) => (
           <Route key={r.id} path={r.path}>
@@ -169,19 +177,27 @@ function TabBarUnlessWelcome({ routes }: { routes: RouteDef[] }) {
 
 export function Shell({ base, isDev }: { base: string; isDev: boolean }) {
   const routes = activeRoutes(isDev);
+  const viewing = viewingId();
+  // Phase 202: goes up when new data of the viewed person arrives, so the page reads again.
+  const [rev, setRev] = useState(0);
+  const changed = useCallback(() => setRev((n) => n + 1), []);
+  useEffect(() => {
+    if (takeEnded()) showToast(t('sp.view.ended'));
+  }, []);
   return (
     <Router base={normaliseBase(base)}>
-      <div class="sf-shell">
+      <div class={cx('sf-shell', viewing && 'is-viewing')}>
         <main class="sf-shell__main">
-          <Pages routes={routes} />
+          <ViewSwitch base={base} rev={rev} />
+          <Pages routes={routes} rev={rev} />
         </main>
-        <TimerBar />
+        {viewing ? <ViewBanner linkId={viewing} base={base} onChanged={changed} /> : <TimerBar />}
         <CollapsedTitleBar />
         <TabBarUnlessWelcome routes={routes} />
         <ToastHost />
         <UpdateToast />
-        <PageTip />
-        <Tour />
+        {!viewing && <PageTip />}
+        {!viewing && <Tour />}
       </div>
     </Router>
   );

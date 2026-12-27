@@ -8,6 +8,7 @@ import { loadBoard, type BoardData, type BoardRow } from '../../data/repos/recor
 import { PR_METRICS, type PRMetric } from '../../shared/pr';
 import { recordText } from './prText';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: BoardData };
 
@@ -40,6 +41,7 @@ export default function RecordsPage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const wallOn = useFeature('pr_celebration');
   const [wall, setWall] = useState(false);
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const read = () => {
     setLoad({ status: 'loading' });
     loadBoard().then((data) => setLoad({ status: 'ready', data }), () => setLoad({ status: 'error' }));
@@ -55,7 +57,7 @@ export default function RecordsPage() {
     <section class="sf-page-body sf-rt">
       {head}
       {rows.length === 0 ? (
-        <EmptyState icon="barbell" title={t('pr.empty.title')} hint={t('pr.empty.body')} />
+        <EmptyState icon="barbell" title={t('pr.empty.title')} hint={viewing ? undefined : t('pr.empty.body')} />
       ) : (
         <>
           {wallOn && (

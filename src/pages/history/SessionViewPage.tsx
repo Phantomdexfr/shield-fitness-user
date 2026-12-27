@@ -20,10 +20,14 @@ import { setLine } from '../session/SetLogger';
 import { dayLabel } from './dayText';
 import { goBack } from '../../app/navBack';
 import { listRoutines } from '../../data/repos/routines';
+import { viewingId } from '../../data/local';
 import { readDayLinks } from '../../data/repos/dayLinks';
 import { trackerPath } from './trackerLink';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } | { status: 'ready'; view: SessionView };
+
+/** Phase 203: the watched workout as last read. New data remounts the page; this keeps it from blanking and jumping. */
+let lastLive: SessionView | undefined;
 
 function PrBurst({ view }: { view: SessionView }) {
   const first = view.prs[0];
@@ -61,15 +65,18 @@ function ItemBlock({ it, name }: { it: SessionItem; name: string }) {
 export default function SessionViewPage() {
   const [isSummary, sp] = useRoute('/session/:id/summary');
   const [, hp] = useRoute('/history/:id');
-  const id = (isSummary ? sp?.id : hp?.id) ?? '';
+  const [isLive, lp] = useRoute('/session/:id');
+  const viewing = !!viewingId();
+  const id = (isSummary ? sp?.id : isLive ? lp?.id : hp?.id) ?? '';
+  const kept = isLive && lastLive?.session.id === id ? lastLive : undefined;
   const [, navigate] = useLocation();
   const wantsEdit = new URLSearchParams(useSearch()).get('edit') === '1';
-  const celebrate = useFeature('pr_celebration');
-  const aiOn = useFeature('ai_review_export');
+  const celebrate = useFeature('pr_celebration') && !viewing;
+  const aiOn = useFeature('ai_review_export') && !viewing;
   const badgesOn = useFeature('muscle_badges');
   const atlasOn = useFeature('holo_atlas');
   const [aiOpen, setAiOpen] = useState(false);
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [load, setLoad] = useState<Load>(() => (kept ? { status: 'ready', view: kept } : { status: 'loading' }));
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Session | null>(null);
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
@@ -90,13 +97,17 @@ export default function SessionViewPage() {
   }, [shown, isSummary, premium, routinesOn]);
 
   const read = () => {
-    setLoad({ status: 'loading' });
+    if (!kept) setLoad({ status: 'loading' });
     loadSessionView(id).then(
       (view) => {
         if (!view) return setLoad({ status: 'missing' });
-        if (!view.session.endedAt) return navigate(`/session/${id}`, { replace: true });
+        if (isLive) {
+          // Watching: once they finish, this becomes the saved workout.
+          if (view.session.endedAt) return navigate(`/history/${id}`, { replace: true });
+          lastLive = view;
+        } else if (!view.session.endedAt) return navigate(`/session/${id}`, { replace: true });
         setLoad({ status: 'ready', view });
-        if (wantsEdit) {
+        if (wantsEdit && !viewing) {
           setDraft(structuredClone(view.session));
           setDraftNames(view.names);
         }
@@ -106,8 +117,8 @@ export default function SessionViewPage() {
   };
   useEffect(read, [id]);
 
-  const back = () => goBack(navigate, isSummary ? '/train' : '/history');
-  const head = <SubPageHeader title={isSummary ? t('sm.title') : t('page.summary.title')} onBack={back} backLabel={t('sm.back')} />;
+  const back = () => goBack(navigate, isSummary ? '/train' : isLive ? '/' : '/history');
+  const head = <SubPageHeader title={isLive ? t('sp.view.live') : isSummary ? t('sm.title') : t('page.summary.title')} onBack={back} backLabel={t('sm.back')} />;
 
   if (load.status === 'loading') return <section class="sf-page-body sf-rt">{head}<p class="sf-lib__note" role="status">{t('sm.loading')}</p></section>;
   if (load.status === 'missing') return <section class="sf-page-body sf-rt">{head}<EmptyState icon="warning" title={t('sm.missing')} actionLabel={t('sm.back')} onAction={back} /></section>;
@@ -118,6 +129,23 @@ export default function SessionViewPage() {
   const st = summaryOf(s, view.bodyKg);
   const items = [...s.items].sort((a, b) => a.order - b.order);
   const start = parseIso(s.startedAt);
+  if (isLive) {
+    const sets = items.reduce((n, i) => n + i.sets.length, 0);
+    const stat = (label: string, value: string | number) => <div class="sf-sm__stat"><span class="sf-rt__meta">{label}</span><span class="sf-sm__val">{value}</span></div>;
+    return (
+      <section class="sf-page-body sf-rt">
+        {head}
+        <p class="sf-rt__meta">{`${s.dayName ?? t('hs.free')}${start !== null ? ` · ${dayLabel(formatIst(start).slice(0, 10))}` : ''}`}</p>
+        <div class="sf-sm__stats">
+          {stat(t('sp.view.started'), start !== null ? formatIst(start).slice(11) : '-')}
+          {stat(t('sm.l.volume'), volumeText(st.volume))}
+          {stat(t('sm.l.sets'), sets)}
+          {stat(t('sm.exercises'), `${items.filter((i) => i.sets.length > 0).length}/${items.length}`)}
+        </div>
+        {items.map((it, i) => <ItemBlock key={`${refId(it.ref)}-${i}`} it={it} name={view.names[refId(it.ref)] ?? refId(it.ref)} />)}
+      </section>
+    );
+  }
   const startEdit = () => {
     setDraft(structuredClone(s));
     setDraftNames(view.names);
@@ -212,15 +240,15 @@ export default function SessionViewPage() {
           <Collapsible id="exercises" title={t('sm.exercises')} summary={String(items.length)}>
             {items.map((it, i) => <ItemBlock key={`${refId(it.ref)}-${i}`} it={it} name={view.names[refId(it.ref)] ?? refId(it.ref)} />)}
           </Collapsible>
-          <Button variant="secondary" onPress={startEdit}>{t('ed.edit')}</Button>
-          {tidy && <Button variant="secondary" onPress={startEdit}>{t('ed.changeDate')}</Button>}
+          {!viewing && <Button variant="secondary" onPress={startEdit}>{t('ed.edit')}</Button>}
+          {!viewing && tidy && <Button variant="secondary" onPress={startEdit}>{t('ed.changeDate')}</Button>}
         </>
       )}
       <Dialog open={askDelete} title={t('ed.delete.title')} message={t('ed.delete.msg')} confirmLabel={t('ed.delete')} danger onConfirm={() => void remove()} onCancel={() => setAskDelete(false)} />
 
       {!draft && <div class="sf-sm__actions">
         {atlasOn && st.workingSets > 0 && <Button variant="secondary" onPress={() => navigate(`/atlas/recap/session/${encodeURIComponent(s.id)}`)}>{t('rp.playSession')}</Button>}
-        <Button disabled={busy} onPress={() => void repeat()}>{t('sm.repeat')}</Button>
+        {!viewing && <Button disabled={busy} onPress={() => void repeat()}>{t('sm.repeat')}</Button>}
         {dayPath && <Button variant="secondary" onPress={() => navigate(dayPath)}>{t('tk.from.workout')}</Button>}
         {aiOn && <Button variant="secondary" onPress={() => setAiOpen(true)}>{t('ai.btn.copy')}</Button>}
         {/* Phase 174: in History the header's back button does this; after Finish "Done" stays as the way to close. */}

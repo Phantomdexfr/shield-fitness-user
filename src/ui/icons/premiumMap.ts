@@ -13,6 +13,7 @@ export const PREMIUM_ICON: Readonly<Record<string, IconName>> = {
   'me.intake': 'drop',
   'me.body': 'scales',
   'me.badges': 'medal',
+  'me.spectate': 'eye',
   'me.gym': 'buildings',
   'me.settings': 'gear',
   // Settings hub (group slugs)

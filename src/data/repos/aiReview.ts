@@ -12,7 +12,7 @@ import { readAbout } from './onboarding';
 import { latestBodyweight } from './badges';
 import { istDayKey } from '../../shared/dates';
 import { rowsToWeights, type MapRowTuple } from '../../shared/weights';
-import { bodyStatsText, goalsText, type AiProfile, DEFAULT_INCLUDE, DEFAULT_INTRO, type AiHistory, type AiInclude, type AiUnit } from '../../shared/aiReview';
+import { bodyStatsText, goalsText, type AiProfile, DEFAULT_INCLUDE, DEFAULT_INTRO, type AiHistory, type AiInclude, type AiUnit, weeklyReviewText } from '../../shared/aiReview';
 
 /** What is remembered between uses. The three personal options (name, bodyweight, body stats) are never remembered: off every time. */
 export interface AiPrefs {
@@ -105,4 +105,10 @@ export async function loadAiProfile(): Promise<AiProfile> {
     bodyweightKg: kg != null && kg > 0 ? kg : null,
     bodyStats: about ? bodyStatsText({ sex: about.sex, birthDate: about.birthDate, heightCm: about.heightCm, today }) : '',
   };
+}
+
+/** The 7-day text for the change prompt, in the units and detail the person last chose for AI review. */
+export async function loadWeeklyReview(labelOf: (muscleId: string) => string): Promise<string> {
+  const [history, prefs] = await Promise.all([loadAiHistory(labelOf), getAiPrefs()]);
+  return weeklyReviewText(history, istDayKey(Date.now()), prefs);
 }

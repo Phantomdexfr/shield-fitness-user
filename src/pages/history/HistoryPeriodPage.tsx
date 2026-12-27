@@ -12,6 +12,7 @@ import { addDays, isDayKey, type DayKey } from '../../shared/dates';
 import type { Routine } from '../../shared/routine';
 import type { Session } from '../../shared/session';
 import { useFeature } from '../../app/flags';
+import { viewingId } from '../../data/local';
 import { goBack } from '../../app/navBack';
 import { AiReviewSheet } from '../aiReview/AiReviewSheet';
 import { dayLabel, monthLabel, weekLabel } from './dayText';
@@ -29,7 +30,7 @@ export default function HistoryPeriodPage() {
 function Period({ kind, at }: { kind: 'month' | 'week' | 'day'; at: string }) {
   const [, navigate] = useLocation();
   const { load, read, weekStart, view, bodyKg, grades } = useHistoryData();
-  const aiOn = useFeature('ai_review_export');
+  const aiOn = useFeature('ai_review_export') && !viewingId();
   const atlasOn = useFeature('holo_atlas');
   const [ai, setAi] = useState(false);
   const [routine, setRoutine] = useState<Routine | null>(null);

@@ -1,0 +1,268 @@
+{
+ "about": "contract/spectate.md section 5. Only these fields are sent. \"?\" = optional. \"T[]\" = list. \"map:T\" = object with any keys and values of type T. Keys named note/notes are dropped at any depth.",
+ "schema": 1,
+ "never": [
+  "photos",
+  "note",
+  "notes",
+  "outbox",
+  "kv",
+  "meta",
+  "login",
+  "gym connection",
+  "tokens",
+  "keys",
+  "device settings"
+ ],
+ "collections": {
+  "profile": "Profile",
+  "settings": "Settings",
+  "routines": "Routine",
+  "customExercises": "CustomExercise",
+  "exerciseChoices": "ExerciseChoice",
+  "marks": "Mark",
+  "goals": "Goal",
+  "planState": "PlanState",
+  "dayLinks": "DayLinks",
+  "sessions": "Session",
+  "bodyStats": "BodyStat",
+  "intake": "Intake"
+ },
+ "types": {
+  "Profile": {
+   "name": "string",
+   "units": "string",
+   "heightCm?": "number",
+   "heightUnit?": "string",
+   "level?": "string",
+   "birthYear?": "string",
+   "birthDate?": "string",
+   "sex?": "string",
+   "confirmedSets?": "string[]"
+  },
+  "Settings": {
+   "schedule?": "ScheduleSettings",
+   "phase?": "PhasePrefs",
+   "trim?": "TrimPrefs",
+   "trimMinutes?": "number",
+   "trimMarks?": "map:string",
+   "cardioPlan?": "CardioPlan"
+  },
+  "ScheduleSettings": {
+   "hints": "boolean",
+   "missed": "string",
+   "weekStart": "string",
+   "setsPct": "number",
+   "loadPct": "number"
+  },
+  "PhasePrefs": {
+   "cutSetsPct": "number",
+   "cutLoadPct": "number",
+   "deloadWeeks": "number",
+   "cutCardio": "boolean",
+   "cutRampWeeks": "number",
+   "minSets": "number",
+   "keepMain": "boolean"
+  },
+  "TrimPrefs": {
+   "signals": "map:boolean",
+   "enough": "number",
+   "few": "number"
+  },
+  "CardioPlan": {
+   "on": "boolean",
+   "minutes": "number",
+   "ref": "ItemRef",
+   "finisher": "boolean",
+   "restDays": "boolean",
+   "weekdays": "number[]",
+   "extraDays": "number[]",
+   "inBudget": "boolean",
+   "ramp": "CardioRamp"
+  },
+  "CardioRamp": {
+   "on": "boolean",
+   "stepMin": "number",
+   "capMin": "number",
+   "fromDay?": "string"
+  },
+  "ItemRef": {
+   "kind": "string",
+   "slug?": "string",
+   "id?": "string"
+  },
+  "Routine": {
+   "id": "string",
+   "name": "string",
+   "source": "string",
+   "daysPerWeek": "number",
+   "weekdays": "number[]",
+   "splitStyle": "string",
+   "days": "RoutineDay[]",
+   "active": "boolean",
+   "archived?": "boolean",
+   "followed?": "boolean",
+   "schedule?": "Schedule",
+   "scheduleMeta?": "ScheduleMeta"
+  },
+  "RoutineDay": {
+   "id": "string",
+   "name": "string",
+   "targetMuscles": "string[]",
+   "items": "RoutineItem[]"
+  },
+  "RoutineItem": {
+   "ref": "ItemRef",
+   "sets": "number",
+   "repMin": "number",
+   "repMax": "number",
+   "restSec": "number",
+   "tag?": "string",
+   "supersetGroup?": "string",
+   "variation?": "string",
+   "setup?": "Setup"
+  },
+  "Setup": "map:string|number|boolean|string[]",
+  "Schedule": {
+   "mode": "string",
+   "weekdays?": "number[]",
+   "pattern?": "string[]",
+   "startDate?": "string",
+   "n?": "number",
+   "maxPerWeek?": "number",
+   "minRestDays?": "number",
+   "weekA?": "Schedule",
+   "weekB?": "Schedule"
+  },
+  "ScheduleMeta": {
+   "anchorDate?": "string",
+   "deloadWeeks": "string[]",
+   "savedOn?": "string",
+   "phase?": "PhaseRun",
+   "phaseLog?": "PhaseRun[]"
+  },
+  "PhaseRun": {
+   "id": "string",
+   "kind": "string",
+   "startDay": "string",
+   "endDay?": "string",
+   "stoppedOn?": "string"
+  },
+  "CustomExercise": {
+   "id": "string",
+   "name": "string",
+   "slug": "string",
+   "kind": "string",
+   "machineSlug": "string|null",
+   "muscles": "CustomMuscle[]",
+   "repMin": "number",
+   "repMax": "number",
+   "youtubeUrl?": "string",
+   "patternId?": "string",
+   "param?": "string"
+  },
+  "CustomMuscle": {
+   "id": "string",
+   "role": "string",
+   "emphasis": "string|number"
+  },
+  "ExerciseChoice": {
+   "slug": "string",
+   "favourite": "boolean",
+   "hidden": "boolean"
+  },
+  "Mark": {
+   "muscle": "string",
+   "kind": "string"
+  },
+  "Goal": {
+   "id": "string",
+   "kind": "string",
+   "title?": "string",
+   "target": "number",
+   "start": "number",
+   "startDay": "string",
+   "deadline?": "string",
+   "slug?": "string",
+   "achievedOn?": "string"
+  },
+  "PlanState": {
+   "routineId": "string",
+   "pointer": "number",
+   "overrides": "map:string",
+   "dayPicks": "map:string",
+   "decided": "string[]",
+   "hintDone": "string[]",
+   "welcomeDone?": "string"
+  },
+  "DayLinks": {
+   "groups": "DayGroup[]",
+   "no": "string[]"
+  },
+  "DayGroup": {
+   "id": "string",
+   "members": "string[]"
+  },
+  "Session": {
+   "id": "string",
+   "startedAt": "string",
+   "endedAt?": "string",
+   "routineId?": "string",
+   "dayId?": "string",
+   "dayName?": "string",
+   "cardioOnly?": "boolean",
+   "phase?": "SessionPhase",
+   "items": "SessionItem[]"
+  },
+  "SessionPhase": {
+   "kind": "string",
+   "runId": "string|null",
+   "week": "number",
+   "loadPct?": "number"
+  },
+  "SessionItem": {
+   "ref": "ItemRef",
+   "variation?": "string",
+   "setup?": "Setup",
+   "status": "string",
+   "skipReason?": "string",
+   "sets": "SetLog[]",
+   "order": "number",
+   "plan?": "ItemPlan",
+   "planFull?": "ItemPlan",
+   "supersetGroup?": "string",
+   "cardioMin?": "number"
+  },
+  "ItemPlan": {
+   "sets": "number",
+   "repMin": "number",
+   "repMax": "number",
+   "restSec": "number"
+  },
+  "SetLog": {
+   "weightKg": "number|null",
+   "reps": "number|null",
+   "seconds?": "number",
+   "rpe?": "number",
+   "tag": "string",
+   "doneAt": "string",
+   "distanceM?": "number",
+   "incline?": "number",
+   "calories?": "number",
+   "restSec?": "number"
+  },
+  "BodyStat": {
+   "day": "string",
+   "kg?": "number|null",
+   "fat?": "number|null",
+   "cm?": "map:number"
+  },
+  "Intake": {
+   "id": "string",
+   "kind": "string",
+   "amount": "number",
+   "day": "string",
+   "at": "number"
+  }
+ }
+}

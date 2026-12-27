@@ -4,6 +4,7 @@ import { t, type StringKey } from '../../i18n';
 import { loadLabData, machinePhotos, type LabData } from '../../data/repos/lab';
 import { istDayKey } from '../../shared/dates';
 import { useFeature } from '../../app/flags';
+import { viewingId } from '../../data/local';
 import { Badge, Button, Collapsible, EmptyState, PhotoFrame, Segmented, Select, Sheet, Toggle, Row } from '../../ui/components';
 import { FALLBACK, parentOf, tierOf, viewsOf, type View } from '../../ui/body';
 import { activeFilterCount, filterChoices, labList, machineFinder, surpriseMe, type LabFilters, type Ranked } from './labData';
@@ -184,7 +185,8 @@ export interface LabPanelProps {
 
 /** The exercise list for one muscle: note, whole-group, surprise me, filters, three sections, machine finder. */
 export function LabPanel({ data, muscle, view, onPickMuscle, onShowView }: LabPanelProps) {
-  const why = useFeature('why_chips');
+  const viewing = !!viewingId(); // Phase 204: the reasons speak to the person themself
+  const why = useFeature('why_chips') && !viewing;
   const [filters, setFilters] = useState<LabFilters>({});
   const [limit, setLimit] = useState(PAGE);
   const [taps, setTaps] = useState(0);
@@ -245,7 +247,7 @@ export function LabPanel({ data, muscle, view, onPickMuscle, onShowView }: LabPa
         <EmptyState
           icon="info"
           title={filtered ? t('lab.empty.title') : tierOf(muscle) === 'list' ? t('lab.empty.list.title') : t('lab.empty.none.title')}
-          hint={filtered ? t('lab.empty.hint') : t('lab.empty.none.hint')}
+          hint={filtered ? t('lab.empty.hint') : viewing ? undefined : t('lab.empty.none.hint')}
           actionLabel={filtered ? t('lab.filters.clear') : undefined}
           onAction={filtered ? () => setFilters({}) : undefined}
         />

@@ -6,6 +6,7 @@ import { Badge, Button, Card, Chip, Collapsible, Sheet } from '../../ui/componen
 import { weekdayOfKey } from '../../shared/dates';
 import { cycleTiles, restShift, toggleDeloadWeek, weekCells, type WeekCell } from '../../shared/schedule';
 import { saveSchedule } from '../../data/repos/schedule';
+import { viewingId } from '../../data/local';
 import type { Routine } from '../../shared/routine';
 import { PastDays } from './PastDays';
 import type { PlanData } from './usePlan';
@@ -21,6 +22,7 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
   const [err, setErr] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
   const { input } = plan;
+  const viewing = !!viewingId(); // Phase 203: the week is shown, not edited
   if (routine.days.length === 0) return null;
   const s = input.schedule;
 
@@ -98,12 +100,13 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
         <ul class="sf-wk__strip">
           {cells.map((c) => {
             const sym = isDone(c) ? '✓' : c.kind === 'T' && c.dayIndex !== undefined ? String(c.dayIndex + 1) : c.kind === 'open' || c.kind === 'none' ? '-' : c.kind;
+            const Cell = viewing ? 'div' : 'button';
             return (
               <li key={c.date} class="sf-wk__li">
-                <button type="button" class={`sf-wk__cell${c.today ? ' sf-wk__cell--today' : ''}${c.kind === 'T' ? ' sf-wk__cell--train' : ''}${isDone(c) ? ' sf-wk__cell--done' : ''}`} aria-label={`${dayLabel(c.date)}${c.today ? ` · ${t('sc.today.mark')}` : ''} ${isDone(c) ? t('sc.done.name') : kindText(c)}`.trim()} onClick={() => setPicked(c)}>
+                <Cell {...(viewing ? { role: 'img' } : { type: 'button' as const, onClick: () => setPicked(c) })} class={`sf-wk__cell${c.today ? ' sf-wk__cell--today' : ''}${c.kind === 'T' ? ' sf-wk__cell--train' : ''}${isDone(c) ? ' sf-wk__cell--done' : ''}`} aria-label={`${dayLabel(c.date)}${c.today ? ` · ${t('sc.today.mark')}` : ''} ${isDone(c) ? t('sc.done.name') : kindText(c)}`.trim()}>
                   <span class="sf-wk__wd">{t(`rb.wd.${weekdayOfKey(c.date)}` as StringKey)}</span>
                   <span class="sf-wk__sym">{sym}</span>
-                </button>
+                </Cell>
               </li>
             );
           })}
@@ -113,7 +116,7 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
         <ul class="sf-rt__list">
           {cells.map((c) => (
             <li key={c.date}>
-              <Card class="sf-sc__cell" onPress={() => setPicked(c)}>
+              <Card class="sf-sc__cell" onPress={viewing ? undefined : () => setPicked(c)}>
                 <span class="sf-sc__date">{dayLabel(c.date)}{c.today ? ` · ${t('sc.today.mark')}` : ''}</span>
                 <span class="sf-sc__what">{kindText(c)}{missed(c) ? ` · ${t('sc.missed.mark')}` : ''}</span>
                 {c.deload && <Badge>{t('sc.deload.chip')}</Badge>}
@@ -122,7 +125,7 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
           ))}
         </ul>
       )}
-      {strip ? (
+      {viewing ? null : strip ? (
         <Collapsible id="week-options" title={t('ux.details')}>
       <div class="sf-rt__row">
         <Button variant="secondary" onPress={() => navigate(`/routine/${routine.id}/schedule`)}>{s ? t('sc.row') : t('sc.plan')}</Button>
@@ -135,7 +138,7 @@ export function WeekView({ routine, plan, onRoutine, strip, bare }: { routine: R
         {s && <Button variant="secondary" onPress={() => void toggleDeload()}>{deloadNow ? t('sc.deload.unmark') : t('sc.deload.mark')}</Button>}
       </div>
       )}
-      {s && <Button variant="secondary" onPress={() => setPastOpen(true)}>{t('past.open')}</Button>}
+      {s && !viewing && <Button variant="secondary" onPress={() => setPastOpen(true)}>{t('past.open')}</Button>}
       <PastDays routine={routine} plan={plan} open={pastOpen} onClose={() => setPastOpen(false)} />
       {err && <p class="sf-rt__err" role="alert">{t('sc.err.save')}</p>}
 

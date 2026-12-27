@@ -8,6 +8,7 @@ import { GLASS_ML, PROTEIN_FACTORS, QUICK_PROTEIN, WATER_TARGET_ML, dayTotal, gl
 import { useFeature } from '../../app/flags';
 import { addIntake, loadIntake, removeIntake, writeFactor, type IntakeData } from '../../data/repos/intake';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: IntakeData };
 type Span = '7' | '30';
@@ -18,6 +19,7 @@ const undoText = (kind: string, amount: number): string => (kind === 'water' ? t
 export default function IntakePage() {
   const [, navigate] = useLocation();
   const scanOn = useFeature('barcode_scan');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [span, setSpan] = useState<Span>('7');
   const read = () => {
@@ -58,11 +60,15 @@ export default function IntakePage() {
             {target !== null && <p class="sf-rt__meta">{t('intake.protein.how', { kg: String(kg), f: String(factor) })}</p>}
           </div>
         </div>
-        {target === null && <><p class="sf-rt__meta">{t('intake.protein.need')}</p><Row href="/progress/body" label={t('prog.links.body')} /></>}
-        <div class="sf-pg__quick" role="group" aria-label={t('intake.protein.quick')}>
-          {QUICK_PROTEIN.map((g) => <Button key={g} variant="secondary" onPress={() => add('protein', g)}>{`+${g} g`}</Button>)}
-        </div>
-        <Segmented label={t('intake.factor')} value={String(factor)} onChange={(v) => { writeFactor(Number(v)).then(read, read); }} options={PROTEIN_FACTORS.map((f) => ({ value: String(f), label: `${f} g/kg` }))} />
+        {target === null && !viewing && <><p class="sf-rt__meta">{t('intake.protein.need')}</p><Row href="/progress/body" label={t('prog.links.body')} /></>}
+        {!viewing && (
+          <>
+            <div class="sf-pg__quick" role="group" aria-label={t('intake.protein.quick')}>
+              {QUICK_PROTEIN.map((g) => <Button key={g} variant="secondary" onPress={() => add('protein', g)}>{`+${g} g`}</Button>)}
+            </div>
+            <Segmented label={t('intake.factor')} value={String(factor)} onChange={(v) => { writeFactor(Number(v)).then(read, read); }} options={PROTEIN_FACTORS.map((f) => ({ value: String(f), label: `${f} g/kg` }))} />
+          </>
+        )}
       </Card>
 
       <Card as="section" class="sf-pg__card">
@@ -74,11 +80,11 @@ export default function IntakePage() {
             <p class="sf-rt__meta">{t('intake.water.ml', { ml: water, pct: Math.round(share(water, WATER_TARGET_ML) * 100) })}</p>
           </div>
         </div>
-        <Button variant="secondary" onPress={() => add('water', GLASS_ML)}>{t('intake.water.add', { ml: GLASS_ML })}</Button>
+        {!viewing && <Button variant="secondary" onPress={() => add('water', GLASS_ML)}>{t('intake.water.add', { ml: GLASS_ML })}</Button>}
       </Card>
 
-      {scanOn && <Button variant="secondary" onPress={() => navigate('/intake/scan')}>{t('intake.scan.link')}</Button>}
-      {last && <Button variant="secondary" onPress={undo}>{undoText(last.kind, last.amount)}</Button>}
+      {scanOn && !viewing && <Button variant="secondary" onPress={() => navigate('/intake/scan')}>{t('intake.scan.link')}</Button>}
+      {last && !viewing && <Button variant="secondary" onPress={undo}>{undoText(last.kind, last.amount)}</Button>}
 
       <Segmented label={t('intake.span')} value={span} onChange={setSpan} options={[{ value: '7', label: t('intake.span.7') }, { value: '30', label: t('intake.span.30') }]} />
       <BarChart title={t('intake.chart.protein')} data={bars('protein')} unit="g" {...(target !== null ? { target } : {})} emptyText={t('intake.chart.empty')} />

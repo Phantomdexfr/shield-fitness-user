@@ -5,7 +5,8 @@ import { secretFromLink } from '../../shared/planShare/secret';
 
 /** Camera scan with jsqr (iOS Safari has no BarcodeDetector). Starts only after the tap; stops the camera on close or on a read. */
 /** Plan sharing passes `onSecret`; the gym connection passes `onText` (the raw QR text, checked by the caller). */
-export function Scanner({ onSecret, onText, onClose }: { onSecret?: (secret: Uint8Array) => void; onText?: (text: string) => void; onClose: () => void }) {
+/** `dense` asks for more pixels, for a long code (a whole plan); `messages` replaces the camera errors (Phase 193). */
+export function Scanner({ onSecret, onText, onClose, dense, messages }: { onSecret?: (secret: Uint8Array) => void; onText?: (text: string) => void; onClose: () => void; dense?: boolean; messages?: { nocam: string; denied: string } }) {
   const video = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -14,11 +15,11 @@ export function Scanner({ onSecret, onText, onClose }: { onSecret?: (secret: Uin
     let stream: MediaStream | null = null;
     let timer = 0;
     (async () => {
-      if (!navigator.mediaDevices?.getUserMedia) return setErr(t('ps.scan.nocam'));
+      if (!navigator.mediaDevices?.getUserMedia) return setErr(messages?.nocam ?? t('ps.scan.nocam'));
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', ...(dense && { width: { ideal: 1280 } }) }, audio: false });
       } catch {
-        return setErr(t('ps.scan.denied'));
+        return setErr(messages?.denied ?? t('ps.scan.denied'));
       }
       if (stop) return stream.getTracks().forEach((tr) => tr.stop());
       const v = video.current;
@@ -30,7 +31,7 @@ export function Scanner({ onSecret, onText, onClose }: { onSecret?: (secret: Uin
       const tick = () => {
         if (stop) return;
         if (v.videoWidth > 0) {
-          const w = Math.min(480, v.videoWidth);
+          const w = Math.min(dense ? 1024 : 480, v.videoWidth);
           const h = Math.round((v.videoHeight / v.videoWidth) * w);
           canvas.width = w;
           canvas.height = h;

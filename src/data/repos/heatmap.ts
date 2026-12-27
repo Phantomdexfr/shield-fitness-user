@@ -50,9 +50,13 @@ function momentOf(sets: ReadonlyArray<{ tag?: string; doneAt?: string }>, starte
 
 /** All logged work. A session still open counts (its sets are real work); items with no working set are left out. */
 export async function loadHeatData(): Promise<HeatData> {
-  const [sessions, custom, shiftAll, rawSetup, { muscles }] = await Promise.all([
-    listSessions(),
-    listCustomExercises().catch(() => []),
+  const [sessions, custom] = await Promise.all([listSessions(), listCustomExercises().catch(() => [])]);
+  return heatFrom(sessions, custom);
+}
+
+/** The same for any set of sessions and the custom exercises they name (Compare reads a followed person's). */
+export async function heatFrom(sessions: Awaited<ReturnType<typeof listSessions>>, custom: Awaited<ReturnType<typeof listCustomExercises>>): Promise<HeatData> {
+  const [shiftAll, rawSetup, { muscles }] = await Promise.all([
     getVariationShift().catch(() => ({})),
     getSetupOptions().catch(() => null),
     getMuscles(),

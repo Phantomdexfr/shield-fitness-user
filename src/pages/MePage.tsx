@@ -3,7 +3,9 @@ import { Link } from 'wouter-preact';
 import { t, type StringKey } from '../i18n';
 import { Icon, PageIcon, type IconName } from '../ui/components';
 import { useUx } from '../ui/useUx';
+import { viewingId } from '../data/local';
 import { resolveFeature } from '../app/flags';
+import { spectateAvailable } from '../data/relay/spectateClient';
 import { Crest } from './badges/Crest';
 import { loadMeProfile, type MeProfile } from '../data/repos/meProfile';
 import { friendlyDay } from '../shared/dates';
@@ -31,9 +33,13 @@ export const ME_LINKS: readonly MeLink[] = [
   { to: '/progress/body', key: 'me.body', icon: 'person-simple', feature: 'body_stats' },
   { to: '/intake', key: 'me.intake', icon: 'plus', feature: 'intake' },
   { to: '/profile/muscles', key: 'me.badges', icon: 'user-circle', feature: 'muscle_badges' },
+  { to: '/spectate', key: 'me.spectate', icon: 'user-circle', feature: 'spectate' },
   { to: '/gym', key: 'me.gym', icon: 'user-circle', feature: null, anyOf: ['membership', 'attendance_qr', 'inbox', 'requests'] },
   { to: '/settings', key: 'me.settings', icon: 'info', feature: null },
 ];
+
+/** Phase 204: the rows a view shows. The others edit, share or reach a gym. */
+const VIEW_LINKS: ReadonlySet<string> = new Set(['/history', '/progress', '/progress/records', '/progress/recap', '/goals', '/progress/body', '/intake', '/profile/muscles']);
 
 /** Premium layout: the list is cut into three groups where these rows start (no labels, just space between groups). */
 const GROUP_STARTS: ReadonlySet<string> = new Set(['/goals', '/gym']);
@@ -98,7 +104,9 @@ function ProfileHeader() {
 
 export default function MePage() {
   const premium = useUx('layout') === 'premium';
-  const shown = ME_LINKS.filter((l) => (l.anyOf ? l.anyOf.some((k) => resolveFeature(k)) : l.feature === null || resolveFeature(l.feature)));
+  // Spectate is Premium only and needs the build's server.
+  const viewing = !!viewingId();
+  const shown = ME_LINKS.filter((l) => (!viewing || VIEW_LINKS.has(l.to)) && (l.to !== '/spectate' || (premium && spectateAvailable())) && (l.anyOf ? l.anyOf.some((k) => resolveFeature(k)) : l.feature === null || resolveFeature(l.feature)));
   const item = (l: MeLink) => (
     <li key={l.to}>
       <Link href={l.to} class="sf-st__group">

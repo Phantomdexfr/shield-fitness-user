@@ -1,6 +1,7 @@
 // Phase 96: Interface style prefs. One device row `appearance:ux` (in the backup FILE with the other prefs, never in the cloud backup)
 // plus a one-line localStorage mirror so index.html can set the root attributes before first paint ([A] 96-1).
 import { prefsRepo } from '../local';
+import { assertOwnData } from '../local/view';
 import { UX_MIRROR_KEY, UX_ROW, fromMirror, parseSwitches, toMirror, toRow, withMaster, withSwitch, type UxKey, type UxMaster, type UxSwitches } from '../../shared/ux';
 
 const listeners = new Set<(s: UxSwitches) => void>();
@@ -43,6 +44,7 @@ export function syncMirror(s: UxSwitches): void {
 }
 
 async function save(next: UxSwitches): Promise<UxSwitches> {
+  assertOwnData();
   writeMirror(next);
   try {
     await prefsRepo.put({ client_id: UX_ROW, value: toRow(next) } as never);

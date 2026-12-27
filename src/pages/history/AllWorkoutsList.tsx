@@ -9,6 +9,7 @@ import { dayOfSession, filterWorkouts, finishedSessions, pageOf, routineChoices,
 import { refId, type Session } from '../../shared/session';
 import type { DayKey } from '../../shared/dates';
 import { useFeature } from '../../app/flags';
+import { viewingId } from '../../data/local';
 import { RangeSheet } from '../aiReview/RangeSheet';
 import { AiReviewSheet } from '../aiReview/AiReviewSheet';
 import { dateLabel } from './dayText';
@@ -25,7 +26,7 @@ export function AllWorkoutsList({ sessions, bodyKg }: { sessions: Session[]; bod
   const [names, setNames] = useState<HistoryNames | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draft, setDraft] = useState<WorkoutFilter>(filter);
-  const aiOn = useFeature('ai_review_export');
+  const aiOn = useFeature('ai_review_export') && !viewingId();
   const [rangeOpen, setRangeOpen] = useState(false);
   const [aiRange, setAiRange] = useState<{ from: DayKey; to: DayKey } | null>(null);
   useEffect(() => { void loadHistoryNames().then(setNames); }, []);

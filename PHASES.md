@@ -1017,6 +1017,87 @@ Spec: `docs/MILESTONE_18_PLAN.md`. Premium only. Planned 2026-12-25, nothing bui
 ## Phase 184 — GATE: release 1.9.0 [G]
 **Goal:** Ship Milestone 18. **In:** Typecheck, M18 and guard tests, symmetry report against the baseline, owner checklist, version in package.json and both spots in package-lock.json. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 184. **Owner check:** Run the checklist on your phone.
 
+# Milestone 19: Bring your own AI (Phases 185-195)
+
+Spec: `docs/MILESTONE_19_PLAN.md`. Planned 2026-12-26, nothing built.
+
+**STRICT UI RULE (binding): every UI change must be decluttered and symmetrical everywhere, as in Milestone 18. Follow plan section 2a; a phase with a screen change is not DONE without that check.**
+
+## Phase 185 — Freeze the plan code and screens [D]
+**Goal:** Freeze the plan code and screens. **In:** Exact SFAI1 grammar, prompt wording, screens, undo storage, sample codes. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 185. **UI:** plan section 2a applies, strictly. **Owner check:** Approve the mockups and prompt wording.
+
+## Phase 186 — Machine switches and modes [E]
+**Goal:** Machine switches and modes. **In:** Plan 3.3. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 186. **UI:** plan section 2a applies, strictly. **Owner check:** Switch machines off; Library is unchanged.
+
+## Phase 187 — Prompt builder [E]
+**Goal:** Prompt builder. **In:** Plan 3.2, 3.8, 3.9, pure rules only. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 187. **Owner check:** Nothing to check.
+
+## Phase 188 — Build with AI screen [E]
+**Goal:** Build with AI screen. **In:** Plan 3.1 up to Copy prompt. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 188. **UI:** plan section 2a applies, strictly. **Owner check:** Paste into a chatbot; does it ask questions and return the code?
+
+## Phase 189 — Read and check the code [E]
+**Goal:** Read and check the code. **In:** Plan 3.4, 3.5, pure rules only. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 189. **Owner check:** Nothing to check.
+
+## Phase 190 — Paste, preview, add routine [E]
+**Goal:** Paste, preview, add routine. **In:** Plan 3.1, 3.5, custom exercises. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 190. **UI:** plan section 2a applies, strictly. **Owner check:** Import a real chatbot plan.
+
+## Phase 191 — Muscle map preview [E]
+**Goal:** Muscle map preview. **In:** Plan section 4, map. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 191. **UI:** plan section 2a applies, strictly. **Owner check:** Custom exercises light the right muscles.
+
+## Phase 192 — Change a routine and undo [E]
+**Goal:** Change a routine and undo. **In:** Plan 3.7. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 192. **UI:** plan section 2a applies, strictly. **Owner check:** Change a routine, then undo.
+
+## Phase 193 — QR input [E]
+**Goal:** QR input. **In:** Plan 3.6. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 193. **UI:** plan section 2a applies, strictly. **Owner check:** Scan a QR holding a sample code.
+
+## Phase 194 — Gym photo and weekly coach [E]
+**Goal:** Gym photo and weekly coach. **In:** Plan section 4, the last two. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 194. **UI:** plan section 2a applies, strictly. **Owner check:** Try both with a chatbot.
+
+## Phase 195 — GATE: release 1.10.0 [G]
+**Goal:** GATE: release 1.10.0. **In:** Typecheck, symmetry report for all M19 screens, M19 and guard tests (the 1.9.0 version guard must allow later versions), owner checklist, version in package.json and both spots in package-lock.json. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 195. **UI:** plan section 2a applies, strictly. **Owner check:** Run the checklist on your phone.
+
+# Milestone 20: Spectate and compare (Phases 196-207)
+
+Spec: `docs/MILESTONE_20_PLAN.md`. Planned 2026-12-27, nothing built. Starts after Phase 195 (owner 2026-12-27: not a blocker; both gates run after this milestone).
+
+**STRICT UI RULE (binding): every UI change must be decluttered and symmetrical everywhere (plan section 2a); a screen phase is not DONE without that check.**
+
+## Phase 196 — Freeze contract and layouts [D]
+**Goal:** Freeze contract and layouts. **In:** Plan section 3; `contract/spectate.md`, feature key `spectate`, version 1.2.0, the same bytes in both zips. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 196. **UI:** plan section 2a applies, strictly. **Owner check:** Approve the mockups and what is visible.
+
+## Phase 197 — Server (ADMIN zip) [E]
+**Goal:** Server (ADMIN zip). **In:** `docs/handoff/M20_SERVER.md`. Not built in this zip. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 197. **Owner check:** Deploy the functions.
+
+## Phase 198 — Feed, encryption and privacy filter [E]
+**Goal:** Feed, encryption and privacy filter. **In:** Plan 3.2, 3.3, pure rules only. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 198. **Owner check:** Nothing to check.
+
+## Phase 199 — Invite QR and join [E]
+**Goal:** Invite QR and join. **In:** Plan 3.2, 3.6 invite wording. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 199. **UI:** plan section 2a applies, strictly. **Owner check:** Scan an invite on a second phone.
+
+## Phase 200 — Sharer publishing [E]
+**Goal:** Sharer publishing. **In:** Plan 3.4. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 200. **UI:** plan section 2a applies, strictly. **Owner check:** Log a set with a spectator joined.
+
+## Phase 201 — Spectator store and sync [E]
+**Goal:** Spectator store and sync. **In:** Plan 3.4, 3.5, 3.6. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 201. **UI:** plan section 2a applies, strictly. **Owner check:** Your own data is unchanged.
+
+## Phase 202 — Mine / theirs switch, view-only [E]
+**Goal:** Mine / theirs switch, view-only. **In:** Plan 3.5. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 202. **UI:** plan section 2a applies, strictly. **Owner check:** Try to change something of theirs.
+
+## Phase 203 — View screens A [E]
+**Goal:** View screens A. **In:** Today, routines, live workout, history. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 203. **UI:** plan section 2a applies, strictly. **Owner check:** Watch a workout live.
+
+## Phase 204 — View screens B [E]
+**Goal:** View screens B. **In:** Progress, body, heatmap, library, Me. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 204. **UI:** plan section 2a applies, strictly. **Owner check:** Compare with the sharer's phone.
+
+## Phase 205 — Manage and end links [E]
+**Goal:** Manage and end links. **In:** Plan 3.6; limit of 5. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 205. **UI:** plan section 2a applies, strictly. **Owner check:** Remove, rejoin, leave.
+
+## Phase 206 — Compare [E]
+**Goal:** Compare. **In:** Plan 3.7. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 206. **UI:** plan section 2a applies, strictly. **Owner check:** Compare two people.
+
+## Phase 207 — GATE: release 1.11.0 [G]
+**Goal:** GATE: release 1.11.0. **In:** Typecheck, M20 and guard tests (older version guards must allow later versions), symmetry report, two-phone checklist, version in package.json and both spots in package-lock.json. **Out:** anything outside the plan. **Key files / Verify:** plan section 6, row 207. **UI:** plan section 2a applies, strictly. **Owner check:** Run the checklist on two phones.
+
 ---
 ## LATER (flag exists, nothing built)
 Classes/PT booking, store, leaderboards, food log + calories, Kannada/Hindi, extra muscle detail (neck split, serratus on the map), exercise video hosting, share cards, wearables. **Parked:** native wrapper (Capacitor + SQLite) for Android and iOS, see `docs/RECOVERY_PLAN.md` section 12.

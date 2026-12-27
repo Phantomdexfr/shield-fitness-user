@@ -1,0 +1,11 @@
+/* `/compare/:id` (Phase 206). Two equal columns for the two people, centred; nothing is cut. */
+.sf-cmp__table { display: flex; flex-direction: column; gap: var(--sp-3); }
+.sf-cmp__head { font-size: var(--text-sm); }
+.sf-cmp__pair { display: flex; flex-direction: column; gap: var(--sp-1); }
+.sf-cmp__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); align-items: start; }
+.sf-cmp__actions { align-items: stretch; }
+.sf-cmp__col { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.sf-cmp__col .sf-body { width: 100%; }
+.sf-cmp__val { min-width: 0; text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sf-cmp__label { min-width: 0; text-align: center; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: break-word; }
+.sf-cmp__h { margin: var(--sp-2) 0 0; font-size: var(--text-md); }

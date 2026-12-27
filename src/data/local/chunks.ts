@@ -2,6 +2,7 @@
 // No network, no outbox: a restore must never queue rows to push (S6), and a build only reads.
 // The pure rules (keys, bytes, merge, plan) live in src/shared/chunks.ts. Mapping choices are [A-P75.1] in PHASE_STATUS.md.
 
+import { assertOwnData } from './view';
 import { getDb } from './db';
 import type { EntityStore, Row } from './types';
 import { exerciseRef } from '../../shared/sync';
@@ -170,6 +171,7 @@ export function sessionFromWire(head: Obj, sets: readonly Obj[], cardio: readonl
 
 /** Every local row (tombstones included) as wire rows, by chunk table. Followed gym programs, prefs and photos are never in a chunk (27.1). */
 export async function localWireRows(): Promise<{ rows: Partial<Record<ChunkTable, Obj[]>>; problems: BuildProblem[] }> {
+  assertOwnData();
   const db = await getDb();
   const rows: Partial<Record<ChunkTable, Obj[]>> = {};
   const problems: BuildProblem[] = [];

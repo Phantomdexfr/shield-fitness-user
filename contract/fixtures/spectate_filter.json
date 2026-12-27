@@ -1,0 +1,226 @@
+{
+ "about": "contract/spectate.md section 5. input = local records; parts = the objects each part must hold (before encoding).",
+ "since": "2026-12-01",
+ "input": {
+  "sessions": [
+   {
+    "id": "s1",
+    "startedAt": "2026-12-20T03:00:00.000Z",
+    "endedAt": "2026-12-20T04:00:00.000Z",
+    "items": [
+     {
+      "ref": {
+       "kind": "lib",
+       "slug": "bench-press"
+      },
+      "status": "done",
+      "order": 0,
+      "sets": [
+       {
+        "weightKg": 60,
+        "reps": 8,
+        "tag": "normal",
+        "doneAt": "2026-12-20T03:30:00.000Z",
+        "notes": "private"
+       }
+      ],
+      "note": "private"
+     }
+    ],
+    "note": "private"
+   },
+   {
+    "id": "s0",
+    "startedAt": "2026-11-30T03:00:00.000Z",
+    "endedAt": "2026-11-30T04:00:00.000Z",
+    "items": [
+     {
+      "ref": {
+       "kind": "lib",
+       "slug": "bench-press"
+      },
+      "status": "done",
+      "order": 0,
+      "sets": [
+       {
+        "weightKg": 60,
+        "reps": 8,
+        "tag": "normal",
+        "doneAt": "2026-12-20T03:30:00.000Z"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "startedAt": "2026-11-30T18:45:00.000Z",
+    "endedAt": "2026-11-30T19:30:00.000Z",
+    "items": [
+     {
+      "ref": {
+       "kind": "lib",
+       "slug": "bench-press"
+      },
+      "status": "done",
+      "order": 0,
+      "sets": [
+       {
+        "weightKg": 60,
+        "reps": 8,
+        "tag": "normal",
+        "doneAt": "2026-12-20T03:30:00.000Z"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "startedAt": "2026-12-27T03:00:00.000Z",
+    "items": [
+     {
+      "ref": {
+       "kind": "lib",
+       "slug": "bench-press"
+      },
+      "status": "done",
+      "order": 0,
+      "sets": [
+       {
+        "weightKg": 60,
+        "reps": 8,
+        "tag": "normal",
+        "doneAt": "2026-12-20T03:30:00.000Z"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "exerciseChoices": [
+   {
+    "slug": "squat",
+    "favourite": true,
+    "hidden": false,
+    "note": "private"
+   }
+  ],
+  "photos": [
+   {
+    "client_id": "p1",
+    "mime": "image/jpeg",
+    "data": "data:image/jpeg;base64,AAAA"
+   }
+  ],
+  "bodyStats": [
+   {
+    "day": "2026-11-30",
+    "kg": 81
+   },
+   {
+    "day": "2026-12-02",
+    "kg": 80,
+    "somethingNew": 1
+   }
+  ],
+  "gymConnection": {
+   "token": "secret"
+  }
+ },
+ "parts": {
+  "sessions:2026-12": {
+   "sessions": [
+    {
+     "id": "s1",
+     "startedAt": "2026-12-20T03:00:00.000Z",
+     "endedAt": "2026-12-20T04:00:00.000Z",
+     "items": [
+      {
+       "ref": {
+        "kind": "lib",
+        "slug": "bench-press"
+       },
+       "status": "done",
+       "order": 0,
+       "sets": [
+        {
+         "weightKg": 60,
+         "reps": 8,
+         "tag": "normal",
+         "doneAt": "2026-12-20T03:30:00.000Z"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "startedAt": "2026-11-30T18:45:00.000Z",
+     "endedAt": "2026-11-30T19:30:00.000Z",
+     "items": [
+      {
+       "ref": {
+        "kind": "lib",
+        "slug": "bench-press"
+       },
+       "status": "done",
+       "order": 0,
+       "sets": [
+        {
+         "weightKg": 60,
+         "reps": 8,
+         "tag": "normal",
+         "doneAt": "2026-12-20T03:30:00.000Z"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "live": {
+   "sessions": [
+    {
+     "id": "s3",
+     "startedAt": "2026-12-27T03:00:00.000Z",
+     "items": [
+      {
+       "ref": {
+        "kind": "lib",
+        "slug": "bench-press"
+       },
+       "status": "done",
+       "order": 0,
+       "sets": [
+        {
+         "weightKg": 60,
+         "reps": 8,
+         "tag": "normal",
+         "doneAt": "2026-12-20T03:30:00.000Z"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "body:2026-12": {
+   "bodyStats": [
+    {
+     "day": "2026-12-02",
+     "kg": 80
+    }
+   ]
+  },
+  "plan": {
+   "exerciseChoices": [
+    {
+     "slug": "squat",
+     "favourite": true,
+     "hidden": false
+    }
+   ]
+  }
+ }
+}

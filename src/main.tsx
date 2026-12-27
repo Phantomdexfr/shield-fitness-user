@@ -3,6 +3,7 @@ import './ui/styles/index.css';
 import { detectInstallState } from './pwa/installGate';
 import { installNavIndex } from './app/navBack';
 import { captureInstallPrompt, readInstallEnv } from './pwa/prompt';
+import { takeSwitched, viewingId } from './data/local/view';
 
 const root = document.getElementById('app')!;
 captureInstallPrompt();
@@ -32,15 +33,33 @@ if (state === 'installed') {
   // Phase 149: the opening animation plays over the empty #splash overlay while the app loads behind it (Classic: the player just removes the overlay).
   // Phase 176: it waits (500 ms at most) for the appearance settings, so the app's Motion = Reduced is on the page before the player decides.
   const appearance = import('./app/appearance').then((m) => m.loadAppearance()).catch(() => undefined);
-  void Promise.all([import('./ui/splash/player'), Promise.race([appearance, new Promise((done) => setTimeout(done, 500))])])
-    .then(([m]) => m.startSplash())
-    .catch(() => document.getElementById('splash')?.remove());
+  // Phase 202: no opening animation when the load is only the Mine / theirs switch.
+  const viewing = viewingId();
+  if (takeSwitched() || viewing) document.getElementById('splash')?.remove();
+  else
+    void Promise.all([import('./ui/splash/player'), Promise.race([appearance, new Promise((done) => setTimeout(done, 500))])])
+      .then(([m]) => m.startSplash())
+      .catch(() => document.getElementById('splash')?.remove());
   // The router, dataset and any gym client load only after this point.
-  // The cached gym policy (none in standalone). Reads the device only; no network.
-  void import('./data/repos/gymPolicy').then((m) => m.initGymPolicy()).then(() => import('./data/gym/link')).then((m) => m.initGymLink()).catch(() => undefined);
-  // Phase 78: a phone in free backup mode restarts its backup runtime. Standalone: reads one stored row and stops.
-  void import('./data/gym/freeBoot').then((m) => m.initFreeBackup()).catch(() => undefined);
-  void import('./app/Shell').then(({ Shell }) => {
+  // Phase 202: in a view nothing of the person's own runs (gym, backup, publishing): the database on screen is theirs.
+  if (!viewing) {
+    // The cached gym policy (none in standalone). Reads the device only; no network.
+    void import('./data/repos/gymPolicy').then((m) => m.initGymPolicy()).then(() => import('./data/gym/link')).then((m) => m.initGymLink()).catch(() => undefined);
+    // Phase 78: a phone in free backup mode restarts its backup runtime. Standalone: reads one stored row and stops.
+    void import('./data/gym/freeBoot').then((m) => m.initFreeBackup()).catch(() => undefined);
+    // Phase 200: sends the changes to spectators. With nobody invited it reads one stored row and sends nothing.
+    void import('./data/relay/spectateTriggers').then((m) => m.startSpectatePublishing()).catch(() => undefined);
+  }
+  // A view of someone who is no longer followed goes back to Mine before anything reads.
+  const ready = viewing
+    ? import('./data/repos/spectateView').then(async (m) => {
+        if (await m.canView(viewing).catch(() => false)) return true;
+        m.openView(null, import.meta.env.BASE_URL, true);
+        return false;
+      })
+    : Promise.resolve(true);
+  void Promise.all([import('./app/Shell'), ready]).then(([{ Shell }, ok]) => {
+    if (!ok) return;
     installNavIndex();
     render(<Shell base={import.meta.env.BASE_URL} isDev={import.meta.env.DEV} />, root);
   });

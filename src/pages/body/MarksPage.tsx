@@ -11,6 +11,7 @@ import { buildTaxonomy, type Taxonomy } from '../../shared/muscles';
 import { markOf, type MarkKind, type MuscleMark } from '../../shared/avoid';
 import { applyChoice, markChoices, markRecord, markRows } from './recoveryModel';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; marks: MuscleMark[]; tax: Taxonomy };
 
@@ -22,6 +23,7 @@ const choiceText = (c: MarkKind | 'clear'): string => (c === 'clear' ? t('mk.cle
 export default function MarksPage() {
   const [, navigate] = useLocation();
   const on = useFeature('injury_marks');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [sex, setSex] = useFigureSex();
   const [view, setView] = useState<View>('front');
@@ -71,7 +73,7 @@ export default function MarksPage() {
   return (
     <div class="sf-hm">
       {head}
-      <p class="sf-hm__note">{t('mk.intro')}</p>
+      {!viewing && <p class="sf-hm__note">{t('mk.intro')}</p>}
       <BodyPicker mode="marks" sex={sex} view={view} onSexChange={setSex} onViewChange={setView} onSelect={(id) => setPicked(id)} marks={record} />
 
       <div class="sf-hm__legend" role="group" aria-label={t('mk.legend.title')}>
@@ -82,7 +84,7 @@ export default function MarksPage() {
 
       <MuscleChips mode="marks" marks={record} onSelect={(id) => setPicked(id)} />
 
-      <Collapsible id="mk-list-title" title={t('mk.list.title')}>
+      <Collapsible id="mk-list-title" title={t('mk.list.title')} defaultOpen={viewing}>
         {rows.length === 0 ? (
           <p class="sf-hm__note">{t('mk.list.none')}</p>
         ) : (
@@ -94,7 +96,7 @@ export default function MarksPage() {
             ))}
           </ul>
         )}
-        <p class="sf-hm__note">{t('mk.respect')}</p>
+        {!viewing && <p class="sf-hm__note">{t('mk.respect')}</p>}
       </Collapsible>
 
       <Sheet open={picked !== null} onClose={() => setPicked(null)} title={picked ? name(picked) : ''}>
@@ -103,7 +105,7 @@ export default function MarksPage() {
             <p class="sf-hm__note">
               {own ? t('mk.sheet.own', { kind: kindText(own) }) : via && parent ? t('mk.sheet.via', { kind: kindText(via), parent: name(parent) }) : t('mk.sheet.none')}
             </p>
-            {markChoices(own).map((c) => (
+            {!viewing && markChoices(own).map((c) => (
               <Button key={c} variant={c === 'clear' ? 'secondary' : 'primary'} disabled={busy} onPress={() => void choose(c)}>{choiceText(c)}</Button>
             ))}
           </div>

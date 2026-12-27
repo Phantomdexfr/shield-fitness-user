@@ -4,13 +4,14 @@ import { useLocation } from 'wouter-preact';
 import { t, type StringKey } from '../../i18n';
 import { useFeature } from '../../app/flags';
 import { relayAvailable } from '../../data/relay/client';
-import { Button, Card, EmptyState, HeroCard, Icon, PullToRefresh, Sheet } from '../../ui/components';
+import { Button, Card, EmptyState, HeroCard, Icon, PullToRefresh, Row, RowGroup, Sheet } from '../../ui/components';
 import type { IconName } from '../../ui/components';
 import { BodyPicker, MUSCLE_IDS, isMuscle, viewsOf, type Emphasis, type MuscleId, type View } from '../../ui/body';
 import { useFigureSex } from '../../ui/body/useFigureSex';
 import { useUx } from '../../ui/useUx';
 import { currentOpen } from '../../data/repos/sessions';
 import { listCustom } from '../../data/repos/customExercises';
+import { viewingId } from '../../data/local';
 import { syncNow } from '../../data/repos/gymLink';
 import { SharePlanSheet } from '../share/SharePlanSheet';
 import { addDays, istDayKey, weekdayOfKey } from '../../shared/dates';
@@ -143,9 +144,10 @@ export default function TodayPage() {
   const [names, setNames] = useState<string[]>([]);
   const cardOn = useFeature('today_card');
   const schedOn = useFeature('rest_scheduler');
+  const viewing = !!viewingId(); // Phase 203: someone else's data is on screen, so nothing here starts or changes
   const hintsOn = useFeature('rest_suggestions');
-  const shareOn = useFeature('plan_share') && relayAvailable();
-  const quickOn = useFeature('quick_workout');
+  const shareOn = useFeature('plan_share') && relayAvailable() && !viewing;
+  const quickOn = useFeature('quick_workout') && !viewing;
   const [shareOpen, setShareOpen] = useState(false);
   const premium = useUx('layout') === 'premium';
   const [open, setOpen] = useState<Session | undefined>();
@@ -157,7 +159,7 @@ export default function TodayPage() {
     void currentOpen().then(setOpen, () => setOpen(undefined));
   }, []);
   // Pull to refresh (Phase 104): sync when connected (a standalone phone skips at once), then re-read the routine.
-  const refresh = () => Promise.allSettled([syncNow('manual'), read(), currentOpen().then(setOpen, () => setOpen(undefined))]);
+  const refresh = () => Promise.allSettled([viewing ? undefined : syncNow('manual'), read(), currentOpen().then(setOpen, () => setOpen(undefined))]);
 
   const routine = load.status === 'ready' ? load.routine : undefined;
   const plan = usePlan(routine);
@@ -182,9 +184,22 @@ export default function TodayPage() {
   if (load.status === 'error') return <section class="sf-page-body"><h1 class="sf-page-title">{t('page.today.title')}</h1><EmptyState icon="warning" title={t('sc.today.error')} actionLabel={t('rb.error.retry')} onAction={() => void read()} /></section>;
 
   const title = <h1 class="sf-page-title">{t('page.today.title')}</h1>;
-  const head = <div class="sf-today__head">{title}<SyncChip /></div>;
+  const head = <div class="sf-today__head">{title}{!viewing && <SyncChip />}</div>;
+  // Their workout in progress: the one thing to do in a view is to watch it.
+  const live = viewing && open && !open.endedAt ? open : undefined;
+  const liveLines = live && (
+    <>
+      <p class="sf-rt__name">{live.dayName ?? t('hs.free')}</p>
+      <p class="sf-rt__meta" role="status">{t('sp.view.live.sets', { n: live.items.reduce((n, i) => n + i.sets.length, 0) })}</p>
+    </>
+  );
+  const watch = live && <Button onPress={() => navigate(`/session/${live.id}`)}>{t('sp.view.watch')}</Button>;
   const quickGrid = (withShare: boolean) =>
-    premium ? (
+    viewing ? (
+      <RowGroup>
+        <Row label={t('ux.historyQuick')} href="/history" />
+      </RowGroup>
+    ) : premium ? (
       <div class="sf-rt__block">
         <h2 class="sf-sec__label">{t('ux.quick')}</h2>
         <div class="sf-qtiles">
@@ -211,13 +226,13 @@ export default function TodayPage() {
       {title}
       <div class="sf-today__top">
         <span class="sf-today__date">{dateLabel(plan.today)}</span>
-        <SyncChip />
+        {!viewing && <SyncChip />}
       </div>
     </>
   );
 
   if (!routine || !tp) {
-    const cardio = schedOn && <RestCardio isTrainingDay={false} />;
+    const cardio = schedOn && !viewing && <RestCardio isTrainingDay={false} />;
     if (premium) {
       return (
         <section class="sf-page-body sf-sc">
@@ -227,9 +242,19 @@ export default function TodayPage() {
               <span class="sf-today-empty__fig" aria-hidden="true">
                 <BodyPicker mode="view" size="mini" sex={sex} view="front" emphasis={ALL_GOLD} />
               </span>
-              <p class="sf-rt__name">{t('sc.today.noroutine')}</p>
-              <Button fullWidth onPress={() => navigate('/routine/new')}>{t('sc.today.makeroutine')}</Button>
-              <button type="button" class="sf-today__link" onClick={() => navigate('/session/new?free=1')}>{t('sc.today.justStart')}</button>
+              {viewing ? (
+                <>
+                  {live ? <span class="sf-sec__label">{t('sp.view.live')}</span> : <p class="sf-rt__name">{t('rb.empty.title')}</p>}
+                  {liveLines}
+                  {watch}
+                </>
+              ) : (
+                <>
+                  <p class="sf-rt__name">{t('sc.today.noroutine')}</p>
+                  <Button fullWidth onPress={() => navigate('/routine/new')}>{t('sc.today.makeroutine')}</Button>
+                  <button type="button" class="sf-today__link" onClick={() => navigate('/session/new?free=1')}>{t('sc.today.justStart')}</button>
+                </>
+              )}
             </HeroCard>
           )}
           {cardio}
@@ -242,11 +267,21 @@ export default function TodayPage() {
         {head}
         {cardOn && (
           <Card tone="gold" class="sf-sc__today" data-tour="today-card">
-            <p class="sf-rt__name">{t('sc.today.noroutine')}</p>
-            <div class="sf-rt__row">
-              <Button onPress={() => navigate('/routine/new')}>{t('sc.today.makeroutine')}</Button>
-              <Button variant="secondary" onPress={() => navigate('/session/new?free=1')}>{t('sc.today.justStart')}</Button>
-            </div>
+            {viewing ? (
+              <>
+                {live ? <span class="sf-sec__label">{t('sp.view.live')}</span> : <p class="sf-rt__name">{t('rb.empty.title')}</p>}
+                {liveLines}
+                {watch}
+              </>
+            ) : (
+              <>
+                <p class="sf-rt__name">{t('sc.today.noroutine')}</p>
+                <div class="sf-rt__row">
+                  <Button onPress={() => navigate('/routine/new')}>{t('sc.today.makeroutine')}</Button>
+                  <Button variant="secondary" onPress={() => navigate('/session/new?free=1')}>{t('sc.today.justStart')}</Button>
+                </div>
+              </>
+            )}
           </Card>
         )}
         {cardio}
@@ -299,13 +334,13 @@ export default function TodayPage() {
   const restOverrides = () => ({ ...state.overrides, ...restShift(effective, today) });
   const restToday = () => void plan.patchState({ overrides: restOverrides() });
   const restFromHero = () => void (noteShown ? finishHint({ overrides: restOverrides() }) : restToday());
-  const label = tp.deload ? t('sc.deload.banner') : t('page.today.title');
+  const label = live ? t('sp.view.live') : tp.deload ? t('sc.deload.banner') : t('page.today.title');
 
   const lines = (
     <>
           {doneToday && <p class="sf-rt__name">{t('sc.done.name')}</p>}
-          {doneToday && <p class="sf-rt__meta" role="status">{t('sc.done.line')}</p>}
-          {doneToday && <Button variant="secondary" onPress={() => (tp.dayIndex !== undefined ? startDay(tp.dayIndex) : navigate('/session/new?free=1'))}>{t('sc.done.again')}</Button>}
+          {doneToday && !viewing && <p class="sf-rt__meta" role="status">{t('sc.done.line')}</p>}
+          {doneToday && !viewing && <Button variant="secondary" onPress={() => (tp.dayIndex !== undefined ? startDay(tp.dayIndex) : navigate('/session/new?free=1'))}>{t('sc.done.again')}</Button>}
           {!doneToday && (tp.kind === 'train' || tp.kind === 'suggest') && day && <p class="sf-rt__name">{day.name}</p>}
           {!doneToday && tp.kind === 'active' && <p class="sf-rt__name">{t('sc.kind.A')}</p>}
           {!doneToday && tp.kind === 'mobility' && <p class="sf-rt__name">{t('sc.kind.M')}</p>}
@@ -361,8 +396,9 @@ export default function TodayPage() {
           {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <Button variant="secondary" onPress={restToday}>{t('sc.today.skip')}</Button>}
     </>
   );
-  const ring = ringOf(open, today, doneToday, day?.items.length ?? 0);
-  const showRing = doneToday || (train && ring !== undefined);
+  const ring = ringOf(open, today, !live && doneToday, day?.items.length ?? 0);
+  // A workout left open from an earlier day has no ring: the planned count would not be about it.
+  const showRing = live ? istDayKey(Date.parse(live.startedAt)) === today : doneToday || (train && ring !== undefined);
   const premiumActions = (
     <>
       {train && <Button class="sf-start" onPress={() => startDay(tp.dayIndex!)}>{t('tp.start')}</Button>}
@@ -378,7 +414,7 @@ export default function TodayPage() {
       {!doneToday && (tp.kind === 'active' || tp.kind === 'mobility') && <Button variant="secondary" onPress={restToday}>{t('sc.today.skip')}</Button>}
     </>
   );
-  const showNext = premium && train && day !== undefined && day.items.length > 0;
+  const showNext = !live && premium && train && day !== undefined && day.items.length > 0;
   return (
     <PullToRefresh onRefresh={refresh}>
     <section class="sf-page-body sf-sc">
@@ -388,27 +424,27 @@ export default function TodayPage() {
           <div class="sf-today-hero__top">
             <div class="sf-today-hero__text">
               <span class="sf-sec__label">{label}</span>
-              {lines}
+              {live ? liveLines : lines}
             </div>
             {showRing && ring && <Ring done={ring.done} n={ring.n} />}
           </div>
-          {notice}
-          {premiumActions}
+          {viewing ? watch : notice}
+          {!viewing && premiumActions}
         </HeroCard>
       )}
       {cardOn && !premium && (
         <Card tone="gold" class="sf-sc__today" data-tour="today-card">
           <span class="sf-sec__label">{label}</span>
-          {lines}
+          {live ? liveLines : lines}
 
           {/* ONE notice slot: the welcome-back note wins over the daily rest hint. */}
-          {notice}
+          {viewing ? watch : notice}
 
-          {actions}
+          {!viewing && actions}
         </Card>
       )}
       {/* Phase 168: optional cardio on a day with no workout (rest, active, mobility). */}
-      {schedOn && !doneToday && <RestCardio isTrainingDay={tp.kind === 'train' || tp.kind === 'suggest'} />}
+      {schedOn && !viewing && !doneToday && <RestCardio isTrainingDay={tp.kind === 'train' || tp.kind === 'suggest'} />}
       {showNext && <NextUp items={day!.items} onOpen={(slug) => navigate(`/exercise/${slug}`)} />}
 
       <WeekView strip routine={routine} plan={plan} onRoutine={(r) => setLoad({ status: 'ready', routine: r })} />

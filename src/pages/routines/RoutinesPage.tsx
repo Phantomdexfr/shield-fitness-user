@@ -7,6 +7,8 @@ import { deleteRoutine, duplicateRoutine, listRoutines, restoreRoutine, setActiv
 import type { Routine } from '../../shared/routine';
 import { relayAvailable } from '../../data/relay/client';
 import { goBack } from '../../app/navBack';
+import { useUx } from '../../ui/useUx';
+import { viewingId } from '../../data/local';
 import { GymProgramsSection } from './GymProgramsSection';
 import { SharePlanSheet } from '../share/SharePlanSheet';
 
@@ -17,8 +19,10 @@ const UNDO_MS = 6000;
 /** `/routines`: the person's routines, the active one first. New, set active, duplicate, delete (with Undo). */
 export default function RoutinesPage() {
   const [, navigate] = useLocation();
+  const viewing = !!viewingId(); // Phase 203: a plain list in a view
+  const premium = useUx('layout') === 'premium';
   const quick = useFeature('quick_workout');
-  const shareOn = useFeature('plan_share') && relayAvailable();
+  const shareOn = useFeature('plan_share') && relayAvailable() && !viewing;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [menu, setMenu] = useState<Routine | null>(null);
   const [confirm, setConfirm] = useState<Routine | null>(null);
@@ -90,9 +94,10 @@ export default function RoutinesPage() {
   return (
     <section class="sf-page-body sf-rt">
       {header}
-      <Button icon="plus" onPress={() => navigate('/routine/new')}>{t('rb.new')}</Button>
-      {(quick || shareOn) && (
+      {!viewing && <Button icon="plus" onPress={() => navigate('/routine/new')}>{t('rb.new')}</Button>}
+      {!viewing && (premium || quick || shareOn) && (
         <div class="sf-qgrid">
+          {premium && <Button variant="secondary" onPress={() => navigate('/routines/ai')}>{t('ai.build.title')}</Button>}
           {quick && <Button variant="secondary" onPress={() => navigate('/quick')}>{t('db.q.open')}</Button>}
           {shareOn && <Button variant="secondary" onPress={() => navigate('/share')}>{t('ps.recv.open')}</Button>}
         </div>
@@ -106,7 +111,7 @@ export default function RoutinesPage() {
       )}
 
       {routines.length === 0 ? (
-        <EmptyState icon="barbell" title={t('rb.empty.title')} hint={t('rb.empty.hint')} actionLabel={t('rb.new')} onAction={() => navigate('/routine/new')} />
+        <EmptyState icon="barbell" title={t('rb.empty.title')} {...(viewing ? {} : { hint: t('rb.empty.hint'), actionLabel: t('rb.new'), onAction: () => navigate('/routine/new') })} />
       ) : (
         <ul class="sf-rt__list">
           {routines.map((r) => (
@@ -115,13 +120,13 @@ export default function RoutinesPage() {
               <Card class="sf-rt__card" onPress={() => navigate(`/routine/${r.id}`)}>
                 <span class="sf-rt__name">{r.name}</span>
                 <span class="sf-rt__meta">
-                  {r.followed ? `${t('gp.tag')} · ` : ''}{t('rb.days', { n: r.days.length })}
+                  {r.followed && !viewing ? `${t('gp.tag')} · ` : ''}{t('rb.days', { n: r.days.length })}
                   {' · '}
                   {t(`rb.split.${['ppl', 'upper_lower', 'full_body', 'bro', 'custom'].includes(r.splitStyle) ? r.splitStyle : 'custom'}` as never)}
                 </span>
                 {r.active && <Badge tone="gold" icon="check">{t('rb.active')}</Badge>}
               </Card>
-              <IconButton icon="dots-three-vertical" label={t('rb.menu')} onPress={() => setMenu(r)} />
+              {!viewing && <IconButton icon="dots-three-vertical" label={t('rb.menu')} onPress={() => setMenu(r)} />}
              </div>
              {shareOn && <Button variant="secondary" onPress={() => setShareId(r.id)}>{t('ps.share.title')}</Button>}
             </li>
@@ -129,7 +134,7 @@ export default function RoutinesPage() {
         </ul>
       )}
 
-      <GymProgramsSection onChanged={() => void refresh()} />
+      {!viewing && <GymProgramsSection onChanged={() => void refresh()} />}
 
       {shareOn && <SharePlanSheet open={shareId !== null} onClose={() => setShareId(null)} routineId={shareId ?? undefined} />}
 

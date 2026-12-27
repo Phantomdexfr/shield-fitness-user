@@ -3,6 +3,7 @@
 // time is right on return. Persisted in localStorage (a per-device convenience; if it throws the store simply stays in memory).
 // No clock here: callers pass `now`.
 
+import { viewingId } from '../data/local/view';
 import { useEffect, useState } from 'preact/hooks';
 import type { RestTimer } from '../shared/pocket';
 import { MAX_HOLD_SECONDS, type HoldTimer } from '../shared/timed';
@@ -89,6 +90,7 @@ function load(): void {
 }
 
 function put(next: Timers): void {
+  if (viewingId()) return; // Phase 202: no timers while someone else's data is on screen
   state = next.rest || next.hold ? next : EMPTY;
   try {
     if (state === EMPTY) localStorage.removeItem(KEY);

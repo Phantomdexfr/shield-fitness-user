@@ -1,3 +1,7 @@
+> **PLANNED (2026-12-27): Milestone 20 "Spectate and compare", User app Phases 196-207 (docs only). Owner 2026-12-27: Phase 195 and 207 gate checks both run after this milestone; do not wait for 195.** Read `docs/MILESTONE_20_PLAN.md` before any of these phases. **STRICT: every UI change must be decluttered and symmetrical everywhere (plan section 2a); not DONE without that check.** Phase 197 is Admin-zip work.
+
+> **PLANNED (2026-12-26): Milestone 19 "Bring your own AI", User app Phases 185-195 (docs only, nothing built). This is the current work.** Read `docs/MILESTONE_19_PLAN.md` first. **STRICT: every UI change must be decluttered and symmetrical everywhere (plan section 2a); not DONE without that check.** Start at Phase 185. Milestone 18 below is done.
+
 > **PLANNED (2026-12-25): Milestone 18 "Straight and clear", User app Phases 170-184 (docs only, nothing built). This is the current work.** Read `docs/MILESTONE_18_PLAN.md` first. Premium only. Start at Phase 170.
 
 > **PLANNED (2026-12-24): Milestone 17, User app Phases 160-169 (docs only, nothing built).** History pages, routine tracker, Deload/Cut, smart trimming, time budget, daily cardio. Read `docs/MILESTONE_17_PLAN.md` first. Binding: everything customisable, no UI clutter, nothing outside the plan. Start at Phase 160.

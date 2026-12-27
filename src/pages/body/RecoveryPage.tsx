@@ -9,6 +9,7 @@ import { loadRecovery, type RecoveryData } from '../../data/repos/recovery';
 import { BALANCE_MIN } from '../../shared/recovery';
 import { balanceLines, figureStates, markRecord, readyList, recRows, stateCounts, STATE_ORDER, waitText } from './recoveryModel';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: RecoveryData };
 
@@ -29,6 +30,7 @@ function waitLabel(hoursLeft: number): string {
 export default function RecoveryPage() {
   const [, navigate] = useLocation();
   const marksOn = useFeature('injury_marks');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [sex, setSex] = useFigureSex();
   const [view, setView] = useState<View>('front');
@@ -51,7 +53,7 @@ export default function RecoveryPage() {
     return <div class="sf-hm">{head}<p class="sf-hm__note" role="alert">{t('rc.error')}</p><Button onPress={read}>{t('rc.retry')}</Button></div>;
   }
   if (!data.hasWork) {
-    return <div class="sf-hm">{head}<EmptyState title={t('rc.empty.title')} hint={t('rc.empty.hint')} actionLabel={t('rc.empty.go')} onAction={() => navigate('/train')} /></div>;
+    return <div class="sf-hm">{head}<EmptyState title={t('rc.empty.title')} {...(viewing ? {} : { hint: t('rc.empty.hint'), actionLabel: t('rc.empty.go'), onAction: () => navigate('/train') })} /></div>;
   }
 
   const lines = balanceLines(data.balance);
@@ -75,13 +77,13 @@ export default function RecoveryPage() {
           <p class="sf-hm__note">{t('rc.ready.none')}</p>
         ) : (
           <>
-            <p class="sf-hm__note">{t('rc.ready.hint')}</p>
+            {!viewing && <p class="sf-hm__note">{t('rc.ready.hint')}</p>}
             <ul class="sf-hm__rows">
               {ready.map((id) => (
                 <li key={id}><button type="button" class="sf-hm__row sf-hm__btn" onClick={() => setPicked(id)}><span>{name(id)}</span><span class="sf-hm__val">{t(`body.rec.${data.map[id]?.state ?? 'fresh'}` as StringKey)}</span></button></li>
               ))}
             </ul>
-            <Button variant="secondary" onPress={() => navigate('/train')}>{t('rc.ready.go')}</Button>
+            {!viewing && <Button variant="secondary" onPress={() => navigate('/train')}>{t('rc.ready.go')}</Button>}
           </>
         )}
       </Collapsible>
@@ -130,7 +132,7 @@ export default function RecoveryPage() {
                 ))}
               </ul>
             )}
-            <Button variant="secondary" onPress={() => navigate(`/muscle/${picked}`)}>{t('hm.sheet.train')}</Button>
+            {!viewing && <Button variant="secondary" onPress={() => navigate(`/muscle/${picked}`)}>{t('hm.sheet.train')}</Button>}
           </div>
         )}
       </Sheet>

@@ -393,7 +393,7 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 const hasStreams = (): boolean => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 
-async function pipe(data: Uint8Array, t: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array | null> {
+export async function pipe(data: Uint8Array, t: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array | null> {
   const writer = t.writable.getWriter();
   void writer.write(buf(data)).then(() => writer.close()).catch((e) => void reader.cancel(e).catch(() => undefined));
   const reader = t.readable.getReader();

@@ -8,6 +8,7 @@ import { loadPhase, savePhase, type PhaseData } from '../../data/repos/phase';
 import { getRoutine } from '../../data/repos/routines';
 import { readSettings } from '../../data/repos/schedule';
 import { useFeature } from '../../app/flags';
+import { viewingId } from '../../data/local';
 
 const UNDO_MS = 6000;
 
@@ -51,7 +52,7 @@ export function PhaseTag({ routineId, version, session, readOnly, onChanged }: P
   const today = istDayKey(Date.now());
   const now = data ? phaseOn(data.phase, data.phase, today, data.ws) : null;
   const shown = session ?? now;
-  const canStop = !readOnly && now !== null && (!session || (now.kind === session.kind && now.runId === session.runId));
+  const canStop = !readOnly && !viewingId() && now !== null && (!session || (now.kind === session.kind && now.runId === session.runId));
 
   const write = (next: PhaseData) =>
     savePhase(routineId, next).then(() => {

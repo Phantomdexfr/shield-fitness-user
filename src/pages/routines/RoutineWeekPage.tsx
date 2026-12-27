@@ -5,11 +5,12 @@ import { Badge, Button, Card, Collapsible, Dialog, EmptyState, IconButton, Input
 import { useUx } from '../../ui/useUx';
 import { deleteRoutine, duplicateRoutine, listRoutines, setActiveRoutine } from '../../data/repos/routines';
 import { addDay, estimateMinutes, moveDay, overloadHints, removeDay, renameRoutine, restoreDay, weeklyVolume, type OverloadHint } from '../../shared/routineEdit';
-import { newClientId } from '../../data/local';
+import { newClientId, viewingId } from '../../data/local';
 import type { Routine, RoutineDay } from '../../shared/routine';
 import { MAX_DAYS } from '../../shared/routine';
 import { muscleLabel } from '../exercise/muscleLabel';
 import { useRoutine } from './useRoutine';
+import { undoAiChange, undoOffered } from '../../data/repos/aiChange';
 import { usePlan } from './usePlan';
 import { WeekView } from './WeekView';
 import { useFeature } from '../../app/flags';
@@ -28,12 +29,13 @@ export default function RoutineWeekPage() {
   const [, params] = useRoute('/routine/:id');
   const id = params?.id ?? '';
   const [, navigate] = useLocation();
+  const viewing = !!viewingId(); // Phase 203: the routine is read, not edited
   const { load, info, lookup, save, saveError, refresh } = useRoutine(id);
   const imageOn = useFeature('routine_image');
   const [imageOpen, setImageOpen] = useState(false);
   const [phaseOpen, setPhaseOpen] = useState(false);
   const schedOn = useFeature('rest_scheduler');
-  const shareOn = useFeature('plan_share') && relayAvailable();
+  const shareOn = useFeature('plan_share') && relayAvailable() && !viewing;
   const [shareOpen, setShareOpen] = useState(false);
   const plan = usePlan(load.status === 'ready' ? load.routine : undefined);
   const [menu, setMenu] = useState(false);
@@ -47,6 +49,16 @@ export default function RoutineWeekPage() {
   const [ignored, setIgnored] = useState<string[]>([]);
   const [undo, setUndo] = useState<Gone | null>(null);
   const [lastNote, setLastNote] = useState(false);
+  const [aiUndo, setAiUndo] = useState(false);
+  const [aiUndoFailed, setAiUndoFailed] = useState(false);
+  const stored = load.status === 'ready' ? load.routine : undefined;
+
+  // offered only while the routine is still what "Apply changes" wrote
+  useEffect(() => {
+    let live = true;
+    if (stored) undoOffered(stored).then((v) => live && setAiUndo(v), () => undefined);
+    return () => { live = false; };
+  }, [stored]);
 
   useEffect(() => {
     if (!undo) return;
@@ -100,11 +112,11 @@ export default function RoutineWeekPage() {
 
   return (
     <section class="sf-page-body sf-rt">
-      <SubPageHeader title={r.name} onBack={back} right={<IconButton icon="dots-three-vertical" label={t('rb.menu')} onPress={() => setMenu(true)} />} />
+      <SubPageHeader title={r.name} onBack={back} right={viewing ? undefined : <IconButton icon="dots-three-vertical" label={t('rb.menu')} onPress={() => setMenu(true)} />} />
       {saveError && <p class="sf-rt__err" role="alert">{t('rb.err.save')}</p>}
-      {r.followed && <p class="sf-lib__note" role="status">{t('gp.readonly')}</p>}
+      {r.followed && !viewing && <p class="sf-lib__note" role="status">{t('gp.readonly')}</p>}
       {schedOn && <PhaseTag routineId={r.id} version={r.scheduleMeta} onChanged={() => void refresh()} />}
-      <Toggle checked={r.active} label={t('rb.w.active')} onChange={(on) => { if (on) void setActiveRoutine(r.id).then(refresh); }} disabled={r.active} />
+      {viewing ? r.active && <div><Badge tone="gold" icon="check">{t('rb.active')}</Badge></div> : <Toggle checked={r.active} label={t('rb.w.active')} onChange={(on) => { if (on) void setActiveRoutine(r.id).then(refresh); }} disabled={r.active} />}
 
       {undo && (
         <div class="sf-rt__undo" role="status">
@@ -114,7 +126,7 @@ export default function RoutineWeekPage() {
       )}
       {lastNote && <p class="sf-rt__err" role="status">{t('rb.w.day.last')}</p>}
 
-      {hints.map((h) => (
+      {!viewing && hints.map((h) => (
         <Card key={hintKey(h)} tone="raised" class="sf-rt__hint">
           <p class="sf-rt__hint-text" role="status">{h.kind === 'back_to_back' ? t('rb.w.hint.b2b', { muscle: muscleLabel(h.muscle) }) : t('rb.w.hint.cap', { muscle: muscleLabel(h.muscle), n: h.sets })}</p>
           <div class="sf-rt__row">
@@ -124,7 +136,7 @@ export default function RoutineWeekPage() {
         </Card>
       ))}
 
-      {!anyItems && <p class="sf-rt__meta">{t('rb.w.empty')}</p>}
+      {!anyItems && !viewing && <p class="sf-rt__meta">{t('rb.w.empty')}</p>}
 
       <ul class="sf-rt__list">
         {r.days.map((d) => {
@@ -142,11 +154,18 @@ export default function RoutineWeekPage() {
         })}
       </ul>
       <Button variant="secondary" onPress={() => navigate(`/routine/${r.id}/tracker`)}>{t('tk.title')}</Button>
-      {schedOn && <Button variant="secondary" onPress={() => setPhaseOpen(true)}>{t('ph.title')}</Button>}
-      <div class="sf-qgrid">
+      {schedOn && !viewing && <Button variant="secondary" onPress={() => setPhaseOpen(true)}>{t('ph.title')}</Button>}
+      {premium && !viewing && !r.followed && (
+        <>
+          <Button variant="secondary" onPress={() => navigate(`/routine/${r.id}/ai`)}>{t('ai.change.title')}</Button>
+          {aiUndo && <Button variant="secondary" onPress={() => { setAiUndo(false); setAiUndoFailed(false); void undoAiChange(r.id).then(refresh, () => setAiUndoFailed(true)); }}>{t('ai.change.undo')}</Button>}
+        </>
+      )}
+      {aiUndoFailed && <p class="sf-rt__err" role="alert">{t('rb.err.save')}</p>}
+      {!viewing && <div class="sf-qgrid">
         <Button variant="secondary" onPress={() => setDaysOpen(true)}>{t('rb.w.days')}</Button>
         {shareOn && <Button variant="secondary" onPress={() => setShareOpen(true)}>{t('ps.share.title')}</Button>}
-      </div>
+      </div>}
 
       {schedOn && plan.ready && (
         <Collapsible id="plan" title={t('sc.week.title')}>
@@ -240,7 +259,7 @@ export default function RoutineWeekPage() {
         onConfirm={() => { setConfirmDel(false); void deleteRoutine(r.id).then(back); }}
       />
       {/* Phase 174: Premium already shows this with the "Active routine" switch above. */}
-      {r.active && !premium && <Badge tone="gold" icon="check">{t('rb.active')}</Badge>}
+      {r.active && !premium && !viewing && <Badge tone="gold" icon="check">{t('rb.active')}</Badge>}
     </section>
   );
 }

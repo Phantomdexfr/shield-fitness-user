@@ -4,6 +4,7 @@ import { Placeholder } from '../pages/Placeholder';
 import { lazyPage } from './lazyPage';
 import type { IconName } from '../ui/components';
 import type { StringKey } from '../i18n';
+import { viewingId } from '../data/local';
 
 export type TabId = 'today' | 'body' | 'train' | 'library' | 'me';
 
@@ -58,6 +59,9 @@ const MachineIndexPage = lazyPage(() => import('../pages/machines/MachineIndexPa
 const MachineLabPage = lazyPage(() => import('../pages/machines/MachineLabPage'));
 const NewExercisePage = lazyPage(() => import('../pages/library/NewExercisePage'));
 const RoutinesPage = lazyPage(() => import('../pages/routines/RoutinesPage'));
+const AiBuildPage = lazyPage(() => import('../pages/routines/AiBuildPage'));
+const AiMachinesPage = lazyPage(() => import('../pages/routines/AiMachinesPage'));
+const AiPastePage = lazyPage(() => import('../pages/routines/AiPastePage'));
 const RoutineSetupPage = lazyPage(() => import('../pages/routines/RoutineSetupPage'));
 const RoutineWeekPage = lazyPage(() => import('../pages/routines/RoutineWeekPage'));
 const RoutineDayPage = lazyPage(() => import('../pages/routines/RoutineDayPage'));
@@ -83,6 +87,9 @@ const HistoryPeriodPage = lazyPage(() => import('../pages/history/HistoryPeriodP
 const AllWorkoutsPage = lazyPage(() => import('../pages/history/AllWorkoutsPage'));
 const SessionViewPage = lazyPage(() => import('../pages/history/SessionViewPage'));
 const ReceivePage = lazyPage(() => import('../pages/share/ReceivePage'));
+const SpectatePage = lazyPage(() => import('../pages/spectate/SpectatePage'));
+const SpectateJoinPage = lazyPage(() => import('../pages/spectate/JoinPage'));
+const ComparePage = lazyPage(() => import('../pages/spectate/ComparePage'));
 const MePage = lazyPage(() => import('../pages/MePage'));
 const SettingsHub = lazyPage(() => import('../pages/settings/SettingsHub'));
 const WelcomePage = lazyPage(() => import('../pages/welcome/WelcomePage'));
@@ -128,7 +135,7 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'today', path: '/', feature: null, tab: 'today', component: () => h(TodayPage, {}) },
   { id: 'body', path: '/body', feature: null, tab: 'body', component: () => h(MuscleLab, {}) },
   { id: 'train', path: '/train', feature: null, tab: 'train', component: () => h(TrainPage, {}) },
-  { id: 'session', path: '/session/:id', feature: 'flexible_session', tab: 'train', component: () => h(SessionPage, {}) },
+  { id: 'session', path: '/session/:id', feature: 'flexible_session', tab: 'train', component: () => h(viewingId() ? SessionViewPage : SessionPage, {}) },
   { id: 'session-summary', path: '/session/:id/summary', feature: 'flexible_session', tab: 'train', component: () => h(SessionViewPage, {}) },
   { id: 'history', path: '/history', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPage, {}) },
   { id: 'history-month', path: '/history/month/:ym', feature: 'flexible_session', tab: 'train', component: () => h(HistoryPeriodPage, {}) },
@@ -145,9 +152,14 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'machine', path: '/machine/:slug', feature: null, tab: 'library', component: () => h(MachinePage, {}) },
   { id: 'machines', path: '/machines', feature: 'machine_lab', tab: 'library', component: () => h(MachineIndexPage, {}) },
   { id: 'machine-lab', path: '/machines/:slug/lab', feature: 'machine_lab', tab: 'library', component: () => h(MachineLabPage, {}) },
+  { id: 'ai-build', path: '/routines/ai', feature: 'routine_builder', tab: 'train', component: () => h(AiBuildPage, {}) },
+  { id: 'ai-machines', path: '/routines/ai/machines', feature: 'routine_builder', tab: 'train', component: () => h(AiMachinesPage, {}) },
+  { id: 'ai-paste', path: '/routines/ai/paste', feature: 'routine_builder', tab: 'train', component: () => h(AiPastePage, {}) },
   { id: 'routines', path: '/routines', feature: 'routine_builder', tab: 'train', component: () => h(RoutinesPage, {}) },
   { id: 'routine-new', path: '/routine/new', feature: 'routine_builder', tab: 'train', component: () => h(RoutineSetupPage, {}) },
   { id: 'routine', path: '/routine/:id', feature: 'routine_builder', tab: 'train', component: () => h(RoutineWeekPage, {}) },
+  { id: 'routine-ai', path: '/routine/:id/ai', feature: 'routine_builder', tab: 'train', component: () => h(AiBuildPage, {}) },
+  { id: 'routine-ai-paste', path: '/routine/:id/ai/paste', feature: 'routine_builder', tab: 'train', component: () => h(AiPastePage, {}) },
   { id: 'routine-day', path: '/routine/:id/day/:dayId', feature: 'routine_builder', tab: 'train', component: () => h(RoutineDayPage, {}) },
   { id: 'quick-workout', path: '/quick', feature: 'quick_workout', tab: 'train', component: () => h(QuickWorkoutPage, {}) },
   { id: 'routine-tracker', path: '/routine/:id/tracker', feature: 'routine_builder', tab: 'train', component: () => h(TrackerPage, {}) },
@@ -163,6 +175,9 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'settings-mode', path: '/settings/mode', feature: null, tab: 'me', component: () => h(SettingsGroupPage, {}) },
   { id: 'settings-schedule', path: '/settings/schedule', feature: 'rest_scheduler', tab: 'me', component: () => h(ScheduleSettingsPage, {}) },
   { id: 'share', path: '/share', feature: 'plan_share', tab: 'train', component: () => h(ReceivePage, {}) },
+  { id: 'spectate', path: '/spectate', feature: 'spectate', tab: 'me', component: () => h(SpectatePage, {}) },
+  { id: 'spectate-join', path: '/spectate/join', feature: 'spectate', tab: 'me', component: () => h(SpectateJoinPage, {}) },
+  { id: 'compare', path: '/compare/:id', feature: 'spectate', tab: 'me', component: () => h(ComparePage, {}) },
   { id: 'settings-privacy', path: '/settings/privacy', feature: null, tab: 'me', component: () => h(PrivacyPage, {}) },
   { id: 'settings-data', path: '/settings/data', feature: null, tab: 'me', component: () => h(DataPage, {}) },
   { id: 'settings-reminders', path: '/settings/reminders', feature: null, tab: 'me', component: () => h(RemindersPage, {}) },

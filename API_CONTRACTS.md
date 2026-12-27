@@ -683,3 +683,50 @@ As built in 180 (`shared/dayMatch.ts`, `shared/tracker.ts`):
 As built in 181: `data/repos/dayLinks.ts` `readDayLinks()` / `saveDayLinks(prev, next)` over the rows above (removed group = soft delete). Screens apply links only when `ux.layout` is Premium.
 
 As built in 182: `volumeLine(weeks)` and `topTrend(weeks, key)` in `shared/tracker.ts`; `TrackerView.hide` is stored only when something is hidden. Small top-set lines follow the Top set field and are off in Simple mode.
+
+## Milestone 19 (frozen 185, not built)
+`SFAI1` / `SFGYM1` text codes, errors, `kv` rows and routes: `docs/MILESTONE_19_PLAN.md` section 8. Local only; no server call.
+
+As built in 186: `readAiMachines()` / `saveAiMachines()`; `selectExercises(exercises, settings, never)` returns `{ send, outsideAllowed }`.
+
+As built in 187: `buildPrompt(input)` / `exerciseList(input)` in `shared/aiPlan/prompt.ts`; the caller supplies `never` and the muscle ids.
+
+As built in 188: `loadAiPromptData()` supplies exercises, own exercises, `never`, muscle ids and machine slugs.
+
+As built in 189: `parsePlan(text, ctx)` in `shared/aiPlan/parse.ts` returns `{ ok: false, errors }` or `{ ok: true, plan, notices }`; unsettled lines carry `problem` (and `matches`), allowed outside lines `flagged`. `errorSentence(e)`, `fixItText(result)`. `ctx.index` (fuzzy index) is needed for close matches; `ctx.inRoutine` is for change mode.
+
+As built in 190: unsettled lines of both kinds carry `matches` (only exercises the person may pick). `planEnvelope(input)` / `canAdd(plan, choices)` in `shared/aiPlan/toRoutine.ts`; `loadPasteData()` / `addAiPlan(data, plan, choices)`; saved through `importPlan` / `savePlan`.
+
+As built in 191: `planMuscles(plan, choices, musclesOf) -> Record<muscle id, 5|3|1>` in `toRoutine.ts` (main / helper / steadying, highest wins, mobility skipped, only lines that will be added). `PasteData.muscles` (slug -> [id, role]) replaces `primary`.
+
+As built in 192: `routineCode(routine, catalog) -> {code, days}`, `applyChange({before, plan, dayMap, catalog, takenNames, makeId}) -> {routine, days, removedDays, weekdaysIgnored, same}`, `canUndo(current, after)`, `undone(current, before)` in `diff.ts`; `buildPrompt` takes `routine`; repo `aiChange.ts` (`loadRoutineCode`, `loadChangeData`, `previewChange`, `applyAiChange`, `undoOffered`, `undoAiChange`); `kv` rows `aiPlan.copy.<id>`, `aiPlan.undo.<id>` in `aiPlan.ts`, both removed by `deleteRoutine`.
+
+## Milestone 20: spectate (Phase 196)
+Frozen in `contract/spectate.md` (contract 1.2.0): functions `spec_invite|claim|publish|list|remove|poll|leave`, QR `SFSPEC1`, part encoding and allow-list. Client code from Phase 198 implements it; nothing is restated here.
+
+### Phase 198 client modules (pure, `src/shared/spectate/`)
+- `filter.ts`: `sinceFor(todayKey, pick)` (`1d|1w|1m|3m|6m`); `filterObject(typeName, value)`; `buildParts({records, since, shareName}) -> {key, t}[]` (`profile`, `plan`, `live` always; month parts only where there is data).
+- `crypto.ts`: `qrPayload` / `parseQrPayload`; `inviteId(secret)`; `partJson(key, t)` / `partFingerprint`; `sealPart` / `openPart`; `sealWho` / `openWho`. IVs and keys come from the caller.
+
+### Phase 199 client
+- `spectateClient.ts`: `specInvite|Claim|Publish|List|Remove|Poll|Leave` (contract section 4), build project only. `who` = standard base64 of the sealed bytes (the server stores it as is).
+- `spectateFlow.ts`: `startInvite(env, name, pick)`, `refreshLinks(env)`, `readInvite(text)`, `joinInvite(env, invite, myName)`.
+- `kv` row `spectate`: `{owner, shareName, mine:[{linkId,dataKey,since,expiresAtMs,state,who?}], follows:[{linkId,dataKey,token,myName,joinedAt}]}`. Routes `/spectate`, `/spectate/join` (flag `spectate`).
+
+### Phase 200 publishing
+- `publish.ts`: `changedParts(parts, ledger)`, `floorFor(sizes, floor)`, `packRequests(owner, uploads, max)`; 3 MB, 64 parts, 1 MB per request.
+- `spectatePublish.ts`: `publishOnce(env, {ask}) -> {invited, again}`; throws `RelayError`. `spectateTriggers.ts`: `startSpectatePublishing()` (boot), `kickSpectate()` (after an invite or a join).
+- `kv` row `spectate.feed`: `{[linkId]: {parts: {[key]: {h, n}}, floor?}}` = what the server holds (fingerprint, stored bytes); months up to `floor` are not kept there.
+- `data/local`: `addChangeListener(fn) -> off` (beside `setChangeListener`).
+
+### Phase 201 spectator copy
+- `restore.ts`: `storesFromParts({[partKey]: tables}) -> rows per store`; incoming objects pass the allow-list again.
+- `spectateDb.ts`: `getSpecDb(linkId)`, `readSpecParts`, `writeSpecParts`, `deleteSpecDb`. Each part is kept in its `kv` as `spec.part:<key>` = `{hash, t}`.
+- `spectateSync.ts`: `syncFollow(env, linkId) -> {state:'ok', changed, live} | {state:'ended'} | {state:'update_app'}` (throws `RelayError`); `wipeFollow(linkId)`.
+- `spectatePoll.ts`: `watchFollow(linkId, onState) -> stop()`; 10 s live, else 30 s, pause 30 s to 5 min after errors, nothing while hidden.
+
+### Phase 202 view-only mode (device only, no server call added)
+`viewingId()` is fixed per page load (sessionStorage `sf.view`). While set: `getDb()` = `sf-spec-<link_id>` with `put/add/delete/clear/readwrite` throwing `ReadOnlyViewError`; `getOwnDb()` = the person's own (follow list only). Actions with no repo write call `assertOwnData()`; a new one must do the same. `kv` row `spectate` follows may also hold `name`, `seenAt`, `told`.
+
+### Phase 206 compare (device only, no server call added)
+Route `/compare/:id` (flag `spectate`, not shown in a view). `loadCompare(linkId)` calls `syncFollow` once, then reads `sf-spec-<link_id>` and the person's own database; `undefined` = not followed or ended. Period: earliest dated record in their copy to today.

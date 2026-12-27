@@ -14,6 +14,7 @@ import {
   heatBands, heatRows, muscleDetail, neglected, stepPeriod, trainableIds,
 } from './heatmapModel';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: HeatData };
 
@@ -51,6 +52,7 @@ function RangeSheet({ open, onClose, today, onPick }: { open: boolean; onClose: 
 function WeakSpots({ data, today }: { data: HeatData; today: DayKey }) {
   const [res, setRes] = useState<WeakSpotsData | null>(null);
   const [msg, setMsg] = useState('');
+  const viewing = !!viewingId(); // Phase 204: the spots are shown, nothing is added
   useEffect(() => {
     let live = true;
     loadWeakSpots(data, today).then((r) => live && setRes(r), () => live && setRes(null));
@@ -73,13 +75,13 @@ function WeakSpots({ data, today }: { data: HeatData; today: DayKey }) {
         <div key={c.group} class="sf-hm__card">
           <strong>{name(c.group)}</strong>
           <span class="sf-hm__note">{c.value === 0 ? t('hm.weak.zero') : t('hm.weak.line', { pct: Math.round(c.ratio * 100) })}</span>
-          {c.picks.length > 0 && <span class="sf-hm__note">{t('hm.weak.try')}</span>}
-          {c.picks.map((p) => (
+          {!viewing && c.picks.length > 0 && <span class="sf-hm__note">{t('hm.weak.try')}</span>}
+          {!viewing && c.picks.map((p) => (
             <Button key={p.slug} variant="secondary" disabled={!res.routineName} onPress={() => add(p.slug, c.group)}>{t('hm.weak.add', { name: p.name })}</Button>
           ))}
         </div>
       ))}
-      {res.cards.length > 0 && !res.routineName && <p class="sf-hm__note">{t('hm.weak.noroutine')}</p>}
+      {!viewing && res.cards.length > 0 && !res.routineName && <p class="sf-hm__note">{t('hm.weak.noroutine')}</p>}
       {msg && <p class="sf-hm__note" role="status">{msg}</p>}
     </Collapsible>
   );
@@ -90,6 +92,7 @@ export default function HeatmapPage() {
   const [, navigate] = useLocation();
   const weakOn = useFeature('weak_spots');
   const badgesOn = useFeature('muscle_badges');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const today = useMemo(todayKey, []);
   const [kind, setKind] = useState<PeriodKind>('week');
@@ -135,7 +138,7 @@ export default function HeatmapPage() {
     return <div class="sf-hm">{head}<p class="sf-hm__note" role="alert">{t('hm.error')}</p><Button onPress={read}>{t('hm.retry')}</Button></div>;
   }
   if (data.entries.length === 0) {
-    return <div class="sf-hm">{head}<EmptyState title={t('hm.empty.title')} hint={t('hm.empty.hint')} actionLabel={t('hm.empty.go')} onAction={() => navigate('/train')} /></div>;
+    return <div class="sf-hm">{head}<EmptyState title={t(viewing ? 'sp.view.nothing' : 'hm.empty.title')} {...(viewing ? {} : { hint: t('hm.empty.hint'), actionLabel: t('hm.empty.go'), onAction: () => navigate('/train') })} /></div>;
   }
 
   const rows = heatRows(map);
@@ -262,7 +265,7 @@ export default function HeatmapPage() {
               </>
             )}
             <p class="sf-hm__note">{detail.last ? t('hm.sheet.last', { day: dayLabel(detail.last) }) : t('hm.sheet.never')}</p>
-            <Button onPress={() => navigate(`/muscle/${picked}`)}>{t('hm.sheet.train')}</Button>
+            {!viewing && <Button onPress={() => navigate(`/muscle/${picked}`)}>{t('hm.sheet.train')}</Button>}
           </div>
         )}
       </Sheet>

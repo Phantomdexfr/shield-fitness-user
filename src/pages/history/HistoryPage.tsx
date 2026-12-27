@@ -12,6 +12,7 @@ import { goBack } from '../../app/navBack';
 import { useUx } from '../../ui/useUx';
 import { useFeature } from '../../app/flags';
 import { listRoutines } from '../../data/repos/routines';
+import { viewingId } from '../../data/local';
 
 /** The month being looked at, kept in memory so Back returns to it. */
 let keptMonth: string | null = null;
@@ -23,6 +24,7 @@ export default function HistoryPage() {
   const [month, setMonthState] = useState(() => keptMonth ?? monthOfDay(istDayKey(Date.now())));
   const setMonth = (ym: string) => { keptMonth = ym; setMonthState(ym); };
   const [customise, setCustomise] = useState(false);
+  const viewing = !!viewingId(); // Phase 203: no Customise (it saves a setting)
   // "List" opening view: the Calendar chip is remembered on this history entry, so Back returns to the calendar.
   const [calendarPicked, setCalendarPicked] = useState(() => (history.state as { sfCal?: boolean } | null)?.sfCal === true);
   const showCalendar = () => {
@@ -45,10 +47,10 @@ export default function HistoryPage() {
   const recent = useMemo(() => groupByDay(sessions).flatMap((g) => g.sessions.map((s) => ({ s, day: g.day }))).slice(0, 3), [load]);
 
   const back = () => goBack(navigate, '/train');
-  const head = <SubPageHeader title={t('page.history.title')} onBack={back} backLabel={t('sm.back')} right={<IconButton icon="sliders-horizontal" label={t('hs.cz')} onPress={() => setCustomise(true)} />} />;
+  const head = <SubPageHeader title={t('page.history.title')} onBack={back} backLabel={t('sm.back')} right={viewing ? undefined : <IconButton icon="sliders-horizontal" label={t('hs.cz')} onPress={() => setCustomise(true)} />} />;
   if (load.status === 'loading' || !viewReady) return <section class="sf-page-body sf-rt sf-hs-page">{head}<p class="sf-lib__note" role="status">{t('hs.loading')}</p></section>;
   if (load.status === 'error') return <section class="sf-page-body sf-rt sf-hs-page">{head}<EmptyState icon="warning" title={t('hs.error')} actionLabel={t('rb.error.retry')} onAction={read} /></section>;
-  if (sessions.length === 0) return <section class="sf-page-body sf-rt sf-hs-page">{head}<EmptyState icon="barbell" title={t('hs.empty.title')} hint={t('hs.empty.body')} /></section>;
+  if (sessions.length === 0) return <section class="sf-page-body sf-rt sf-hs-page">{head}<EmptyState icon="barbell" title={t('hs.empty.title')} hint={viewing ? undefined : t('hs.empty.body')} /></section>;
 
   const sheet = <HistoryCustomiseSheet open={customise} view={view} onChange={setView} onClose={() => setCustomise(false)} />;
   if (view.open === 'list' && !calendarPicked) {

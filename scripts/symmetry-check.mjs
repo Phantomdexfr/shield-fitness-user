@@ -198,7 +198,20 @@ const SEED = `
     const md = await (await fetch('/src/dataset/generated/machines.23564515.json')).json();
     machine = md.rows?.[0]?.[0] || '';
   } catch (e) {}
-  return { ...ids, routineId, dayId, machine, muscle, seededAt: Date.now() };
+  // Phase 206: one followed person, a copy of the seeded data, so /compare has two sides. No server is reached.
+  let followId = '';
+  try {
+    const { updateSpectate } = await import('/src/data/repos/spectate.ts');
+    const { writeSpecParts } = await import('/src/data/local/spectateDb.ts');
+    const { loadFeedRecords } = await import('/src/data/repos/spectateFeed.ts');
+    const { buildParts } = await import('/src/shared/spectate/filter.ts');
+    followId = 'ab'.repeat(16);
+    const person = { linkId: followId, dataKey: new Uint8Array(32), token: 't', myName: 'Me', joinedAt: Date.now(), name: 'Symmetry check person', seenAt: Date.now() };
+    await updateSpectate((s) => ({ ...s, follows: [person] }));
+    const parts = buildParts({ records: await loadFeedRecords(), since: '2020-01-01', shareName: person.name });
+    await writeSpecParts(followId, Object.fromEntries(parts.map((x) => [x.key, { hash: '', t: x.t }])));
+  } catch (e) { ids.followError = String(e); }
+  return { ...ids, routineId, dayId, machine, muscle, followId, seededAt: Date.now() };
 })()
 `;
 
@@ -231,6 +244,7 @@ const fillPath = (p, ctx) =>
     .replace('/routine/:id', `/routine/${ctx.routineId || 'none'}`)
     .replace(':dayId', ctx.dayId || 'none')
     .replace('/muscle/:id', `/muscle/${ctx.muscle}`)
+    .replace('/compare/:id', `/compare/${ctx.followId || 'none'}`)
     .replace('/library/muscle/:id', `/library/muscle/${ctx.muscle}`)
     .replace('/atlas/recap/:kind/:ref', '/atlas/recap/session/seedf0')
     .replace('/routines/:slug', '/routines/none');
@@ -247,6 +261,7 @@ async function newPage(browser, width, fixedTime) {
     window.matchMedia = (q) => (q.includes('display-mode: standalone') ? { ...mm(q), matches: true, media: q } : mm(q));
     Object.defineProperty(navigator, 'standalone', { value: true });
   });
+  await ctx.route(/\/spec_[a-z]+($|\?)/, (r) => r.abort()); // the seeded follow must not be asked about
   const p = await ctx.newPage();
   p.on('pageerror', (e) => notChecked.push(`page error at ${width}px: ${String(e).slice(0, 120)}`));
   await p.goto(`${BASE}/welcome`, { waitUntil: 'networkidle' });
@@ -316,12 +331,13 @@ async function main() {
     const seed = await p.evaluate(SEED);
     if (seed.bodyError) notChecked.push(`seed: body data failed (${seed.bodyError.slice(0, 80)})`);
     if (seed.routineError) notChecked.push(`seed: routine failed (${seed.routineError.slice(0, 80)})`);
+    if (seed.followError) notChecked.push(`seed: followed copy failed (${seed.followError.slice(0, 80)})`);
     if (!routes.length) {
       routes = await p.evaluate(async () => (await import('/src/app/routes.ts')).ROUTES.filter((r) => !r.devOnly).map((r) => ({ id: r.id, path: r.path, feature: r.feature })));
       log('routes', routes.length);
     }
     const slugOf = (path) => (path.startsWith('/machine') ? seed.machine || 'ab-wheel' : 'dumbbell-bench-press');
-    const ctxo = { slugFor: slugOf, openId: seed.open[1], routineId: seed.routineId, dayId: seed.dayId, muscle: seed.muscle };
+    const ctxo = { slugFor: slugOf, openId: seed.open[1], routineId: seed.routineId, dayId: seed.dayId, muscle: seed.muscle, followId: seed.followId };
     // state scenarios (rule f), once per width
     if (!ONLY) {
       const heads = []; const logBtn = [];
@@ -358,6 +374,42 @@ async function main() {
         const loc = await p.evaluate(() => location.pathname);
         if (loc !== path) notChecked.push(`${path} (${width}px): the app moved to ${loc} (feature off, redirect or gate); screen at ${loc} was checked instead`);
         findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w), [tagged, width])));
+        // Phase 190 (and 192, change mode): the paste pages have two more states, a refused code and a preview with unsettled lines
+        if (r.path.endsWith('/ai/paste')) {
+          const parent = path.replace(/\/paste$/, '');
+          const bad = 'SFAI1\nNAME|x\nDAY|D1|Push|monday\nEX|plank|0|30|60|\nEND|1';
+          const good = 'SFAI1\nNAME|Push Pull Legs\nDAY|D1|Push|mon,thu\nEX|barbell-bench-press|4|6-10|150|pause on chest\nEX|my:landmine-press|3|8-12|90|\nEX|barbell-bench-pres|3|8|90|\nEX|nothing-like-it|3|8|90|\nCX|landmine-press|Landmine Press|strength|rocket|front_delts|triceps|-\nEND|4';
+          for (const [state, code] of [['refused', bad], ['preview', good]]) {
+            await go(p, parent);
+            await go(p, path);
+            await p.locator('#ai-code').fill(code);
+            await p.locator('button').filter({ hasText: /^Check plan$/ }).click({ timeout: 3000 });
+            await p.waitForTimeout(500);
+            findings.push(...(await p.evaluate(([rt, w]) => window.__sym.run(rt, w), [`${tagged} [${state}]`, width])));
+          }
+          await go(p, parent);
+          await go(p, path);
+        }
+        // Phase 194: the photo sheet and the unsaved switches it leads to; the change page with the last 7 days on
+        const also = async (state, root) => findings.push(...(await p.evaluate(([rt, w, r]) => window.__sym.run(rt, w, r ? document.querySelector(r) : undefined), [`${tagged} [${state}]`, width, root ?? null])));
+        if (r.path.endsWith('/ai/machines')) {
+          await p.locator('button').filter({ hasText: /^Use gym photos$/ }).click({ timeout: 3000 });
+          await p.waitForTimeout(500);
+          await also('photo sheet', '[role=dialog]:not(.sf-tour__card)');
+          await p.locator('#ai-gym-code').fill('SFGYM1|olympic-flat-bench,cable-crossover,rocket');
+          await p.locator('button').filter({ hasText: /^Check switches$/ }).click({ timeout: 3000 });
+          await p.waitForTimeout(500);
+          await also('unsaved switches');
+          await go(p, '/routines/ai');
+          await go(p, path);
+        }
+        if (/\/routine\/[^/]+\/ai$/.test(path)) {
+          await p.locator('[role=switch]').filter({ hasText: 'Include my last 7 days' }).click({ timeout: 3000 });
+          await p.waitForTimeout(800);
+          await also('last 7 days');
+          await go(p, '/routines');
+          await go(p, path);
+        }
         if (SHEETS && (v.base || SHEETS_ALL)) {
           const btns = (await p.evaluate(() => window.__sym.buttons())).filter((b) => b.text && !DESTRUCTIVE.test(b.text)).slice(0, MAX_BUTTONS);
           for (const b of btns) {

@@ -641,6 +641,7 @@ shield-fitness-user/
 - Phase 169: `docs/OWNER_CHECKLIST_1.8.0.md` (owner's device checklist), `tests/guard/release180.test.ts` (version and checklist guard).
 
 - `docs/MILESTONE_18_PLAN.md`: Milestone 18 spec and findings (planned 2026-12-25).
+- `docs/MILESTONE_19_PLAN.md`: Milestone 19 spec, "Bring your own AI" (planned 2026-12-26).
 - `public/atlas/fit3.bin` + `meta3.json` (179): the model files the app loads now, with `body.bin` (replaces `fit2.bin` / `meta2.json`, which are the merge inputs).
 - `scripts/extract-zanatomy-abs.mjs`, `scripts/simplify-zanatomy-abs.py`, `scripts/merge-zanatomy-abs.mjs`, `docs/handoff/zanatomy_abs.{json,bin}` (179): real abs and internal oblique from Z-Anatomy.
 - `tests/atlas/repair178.test.ts` (178): made-up shapes, chest-tip tuck and front midline strip on the real model (`atlas/logic.ts`).
@@ -663,3 +664,60 @@ shield-fitness-user/
 - `tests/pages/trackerAccess183.test.ts` (183): tracker day of a workout
 - `docs/OWNER_CHECKLIST_1.9.0.md` (184): phone checks for release 1.9.0
 - `tests/guard/release190.test.ts` (184): version and checklist
+- `docs/OWNER_CHECKLIST_1.11.0.md` (207): two-phone checks for release 1.11.0
+- `tests/guard/release1110.test.ts` (207): version and checklist
+- `docs/design/M19_MOCKUPS.md` (185): Milestone 19 screens and sample plan codes (PROPOSED)
+- `src/shared/aiPlan/machines.ts` (186): AI machine switches and modes (pure)
+- `src/data/repos/aiPlan.ts` (186): their `kv` storage
+- `src/pages/routines/AiMachinesPage.tsx` (186): `/routines/ai/machines`
+- `src/ui/styles/aiPlan.css` (186): its layout
+- `tests/shared/aiMachines.test.ts` (186)
+- `src/shared/aiPlan/prompt.ts` (187): the new-plan prompt (pure)
+- `tests/shared/aiPrompt.test.ts` (187)
+- `src/pages/routines/AiBuildPage.tsx` (188): `/routines/ai`
+- `src/data/repos/aiPrompt.ts` (188): what the prompt is built from
+- `src/shared/aiPlan/parse.ts` (189): reads and checks the `SFAI1` code, fix-it text (pure)
+- `tests/shared/aiParse.test.ts` (189): every sample code from 185
+- `src/shared/aiPlan/toRoutine.ts` (190): checked plan and picks -> plan envelope (pure)
+- `src/data/repos/aiPaste.ts` (190): reading a pasted plan and saving it
+- `src/pages/routines/AiPastePage.tsx` (190): `/routines/ai/paste`
+- `src/shared/aiPlan/diff.ts` (192): routine as plan code, merge of the returned plan, undo rules (pure)
+- `src/data/repos/aiChange.ts` (192): change a routine, apply and undo
+- `tests/shared/aiChange.test.ts` (192)
+- `src/pages/share/readQr.ts` (193): reads the QR in a picture (jsqr, on the phone)
+- `tests/shared/aiQr.test.ts` (193)
+- `src/shared/aiPlan/gym.ts` (194): gym photo prompt and `SFGYM1` reading
+- `src/pages/routines/AiGymSheet.tsx` (194): "Use gym photos" sheet
+- `tests/shared/aiGym.test.ts` (194)
+- `src/pages/routines/AiOwnSheet.tsx`: keep an exercise the chatbot invented as your own (owner request after 193)
+- `tests/shared/aiImport.test.ts` (190)
+- `docs/MILESTONE_20_PLAN.md`, `docs/handoff/M20_SERVER.md`: spectate and compare plan and server handoff (planned 2026-12-27).
+
+- `contract/spectate.md` — spectate wire, keys, allow-list rules (Phase 196).
+- `contract/fixtures/spectate_*.json` — allow-list, filter, start-day and crypto fixtures (Phase 196).
+- `docs/design/M20_MOCKUPS.md` — M20 layouts, proposed (Phase 196).
+- `src/shared/spectate/filter.ts` (198): privacy allow-list, shared start day, feed parts (pure)
+- `src/shared/spectate/crypto.ts` (198): QR payload, invite id, part and name encryption (pure)
+- `tests/shared/spectate.test.ts` (198)
+- `src/data/relay/spectateClient.ts`, `spectateFlow.ts` (199): spectate server calls; invite, join, refresh
+- `src/data/repos/spectate.ts` (199): keys, tokens and links, device only
+- `src/pages/spectate/SpectatePage.tsx`, `InviteSheet.tsx`, `JoinPage.tsx` (199)
+- `tests/data/spectate199.test.ts` (199)
+- `src/shared/spectate/publish.ts` (200): changed parts, size limits, request cutting (pure)
+- `src/data/repos/spectateFeed.ts` (200): local stores mapped to the allow-list shapes
+- `src/data/relay/spectatePublish.ts`, `spectateTriggers.ts` (200): one publishing pass; when it runs
+- `tests/data/spectate200.test.ts` (200)
+- `src/shared/spectate/restore.ts` (201): feed parts to database rows (pure)
+- `src/data/local/spectateDb.ts` (201): one `sf-spec-<link_id>` database per followed person
+- `src/data/relay/spectateSync.ts`, `spectatePoll.ts` (201): fetch and wipe; when it fetches
+- `tests/data/spectate201.test.ts` (201)
+- `src/data/local/view.ts` (202): whose data the page shows; `ReadOnlyViewError`; which preferences stay the viewer's
+- `src/data/repos/spectateView.ts`, `src/shared/spectate/view.ts` (202): switching, fetching while viewed, age of the copy
+- `src/pages/spectate/ViewBar.tsx` (202): Mine / theirs switch and the view banner
+- `src/pages/spectate/Links.tsx` (205): the two lists, person sheets, remove / stop watching / stop all
+- `src/app/viewMode.ts` (202): the routes a view shows
+- `src/shared/spectate/compare.ts` (206): period, totals, best sets (pure)
+- `src/data/repos/spectateCompare.ts` (206): reads my data and one followed copy; writes nothing of mine
+- `src/pages/spectate/ComparePage.tsx`, `src/ui/styles/compare.css` (206): `/compare/:id`
+- `tests/shared/compare206.test.ts`, `tests/data/spectate206.test.ts` (206)
+- `tests/data/spectate202.test.ts` (202)

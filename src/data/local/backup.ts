@@ -1,4 +1,5 @@
 import { getDb } from './db';
+import { assertOwnData } from './view';
 import {
   BACKUP_APP,
   BACKUP_TABLES,
@@ -13,6 +14,7 @@ import { enqueueInTx } from './outbox';
 export async function exportAll(
   opts: { includePhotos?: boolean; now?: number } = {},
 ): Promise<BackupFile> {
+  assertOwnData();
   const db = await getDb();
   const tables: BackupFile['tables'] = {};
   for (const name of BACKUP_TABLES) tables[name] = (await db.getAll(name)) as Row[];
@@ -69,6 +71,7 @@ export function parseBackup(input: unknown): BackupFile {
  * One transaction: a bad file changes nothing.
  */
 export async function importAll(input: unknown): Promise<ImportResult> {
+  assertOwnData();
   const file = parseBackup(input);
   const db = await getDb();
   const res: ImportResult = { added: 0, updated: 0, skipped: 0 };

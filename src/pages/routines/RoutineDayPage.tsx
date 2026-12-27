@@ -13,7 +13,7 @@ import {
   validateDayName, validateItemPatch, type ItemEditError,
 } from '../../shared/routineEdit';
 import type { RoutineItem } from '../../shared/routine';
-import { newClientId } from '../../data/local';
+import { newClientId, viewingId } from '../../data/local';
 import { muscleLabel } from '../exercise/muscleLabel';
 import { useRoutine } from './useRoutine';
 import { DayBuilderSheet } from './DayBuilderSheet';
@@ -190,6 +190,36 @@ export default function RoutineDayPage() {
       <Button variant="secondary" icon="plus" aria-label={`${t('rb.d.add')}: ${p.name}`} onPress={() => void addPick(p)}>{premium ? t('rb.d.add.short') : t('rb.d.add')}</Button>
     </li>
   );
+
+  // Phase 203: in a view, the day is only read.
+  if (viewingId()) {
+    return (
+      <section class="sf-page-body sf-rt">
+        {header(day.name)}
+        {day.targetMuscles.length > 0 && <div class="sf-rt__chips">{day.targetMuscles.map((m) => <Badge key={m} tone="neutral">{muscleLabel(m)}</Badge>)}</div>}
+        {items.length === 0 ? (
+          <EmptyState icon="barbell" title={t('rb.d.empty')} />
+        ) : (
+          <ul class="sf-rt__list">
+            {items.map((it, i) => {
+              const name = nameOf(it);
+              const label = labels.get(i);
+              return (
+                <li key={`${refKey(it.ref)}-${i}`} class="sf-rt__ex">
+                  <Card class="sf-rt__excard">
+                    <Thumb machine={info.get(refKey(it.ref))?.machine ?? ''} name={name} />
+                    <span class="sf-rt__name">{name}</span>
+                    <span class="sf-rt__meta">{t('rb.d.line', { sets: it.sets, min: it.repMin, max: it.repMax, rest: it.restSec })}</span>
+                    {label && <Badge tone="gold">{t('rb.d.ss.badge', { g: label })}</Badge>}
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section class="sf-page-body sf-rt">

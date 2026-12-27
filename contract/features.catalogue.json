@@ -1,5 +1,5 @@
 {
- "contract": "1.1.0",
+ "contract": "1.2.0",
  "note": "Every user-visible feature has a switch. default = value in standalone mode. adminLockable = a gym policy may force it on/off. needsConnection = hidden in standalone mode regardless of the switch.",
  "features": [
   {
@@ -520,6 +520,14 @@
    "group": "backup",
    "default": true,
    "needsConnection": true,
+   "adminLockable": true
+  },
+  {
+   "key": "spectate",
+   "label": "Spectate and compare (view-only following)",
+   "group": "tools",
+   "default": true,
+   "needsConnection": false,
    "adminLockable": true
   }
  ]

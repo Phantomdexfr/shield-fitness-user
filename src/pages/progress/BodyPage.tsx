@@ -6,6 +6,7 @@ import { AreaChart, LineChart, StatTile } from '../../ui/charts';
 import { MEASURES, RANGE, bmi, bmiBand, bodySeries, latestOf, parseNumber, type BodyEntry, type Measure } from '../../shared/goals';
 import { deleteEntry, loadBody, saveEntry, writeHeight, type BodyData } from '../../data/repos/body';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: BodyData };
 const MEASURE_KEY: Record<Measure, StringKey> = { chest: 'body.m.chest', waist: 'body.m.waist', hips: 'body.m.hips', arm: 'body.m.arm', thigh: 'body.m.thigh' };
@@ -30,6 +31,7 @@ export default function BodyPage() {
   const [error, setError] = useState('');
   const [heightError, setHeightError] = useState('');
   const [measure, setMeasure] = useState<Measure>('waist');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const read = () => {
     loadBody().then((data) => { setLoad({ status: 'ready', data }); setHeight((h) => (h === '' && data.heightCm ? String(data.heightCm) : h)); }, () => setLoad({ status: 'error' }));
   };
@@ -95,25 +97,29 @@ export default function BodyPage() {
         <StatTile label={t('body.fat')} shortLabel={t('body.fat.short')} value={latestFat ?? '–'} {...(latestFat !== null ? { unit: '%' } : {})} />
       </div>
       {b !== null && <p class="sf-rt__meta">{t(BAND_KEY[bmiBand(b)])} {t('body.bmi.note')}</p>}
-      {b === null && <p class="sf-rt__meta">{t('body.bmi.need')}</p>}
+      {b === null && !viewing && <p class="sf-rt__meta">{t('body.bmi.need')}</p>}
 
-      <Collapsible id="body-log-title" title={t('body.log.title')} defaultOpen>
-        <p class="sf-lib__note">{t('body.log.note')}</p>
-        <div class="sf-pg__form">
-          <Input label={t('body.weight')} {...{ value: kg, inputMode: 'decimal' }} onInput={(e) => setKg((e.target as HTMLInputElement).value)} />
-          <Input label={t('body.fat')} {...{ value: fat, inputMode: 'decimal' }} onInput={(e) => setFat((e.target as HTMLInputElement).value)} />
-          {MEASURES.map((m) => (
-            <Input key={m} label={`${t(MEASURE_KEY[m])} (cm)`} {...{ value: cm[m], inputMode: 'decimal' }} onInput={(e) => setCm({ ...cm, [m]: (e.target as HTMLInputElement).value })} />
-          ))}
-        </div>
-        {error && <p class="sf-pg__err" role="alert">{error}</p>}
-        <Button onPress={save}>{t('body.save')}</Button>
-      </Collapsible>
+      {!viewing && (
+        <>
+          <Collapsible id="body-log-title" title={t('body.log.title')} defaultOpen>
+            <p class="sf-lib__note">{t('body.log.note')}</p>
+            <div class="sf-pg__form">
+              <Input label={t('body.weight')} {...{ value: kg, inputMode: 'decimal' }} onInput={(e) => setKg((e.target as HTMLInputElement).value)} />
+              <Input label={t('body.fat')} {...{ value: fat, inputMode: 'decimal' }} onInput={(e) => setFat((e.target as HTMLInputElement).value)} />
+              {MEASURES.map((m) => (
+                <Input key={m} label={`${t(MEASURE_KEY[m])} (cm)`} {...{ value: cm[m], inputMode: 'decimal' }} onInput={(e) => setCm({ ...cm, [m]: (e.target as HTMLInputElement).value })} />
+              ))}
+            </div>
+            {error && <p class="sf-pg__err" role="alert">{error}</p>}
+            <Button onPress={save}>{t('body.save')}</Button>
+          </Collapsible>
 
-      <Collapsible id="body-height-title" title={t('body.height.title')}>
-        <Input label={t('body.height.label')} {...{ value: height, inputMode: 'decimal' }} error={heightError} hint={t('body.height.hint')} onInput={(e) => setHeight((e.target as HTMLInputElement).value)} />
-        <Button variant="secondary" onPress={saveHeight}>{t('body.height.save')}</Button>
-      </Collapsible>
+          <Collapsible id="body-height-title" title={t('body.height.title')}>
+            <Input label={t('body.height.label')} {...{ value: height, inputMode: 'decimal' }} error={heightError} hint={t('body.height.hint')} onInput={(e) => setHeight((e.target as HTMLInputElement).value)} />
+            <Button variant="secondary" onPress={saveHeight}>{t('body.height.save')}</Button>
+          </Collapsible>
+        </>
+      )}
 
       <AreaChart title={t('body.chart.weight')} series={[{ id: 'kg', name: t('body.weight'), points: wSeries }]} unit="kg" emptyText={t('body.chart.empty')} />
       <LineChart title={t('body.chart.fat')} series={[{ id: 'fat', name: t('body.fat'), points: bodySeries(entries, 'fat') }]} unit="%" emptyText={t('body.chart.empty')} />
@@ -128,7 +134,7 @@ export default function BodyPage() {
               <li key={e.day} class="sf-pg__row">
                 <strong>{e.day}</strong>
                 <span class="sf-rt__meta">{entryText(e)}</span>
-                <Button variant="secondary" onPress={() => { deleteEntry(e.day).then(read, read); }}>{t('body.delete')}</Button>
+                {!viewing && <Button variant="secondary" onPress={() => { deleteEntry(e.day).then(read, read); }}>{t('body.delete')}</Button>}
               </li>
             ))}
           </ul>

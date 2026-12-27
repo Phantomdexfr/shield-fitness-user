@@ -2,6 +2,7 @@
 // Pure rules live in `src/shared/routine.ts`. A routine's `id` is its row `client_id`.
 
 import { newClientId, routinesRepo } from '../local';
+import { clearAiRoutine } from './aiPlan';
 import { cloneRoutine, createRoutine, sortRoutines, type Routine, type RoutineInput, type RoutineInputError } from '../../shared/routine';
 
 type Row = Routine & { client_id: string };
@@ -66,6 +67,7 @@ export async function deleteRoutine(id: string): Promise<Routine | undefined> {
   const r = await getRoutine(id);
   if (!r) return undefined;
   await routinesRepo.remove(id);
+  await clearAiRoutine(id).catch(() => undefined);
   return r;
 }
 

@@ -10,6 +10,7 @@ import { loadRecap, type RecapData } from '../../data/repos/recap';
 import { muscleLabel } from '../exercise/muscleLabel';
 import { recordText } from '../progress/prText';
 import { goBack } from '../../app/navBack';
+import { viewingId } from '../../data/local';
 
 type Preset = 'year' | 'lastyear' | 'd90' | 'd30' | 'all' | 'custom';
 const PRESETS: readonly Preset[] = ['year', 'lastyear', 'd90', 'd30', 'all', 'custom'];
@@ -94,6 +95,7 @@ function CardBody({ kind, data }: { kind: RecapCardKind; data: RecapData }) {
 export default function RecapPage() {
   const [, navigate] = useLocation();
   const on = useFeature('year_review');
+  const viewing = !!viewingId(); // Phase 204: read only in a view
   const today = istDayKey(Date.now());
   const [preset, setPreset] = useState<Preset>('year');
   const [custom, setCustom] = useState<RecapRange>({ from: `${today.slice(0, 4)}-01-01`, to: today });
@@ -156,7 +158,7 @@ export default function RecapPage() {
       {bad && <p class="sf-lib__note" role="alert">{t('yr.range.bad')}</p>}
       {!bad && load.status === 'loading' && <p class="sf-lib__note" role="status">{t('yr.loading')}</p>}
       {!bad && load.status === 'error' && <EmptyState icon="warning" title={t('yr.error')} actionLabel={t('rb.error.retry')} onAction={read} />}
-      {!bad && load.status === 'ready' && cards.length === 0 && <EmptyState icon="barbell" title={t('yr.empty.title')} hint={t('yr.empty.body')} />}
+      {!bad && load.status === 'ready' && cards.length === 0 && <EmptyState icon="barbell" title={t('yr.empty.title')} hint={viewing ? undefined : t('yr.empty.body')} />}
       {!bad && load.status === 'ready' && cards.length > 0 && (
         <>
           <p class="sf-rt__meta">{range.from} → {range.to}</p>

@@ -1,6 +1,7 @@
 // Plan-share flow (Phase 42): glue between the pure planShare modules and the relay client. No storage, no UI.
 // Every function runs only when called (the screens call them on a tap); nothing is sent in the background.
 
+import { assertOwnData } from '../local/view';
 import type { Result } from '../../shared/validators';
 import { generateSecret, type SecretError } from '../../shared/planShare/secret';
 import { decryptEnvelope, deriveId, encryptEnvelope, fromBase64, toBase64 } from '../../shared/planShare/crypto';
@@ -27,6 +28,7 @@ const startCode = (c: RelayErrorCode): StartError => (c === 'too_large' || c ===
 
 /** Share tap: new secret, encrypt on the device, upload `{id, ct}` only. The relay (not the client) sets the 3-minute expiry. */
 export async function startShare(env: FlowEnv, envelope: PlanEnvelope): Promise<Result<Started, StartError>> {
+  assertOwnData();
   const secret = generateSecret(env.random);
   const enc = await encryptEnvelope(envelope, secret, { iv: env.random(12) });
   if (!enc.ok) return { ok: false, error: 'too_large' };
@@ -79,6 +81,7 @@ export async function pollShare(id: string, relay: RelayDeps, o: PollOptions): P
 
 /** Cancel tap. Errors are swallowed: the row is purged at 3 minutes anyway. */
 export async function cancelShare(id: string, relay: RelayDeps): Promise<void> {
+  assertOwnData();
   try {
     await shareCancel(id, relay);
   } catch {
@@ -90,6 +93,7 @@ export type ReceiveError = 'offline' | 'gone' | 'rate_limited' | 'corrupt' | 'to
 
 /** Receive tap: derive id, claim (single use: the relay deletes the row), decrypt, validate. A second call with the same secret returns `gone`. */
 export async function receivePlan(env: FlowEnv, secret: Uint8Array): Promise<Result<PlanEnvelope, ReceiveError>> {
+  assertOwnData();
   const id = await deriveId(secret);
   let ct: Uint8Array | null;
   try {

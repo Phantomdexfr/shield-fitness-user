@@ -22,7 +22,11 @@ export function setGymRelay(cfg: RelayConfig | null): void {
  * else `null` (sharing is hidden).
  */
 export function relayConfig(): RelayConfig | null {
-  if (gym) return gym;
+  return gym ?? buildRelayConfig();
+}
+
+/** The same without the gym override: spectate always uses the build's core project, so two phones of one build meet (contract/spectate.md 2). */
+export function buildRelayConfig(): RelayConfig | null {
   const url = (import.meta.env.VITE_SHARE_RELAY_URL as string | undefined)?.trim();
   if (url) return { url, anon: ((import.meta.env.VITE_SHARE_RELAY_ANON as string | undefined) ?? '').trim() };
   const core = freeConfig();
@@ -32,7 +36,7 @@ export function relayConfig(): RelayConfig | null {
 
 export const relayAvailable = (): boolean => relayConfig() !== null;
 
-export type RelayErrorCode = 'rate_limited' | 'too_large' | 'relay_full' | 'bad_request' | 'not_found' | 'offline' | 'not_configured' | 'server';
+export type RelayErrorCode = 'rate_limited' | 'too_large' | 'relay_full' | 'bad_request' | 'not_found' | 'unauthorized' | 'limit_reached' | 'offline' | 'not_configured' | 'server';
 
 export class RelayError extends Error {
   constructor(public readonly code: RelayErrorCode) {
@@ -45,9 +49,9 @@ export interface RelayDeps {
   config?: RelayConfig | null;
 }
 
-const KNOWN: readonly string[] = ['rate_limited', 'too_large', 'relay_full', 'bad_request', 'not_found'];
+const KNOWN: readonly string[] = ['rate_limited', 'too_large', 'relay_full', 'bad_request', 'not_found', 'unauthorized', 'limit_reached'];
 
-async function call<T>(name: string, body: Record<string, unknown>, deps: RelayDeps): Promise<T> {
+export async function call<T>(name: string, body: Record<string, unknown>, deps: RelayDeps): Promise<T> {
   const cfg = deps.config === undefined ? relayConfig() : deps.config;
   if (!cfg) throw new RelayError('not_configured');
   const doFetch = deps.fetch ?? globalThis.fetch.bind(globalThis);

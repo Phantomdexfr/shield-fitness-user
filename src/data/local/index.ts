@@ -1,5 +1,6 @@
 export * from './types';
-export { getDb, openSfDb, resetDb, DB_NAME, LATEST_VERSION } from './db';
+export { viewingId, storeView, takeSwitched, takeEnded, assertOwnData, ReadOnlyViewError, isViewerPref } from './view';
+export { getDb, getOwnDb, openSfDb, resetDb, DB_NAME, LATEST_VERSION } from './db';
 export * from './repos';
 export {
   setOutboxEnabled,
